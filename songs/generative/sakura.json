@@ -1,0 +1,225 @@
+{
+ "format": "dawapp-playground/generative",
+ "title": "Sakura (generative)",
+ "bpm": 112,
+ "phrases": {
+  "A": [
+   [
+    {
+     "note": "D5",
+     "len": 2
+    },
+    {
+     "note": "D5",
+     "len": 2
+    },
+    {
+     "note": "E5",
+     "len": 4
+    }
+   ],
+   [
+    {
+     "note": "D5",
+     "len": 2
+    },
+    {
+     "note": "D5",
+     "len": 2
+    },
+    {
+     "note": "E5",
+     "len": 4
+    }
+   ]
+  ],
+  "B": [
+   [
+    {
+     "note": "D5",
+     "len": 2
+    },
+    {
+     "note": "E5",
+     "len": 2
+    },
+    {
+     "note": "F5",
+     "len": 2
+    },
+    {
+     "note": "E5",
+     "len": 2
+    }
+   ]
+  ],
+  "C": [
+   [
+    {
+     "note": "D5",
+     "len": 2
+    },
+    {
+     "note": "E5",
+     "len": 1
+    },
+    {
+     "note": "D5",
+     "len": 1
+    },
+    {
+     "note": "Bb4",
+     "len": 4
+    }
+   ]
+  ],
+  "D": [
+   [
+    {
+     "note": "A4",
+     "len": 2
+    },
+    {
+     "note": "F4",
+     "len": 2
+    },
+    {
+     "note": "A4",
+     "len": 2
+    },
+    {
+     "note": "Bb4",
+     "len": 2
+    }
+   ]
+  ],
+  "E": [
+   [
+    {
+     "note": "A4",
+     "len": 2
+    },
+    {
+     "note": "A4",
+     "len": 1
+    },
+    {
+     "note": "F4",
+     "len": 1
+    },
+    {
+     "note": "E4",
+     "len": 4
+    }
+   ]
+  ],
+  "F": [
+   [
+    {
+     "note": "G4",
+     "len": 2
+    },
+    {
+     "note": "A4",
+     "len": 2
+    },
+    {
+     "note": "Bb4",
+     "len": 4
+    }
+   ]
+  ],
+  "G": [
+   [
+    {
+     "note": "E5",
+     "len": 1
+    },
+    {
+     "note": "D5",
+     "len": 1
+    },
+    {
+     "note": "Bb4",
+     "len": 2
+    },
+    {
+     "note": "A4",
+     "len": 4
+    }
+   ]
+  ]
+ },
+ "arrangement": [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "B",
+  "C",
+  "D",
+  "E",
+  "A",
+  "F",
+  "G"
+ ],
+ "harmony": [
+  {
+   "root": "D",
+   "quality": "Minor"
+  },
+  {
+   "root": "D",
+   "quality": "Minor"
+  },
+  {
+   "root": "D",
+   "quality": "Minor"
+  },
+  {
+   "root": "D",
+   "quality": "Minor"
+  },
+  {
+   "root": "A",
+   "quality": "Minor"
+  },
+  {
+   "root": "A",
+   "quality": "Minor"
+  },
+  {
+   "root": "D",
+   "quality": "Minor"
+  },
+  {
+   "root": "D",
+   "quality": "Minor"
+  },
+  {
+   "root": "A",
+   "quality": "Minor"
+  },
+  {
+   "root": "A",
+   "quality": "Minor"
+  },
+  {
+   "root": "D",
+   "quality": "Minor"
+  },
+  {
+   "root": "D",
+   "quality": "Minor"
+  },
+  {
+   "root": "G",
+   "quality": "Minor"
+  },
+  {
+   "root": "D",
+   "quality": "Minor"
+  }
+ ]
+}
