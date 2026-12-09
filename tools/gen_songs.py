@@ -183,3 +183,36 @@ def gen_score():
     with open(_os.path.join(ROOT, "songs", "score", "sakura.json"), "w") as f:
         json.dump(proj, f, indent=1)
         f.write(chr(10))
+
+PAT_BARS = [
+    "d5@2 d5@2 e5@4",
+    "d5@2 d5@2 e5@4",
+    "d5@2 e5@2 f5@2 e5@2",
+    "d5@2 e5 d5 bb4@4",
+    "a4@2 f4@2 a4@2 bb4@2",
+    "a4@2 a4 f4 e4@4",
+    "d5@2 e5@2 f5@2 e5@2",
+    "d5@2 e5 d5 bb4@4",
+    "a4@2 f4@2 a4@2 bb4@2",
+    "a4@2 a4 f4 e4@4",
+    "d5@2 d5@2 e5@4",
+    "d5@2 d5@2 e5@4",
+    "g4@2 a4@2 bb4@4",
+    "e5 d5 bb4@2 a4@4",
+]
+PAT_BASS = ["d3@8"] * 4 + ["a2@8"] * 2 + ["d3@8"] * 2 + ["a2@8"] * 2     + ["d3@8"] * 2 + ["g2@8", "d3@8"]
+
+def gen_pattern():
+    import os as _os
+    proj = {
+        "format": "dawapp-playground/pattern",
+        "title": "Sakura (pattern)",
+        "bpm": 112,
+        "tracks": [
+            {"name": "Melody", "instrument": "triangle", "bars": PAT_BARS},
+            {"name": "Bass", "instrument": "square", "bars": PAT_BASS},
+        ],
+    }
+    with open(_os.path.join(ROOT, "songs", "pattern", "sakura.json"), "w") as f:
+        json.dump(proj, f, indent=1)
+        f.write(chr(10))

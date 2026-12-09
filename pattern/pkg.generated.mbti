@@ -1,0 +1,115 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/pattern"
+
+import {
+  "maya0513/audio/buffer",
+  "maya0513/audio/oscillator",
+  "maya0513/music/midi",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn bar_count(Project) -> Int32
+
+pub fn bar_weight(Array[Token]) -> Int32
+
+pub fn expand(Project) -> Array[ExpandedNote] raise PatternError
+
+pub fn export_midi(Project) -> Bytes raise PatternError
+
+pub fn midi_events(Project) -> Array[@midi.MidiEvent] raise PatternError
+
+pub fn note_type(Int32) -> (String, Int32)
+
+pub fn parse_bar(String) -> Array[Token] raise PatternError
+
+pub fn parse_project(String) -> Project raise PatternError
+
+pub fn parse_token(String) -> Token raise PatternError
+
+pub fn project_to_json(Project) -> String
+
+pub fn render(Project) -> @buffer.AudioBuffer raise PatternError
+
+pub fn render_tone(@oscillator.Waveform, Double, Int32, Int32) -> Array[Double]
+
+pub fn render_wav(Project) -> Bytes raise PatternError
+
+pub fn split_tokens(String) -> Array[String]
+
+pub fn to_musicxml(Project) -> String raise PatternError
+
+pub fn token_spelling(String) -> (String, Int32, Int32)
+
+pub fn total_ticks(Project) -> Int32
+
+pub fn xml_escape(String) -> String
+
+// Errors
+pub(all) suberror PatternError {
+  InvalidJson(String)
+  MissingField(String)
+  WrongType(String)
+  InvalidValue(name~ : String, value~ : String)
+  BadToken(String)
+  BadWeight(String)
+  AudioFailed(String)
+  MidiFailed(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct ExpandedNote {
+  start : Int32
+  duration : Int32
+  pitch : Int32
+  velocity : Int32
+  track : Int32
+  token : String
+}
+pub fn ExpandedNote::duration(Self) -> Int32
+pub fn ExpandedNote::new(start~ : Int32, duration~ : Int32, pitch~ : Int32, velocity~ : Int32, track~ : Int32, token~ : String) -> Self
+pub fn ExpandedNote::pitch(Self) -> Int32
+pub fn ExpandedNote::start(Self) -> Int32
+pub fn ExpandedNote::token(Self) -> String
+pub fn ExpandedNote::track(Self) -> Int32
+pub fn ExpandedNote::velocity(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct Project {
+  title : String
+  bpm : Double
+  tracks : Array[Track]
+}
+pub fn Project::bpm(Self) -> Double
+pub fn Project::new(title~ : String, bpm~ : Double, tracks~ : Array[Track]) -> Self
+pub fn Project::title(Self) -> String
+pub fn Project::tracks(Self) -> Array[Track]
+
+#derive(Eq, @debug.Debug)
+pub struct Token {
+  token : String
+  pitch : Int32
+  weight : Int32
+  repeat : Int32
+}
+pub fn Token::new(token~ : String, pitch~ : Int32, weight~ : Int32, repeat~ : Int32) -> Self
+pub fn Token::pitch(Self) -> Int32
+pub fn Token::repeat(Self) -> Int32
+pub fn Token::token(Self) -> String
+pub fn Token::weight(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct Track {
+  name : String
+  instrument : String
+  bars : Array[String]
+}
+pub fn Track::bars(Self) -> Array[String]
+pub fn Track::instrument(Self) -> String
+pub fn Track::name(Self) -> String
+pub fn Track::new(name~ : String, instrument~ : String, bars~ : Array[String]) -> Self
+
+// Type aliases
+
+// Traits
