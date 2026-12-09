@@ -65,3 +65,11 @@ ci: fmt-check check test test-native info-check
 
 # Full local gate: CI plus coverage plus all renders
 release-check: ci coverage share
+
+
+# Render the Phase 2 stress-test pieces (timeline and score ports)
+render-phase2:
+    moon run cmd/timeline_cli -- songs/timeline/sakura-piano.json outputs/timeline
+    moon run cmd/score_cli -- songs/score/sakura-piano.json outputs/score
+    moon run cmd/timeline_cli -- songs/timeline/bwv269.json outputs/timeline
+    moon run cmd/score_cli -- songs/score/bwv269.json outputs/score
