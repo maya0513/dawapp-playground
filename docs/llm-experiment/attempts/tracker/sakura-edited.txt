@@ -1,0 +1,35 @@
+# Sakura (DaisyField NGS04-Sakura-Koto) in tracker format.
+# One pattern = one bar of 8 eighth-note steps. A note sounds
+# until the next note in its row. See tracker/README.md.
+title: Sakura (tracker)
+bpm: 112
+steps: 8
+order: 0 0 1 2 3 4 1 2 3 4 0 0 5 6
+
+pattern 0
+M: D5 -- D5 -- E5 -- -- --
+B: D3 -- -- -- -- -- -- --
+
+pattern 1
+M: D5 -- E5 -- F5 -- E5 --
+B: D3 -- -- -- -- -- -- --
+
+pattern 2
+M: D5 -- E5 D5 Bb4 -- -- --
+B: D3 -- -- -- -- -- -- --
+
+pattern 3
+M: A4 -- F4 -- A4 -- Bb4 --
+B: A2 -- -- -- -- -- -- --
+
+pattern 4
+M: A4 -- A4 F4 E4 -- -- --
+B: A2 -- -- -- -- -- -- --
+
+pattern 5
+M: G4 -- A4 -- Bb4 -- -- --
+B: G2 -- -- -- -- -- -- --
+
+pattern 6
+M: F#5 E5 C5 -- A4 -- -- --
+B: D3 -- -- -- -- -- -- --

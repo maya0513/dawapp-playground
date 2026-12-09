@@ -1,0 +1,20 @@
+title: Bright Phrase in C (tracker)
+bpm: 120
+steps: 8
+order: 0 1 2 3
+
+pattern 0
+M: E5 -- G5 -- E5 -- C5 --
+B: C3 -- -- -- C3 -- -- --
+
+pattern 1
+M: B4 -- D5 -- G5 -- D5 --
+B: G2 -- -- -- G2 -- -- --
+
+pattern 2
+M: A4 -- C5 -- E5 -- C5 --
+B: A2 -- -- -- A2 -- -- --
+
+pattern 3
+M: A4 -- C5 -- F5 -- -- --
+B: F2 -- -- -- F2 -- -- --

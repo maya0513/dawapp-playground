@@ -1,0 +1,214 @@
+{
+ "format": "dawapp-playground/score",
+ "title": "Bright Phrase in C Major (LLM experiment)",
+ "bpm": 120,
+ "fifths": 0,
+ "voices": [
+  {
+   "name": "Melody",
+   "instrument": "triangle",
+   "notes": [
+    {
+     "pitch": "C5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "G5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "G5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "B4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "C5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "F5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "C5",
+     "duration": "1/4"
+    }
+   ]
+  },
+  {
+   "name": "Bass",
+   "instrument": "sine",
+   "notes": [
+    {
+     "pitch": "C3",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "G3",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "G2",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "A2",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "E3",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "F2",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "C3",
+     "duration": "1/2"
+    }
+   ]
+  }
+ ],
+ "performance": [
+  {
+   "index": 0,
+   "velocity": 100
+  },
+  {
+   "index": 1,
+   "velocity": 88
+  },
+  {
+   "index": 2,
+   "velocity": 88
+  },
+  {
+   "index": 3,
+   "velocity": 88
+  },
+  {
+   "index": 4,
+   "velocity": 100
+  },
+  {
+   "index": 5,
+   "velocity": 88
+  },
+  {
+   "index": 6,
+   "velocity": 88
+  },
+  {
+   "index": 7,
+   "velocity": 88
+  },
+  {
+   "index": 8,
+   "velocity": 100
+  },
+  {
+   "index": 9,
+   "velocity": 88
+  },
+  {
+   "index": 10,
+   "velocity": 88
+  },
+  {
+   "index": 11,
+   "velocity": 88
+  },
+  {
+   "index": 12,
+   "velocity": 100
+  },
+  {
+   "index": 13,
+   "velocity": 88
+  },
+  {
+   "index": 14,
+   "velocity": 88
+  },
+  {
+   "index": 15,
+   "velocity": 88
+  },
+  {
+   "index": 16,
+   "velocity": 100
+  },
+  {
+   "index": 17,
+   "velocity": 88
+  },
+  {
+   "index": 18,
+   "velocity": 100
+  },
+  {
+   "index": 19,
+   "velocity": 88
+  },
+  {
+   "index": 20,
+   "velocity": 100
+  },
+  {
+   "index": 21,
+   "velocity": 88
+  },
+  {
+   "index": 22,
+   "velocity": 100
+  },
+  {
+   "index": 23,
+   "velocity": 88
+  }
+ ]
+}

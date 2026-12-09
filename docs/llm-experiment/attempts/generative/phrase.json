@@ -1,0 +1,86 @@
+{
+ "format": "dawapp-playground/generative",
+ "title": "Bright Phrase in C Major (generative)",
+ "bpm": 120,
+ "phrases": {
+  "A": [
+   [
+    {
+     "note": "C5",
+     "len": 2
+    },
+    {
+     "note": "E5",
+     "len": 2
+    },
+    {
+     "note": "G5",
+     "len": 4
+    }
+   ],
+   [
+    {
+     "note": "B4",
+     "len": 2
+    },
+    {
+     "note": "D5",
+     "len": 2
+    },
+    {
+     "note": "G5",
+     "len": 4
+    }
+   ],
+   [
+    {
+     "note": "A4",
+     "len": 2
+    },
+    {
+     "note": "C5",
+     "len": 2
+    },
+    {
+     "note": "E5",
+     "len": 4
+    }
+   ],
+   [
+    {
+     "note": "F5",
+     "len": 2
+    },
+    {
+     "note": "A5",
+     "len": 2
+    },
+    {
+     "note": "C6",
+     "len": 4
+    }
+   ]
+  ]
+ },
+ "arrangement": [
+  "A"
+ ],
+ "harmony": [
+  {
+   "root": "C",
+   "quality": "Major"
+  },
+  {
+   "root": "G",
+   "quality": "Major"
+  },
+  {
+   "root": "A",
+   "quality": "Minor"
+  },
+  {
+   "root": "F",
+   "quality": "Major"
+  }
+ ]
+}
