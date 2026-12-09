@@ -216,3 +216,47 @@ def gen_pattern():
     with open(_os.path.join(ROOT, "songs", "pattern", "sakura.json"), "w") as f:
         json.dump(proj, f, indent=1)
         f.write(chr(10))
+
+def gen_graph():
+    import os as _os
+    mel = []
+    for start, midi, dur, _sp in melody_notes():
+        mel.append({"start": start / Q, "duration": dur / Q,
+                    "pitch": midi, "velocity": 96})
+    roots = [(0, 50), (4, 50), (8, 50), (12, 50), (16, 45), (20, 45),
+             (24, 50), (28, 50), (32, 45), (36, 45), (40, 50), (44, 50),
+             (48, 43), (52, 50)]
+    bass = [{"start": float(b), "duration": 4.0, "pitch": p, "velocity": 80}
+            for b, p in roots]
+    proj = {
+        "format": "dawapp-playground/graph",
+        "title": "Sakura (graph)",
+        "bpm": 112,
+        "sampleRate": 44100,
+        "nodes": [
+            {"id": "seqM", "type": "sequencer", "channel": 0, "notes": mel},
+            {"id": "oscM", "type": "osc", "waveform": "triangle"},
+            {"id": "gainM", "type": "gain", "gain": 0.9},
+            {"id": "lfo1", "type": "lfo", "rate": 0.25, "depth": 0.15},
+            {"id": "seqB", "type": "sequencer", "channel": 1, "notes": bass},
+            {"id": "oscB", "type": "osc", "waveform": "square"},
+            {"id": "gainB", "type": "gain", "gain": 0.35},
+            {"id": "mix", "type": "mixer"},
+            {"id": "filt", "type": "filter", "cutoff": 3200.0},
+            {"id": "out", "type": "output"},
+        ],
+        "connections": [
+            {"from": "seqM", "to": "oscM"},
+            {"from": "oscM", "to": "gainM"},
+            {"from": "lfo1", "to": "gainM.mod"},
+            {"from": "seqB", "to": "oscB"},
+            {"from": "oscB", "to": "gainB"},
+            {"from": "gainM", "to": "mix"},
+            {"from": "gainB", "to": "mix"},
+            {"from": "mix", "to": "filt"},
+            {"from": "filt", "to": "out"},
+        ],
+    }
+    with open(_os.path.join(ROOT, "songs", "graph", "sakura.json"), "w") as f:
+        json.dump(proj, f, indent=1)
+        f.write(chr(10))

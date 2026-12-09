@@ -1,0 +1,146 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/graph"
+
+import {
+  "maya0513/audio/buffer",
+  "maya0513/audio/oscillator",
+  "maya0513/music/midi",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn all_notes(Project) -> Array[(Int32, SeqNote)]
+
+pub fn evaluate(Project) -> Array[Double] raise GraphError
+
+pub fn export_midi(Project) -> Bytes raise GraphError
+
+pub fn find_node(Project, String) -> Node raise GraphError
+
+pub fn flatten(Project) -> Array[FlatNote]
+
+pub fn known_kind(String) -> Bool
+
+pub fn midi_events(Project) -> Array[@midi.MidiEvent]
+
+pub fn note_type(Int32) -> (String, Int32)
+
+pub fn parse_project(String) -> Project raise GraphError
+
+pub fn pitch_spelling(Int32) -> (String, Int32, Int32)
+
+pub fn project_to_json(Project) -> String
+
+pub fn render(Project) -> @buffer.AudioBuffer raise GraphError
+
+pub fn render_tone(@oscillator.Waveform, Double, Int32, Int32) -> Array[Double]
+
+pub fn render_wav(Project) -> Bytes raise GraphError
+
+pub fn split_target(String) -> (String, Bool)
+
+pub fn to_musicxml(Project) -> String
+
+pub fn topo_order(Project) -> Array[String] raise GraphError
+
+pub fn total_beats(Project) -> Double
+
+pub fn validate(Project) -> Unit raise GraphError
+
+pub fn xml_escape(String) -> String
+
+// Errors
+pub(all) suberror GraphError {
+  InvalidJson(String)
+  MissingField(String)
+  WrongType(String)
+  InvalidValue(name~ : String, value~ : String)
+  UnknownNode(String)
+  Cycle
+  TypeMismatch(String)
+  MissingOutput
+  AudioFailed(String)
+  MidiFailed(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct Connection {
+  from : String
+  to : String
+  is_mod : Bool
+}
+pub fn Connection::from(Self) -> String
+pub fn Connection::is_mod(Self) -> Bool
+pub fn Connection::new(from~ : String, to~ : String, is_mod~ : Bool) -> Self
+pub fn Connection::to(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct FlatNote {
+  start : Int32
+  duration : Int32
+  pitch : Int32
+  velocity : Int32
+  channel : Int32
+}
+pub fn FlatNote::channel(Self) -> Int32
+pub fn FlatNote::duration(Self) -> Int32
+pub fn FlatNote::new(start~ : Int32, duration~ : Int32, pitch~ : Int32, velocity~ : Int32, channel~ : Int32) -> Self
+pub fn FlatNote::pitch(Self) -> Int32
+pub fn FlatNote::start(Self) -> Int32
+pub fn FlatNote::velocity(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct Node {
+  id : String
+  kind : String
+  waveform : String
+  gain : Double
+  cutoff : Double
+  rate : Double
+  depth : Double
+  channel : Int32
+  notes : Array[SeqNote]
+}
+pub fn Node::channel(Self) -> Int32
+pub fn Node::cutoff(Self) -> Double
+pub fn Node::depth(Self) -> Double
+pub fn Node::gain(Self) -> Double
+pub fn Node::id(Self) -> String
+pub fn Node::kind(Self) -> String
+pub fn Node::new(id~ : String, kind~ : String, waveform? : String, gain? : Double, cutoff? : Double, rate? : Double, depth? : Double, channel? : Int32, notes? : Array[SeqNote]) -> Self
+pub fn Node::notes(Self) -> Array[SeqNote]
+pub fn Node::rate(Self) -> Double
+pub fn Node::waveform(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct Project {
+  title : String
+  bpm : Double
+  sample_rate : Int32
+  nodes : Array[Node]
+  connections : Array[Connection]
+}
+pub fn Project::bpm(Self) -> Double
+pub fn Project::connections(Self) -> Array[Connection]
+pub fn Project::new(title~ : String, bpm~ : Double, sample_rate~ : Int32, nodes~ : Array[Node], connections~ : Array[Connection]) -> Self
+pub fn Project::nodes(Self) -> Array[Node]
+pub fn Project::sample_rate(Self) -> Int32
+pub fn Project::title(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct SeqNote {
+  start : Double
+  duration : Double
+  pitch : Int32
+  velocity : Int32
+}
+pub fn SeqNote::duration(Self) -> Double
+pub fn SeqNote::new(start~ : Double, duration~ : Double, pitch~ : Int32, velocity~ : Int32) -> Self
+pub fn SeqNote::pitch(Self) -> Int32
+pub fn SeqNote::start(Self) -> Double
+pub fn SeqNote::velocity(Self) -> Int32
+
+// Type aliases
+
+// Traits
