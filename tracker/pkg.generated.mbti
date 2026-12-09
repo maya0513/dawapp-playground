@@ -1,0 +1,107 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/tracker"
+
+import {
+  "maya0513/audio/buffer",
+  "maya0513/audio/oscillator",
+  "maya0513/music/midi",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn expand(Song) -> Array[ExpandedNote]
+
+pub fn export_midi(Song) -> Bytes raise TrackerError
+
+pub fn midi_events(Song) -> Array[@midi.MidiEvent]
+
+pub fn note_type(Int32) -> (String, Int32)
+
+pub fn parse_cell(String) -> Cell raise TrackerError
+
+pub fn parse_song(String) -> Song raise TrackerError
+
+pub fn render(Song) -> @buffer.AudioBuffer raise TrackerError
+
+pub fn render_tone(@oscillator.Waveform, Double, Int32, Int32) -> Array[Double]
+
+pub fn render_wav(Song) -> Bytes raise TrackerError
+
+pub fn split_lines(String) -> Array[String]
+
+pub fn split_words(String) -> Array[String]
+
+pub fn ticks_per_step(Song) -> Int32
+
+pub fn to_musicxml(Song) -> String
+
+pub fn token_spelling(String) -> (String, Int32, Int32)
+
+pub fn total_ticks(Song) -> Int32
+
+pub fn trim(String) -> String
+
+pub fn xml_escape(String) -> String
+
+// Errors
+pub(all) suberror TrackerError {
+  BadLine(String)
+  BadHeader(String)
+  BadNote(String)
+  UnknownPattern(Int32)
+  WrongCellCount(pattern~ : Int32, channel~ : String)
+  AudioFailed(String)
+  MidiFailed(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Cell {
+  Empty
+  Note(token~ : String, midi~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct ExpandedNote {
+  start : Int32
+  duration : Int32
+  pitch : Int32
+  velocity : Int32
+  channel : Int32
+  token : String
+}
+pub fn ExpandedNote::channel(Self) -> Int32
+pub fn ExpandedNote::duration(Self) -> Int32
+pub fn ExpandedNote::new(start~ : Int32, duration~ : Int32, pitch~ : Int32, velocity~ : Int32, channel~ : Int32, token~ : String) -> Self
+pub fn ExpandedNote::pitch(Self) -> Int32
+pub fn ExpandedNote::start(Self) -> Int32
+pub fn ExpandedNote::token(Self) -> String
+pub fn ExpandedNote::velocity(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct Pattern {
+  melody : Array[Cell]
+  bass : Array[Cell]
+}
+pub fn Pattern::bass(Self) -> Array[Cell]
+pub fn Pattern::melody(Self) -> Array[Cell]
+pub fn Pattern::new(melody~ : Array[Cell], bass~ : Array[Cell]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Song {
+  title : String
+  bpm : Double
+  steps : Int32
+  patterns : Array[Pattern]
+  order : Array[Int32]
+}
+pub fn Song::bpm(Self) -> Double
+pub fn Song::new(title~ : String, bpm~ : Double, steps~ : Int32, patterns~ : Array[Pattern], order~ : Array[Int32]) -> Self
+pub fn Song::order(Self) -> Array[Int32]
+pub fn Song::patterns(Self) -> Array[Pattern]
+pub fn Song::steps(Self) -> Int32
+pub fn Song::title(Self) -> String
+
+// Type aliases
+
+// Traits
