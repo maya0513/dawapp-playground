@@ -1,0 +1,13 @@
+import {
+  "maya0513/dawapp-playground/timeline",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+}
+
+import {
+  "moonbitlang/core/debug",
+} for "test"
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

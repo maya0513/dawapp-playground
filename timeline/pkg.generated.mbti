@@ -1,0 +1,130 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/timeline"
+
+import {
+  "maya0513/audio/buffer",
+  "maya0513/music/midi",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn automation_value(Track, String, Int32, Double) -> Double
+
+pub fn clip_length(Clip) -> Int32
+
+pub fn expand_notes(Project) -> Array[PlacedNote] raise TimelineError
+
+pub fn export_midi(Project) -> Bytes raise TimelineError
+
+pub fn find_clip(Project, String) -> Clip raise TimelineError
+
+pub fn midi_events(Project) -> Array[@midi.MidiEvent] raise TimelineError
+
+pub fn note_type(Int32, Int32) -> (String, Int32)
+
+pub fn pan_gains(Double) -> (Double, Double)
+
+pub fn parse_project(String) -> Project raise TimelineError
+
+pub fn pitch_spelling(Int32) -> (String, Int32, Int32)
+
+pub fn project_to_json(Project) -> String
+
+pub fn render(Project, Bytes) -> @buffer.AudioBuffer raise TimelineError
+
+pub fn render_wav(Project, Bytes) -> Bytes raise TimelineError
+
+pub fn seconds_per_tick(Project) -> Double
+
+pub fn to_musicxml(Project) -> String raise TimelineError
+
+pub fn total_ticks(Project) -> Int32 raise TimelineError
+
+pub fn xml_escape(String) -> String
+
+// Errors
+pub(all) suberror TimelineError {
+  InvalidJson(String)
+  MissingField(String)
+  WrongType(String)
+  InvalidValue(name~ : String, value~ : String)
+  UnknownClip(String)
+  AudioFailed(String)
+  MidiFailed(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct AutomationPoint {
+  tick : Int32
+  param : String
+  value : Double
+}
+pub fn AutomationPoint::new(tick~ : Int32, param~ : String, value~ : Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Clip {
+  id : String
+  data : ClipData
+}
+pub fn Clip::new(String, ClipData) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ClipData {
+  Notes(Array[Note])
+  Tone(frequency~ : Double, duration~ : Int32, waveform~ : String)
+  Sample(file~ : String, duration~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Note {
+  start : Int32
+  duration : Int32
+  pitch : Int32
+  velocity : Int32
+}
+pub fn Note::new(start~ : Int32, duration~ : Int32, pitch~ : Int32, velocity~ : Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct PlacedNote {
+  track : Int32
+  start : Int32
+  duration : Int32
+  pitch : Int32
+  velocity : Int32
+}
+pub fn PlacedNote::new(track~ : Int32, start~ : Int32, duration~ : Int32, pitch~ : Int32, velocity~ : Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Placement {
+  clip : String
+  start : Int32
+  repeat : Int32
+}
+pub fn Placement::new(clip~ : String, start~ : Int32, repeat~ : Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Project {
+  title : String
+  bpm : Double
+  ppq : Int32
+  sample_rate : Int32
+  clips : Array[Clip]
+  tracks : Array[Track]
+}
+pub fn Project::new(title~ : String, bpm~ : Double, ppq~ : Int32, sample_rate~ : Int32, clips~ : Array[Clip], tracks~ : Array[Track]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Track {
+  name : String
+  instrument : String
+  volume : Double
+  pan : Double
+  placements : Array[Placement]
+  automation : Array[AutomationPoint]
+}
+pub fn Track::new(name~ : String, instrument~ : String, volume~ : Double, pan~ : Double, placements~ : Array[Placement], automation~ : Array[AutomationPoint]) -> Self
+
+// Type aliases
+
+// Traits
