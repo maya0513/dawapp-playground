@@ -396,3 +396,99 @@ test "more coverage" {
     fail("missing gap rest")
   }
 }
+
+///|
+test "coverage extras: durations and sorting" {
+  // A duration that cannot become whole ticks PARSES fine
+  // (music.mbt Duration is a rational); it only fails when
+  // ticks are demanded, e.g. at MIDI export. Documented in
+  // the score README as an unreachable parse-catch.
+  let d = @score.parse_duration("1/7")
+  let rt : Result[Int32, @rhythm.RhythmError] = Ok(d.to_ticks()) catch {
+    e => Err(e)
+  }
+  match rt {
+    Ok(_) => fail("expected to_ticks to raise")
+    Err(_) => ()
+  }
+  let p7 = @score.Project::new(
+    title="Seven",
+    bpm=112.0,
+    fifths=0,
+    voices=[
+      @score.Voice::new(name="V", instrument="piano", notes=[
+        @score.ScoreNote::new(pitch=None, duration=d),
+      ]),
+    ],
+    performance=[],
+  )
+  let r7 : Result[Array[@midi.MidiEvent], @score.ScoreError] = Ok(
+    @score.midi_events(p7),
+  ) catch {
+    e => Err(e)
+  }
+  match r7 {
+    Ok(_) => fail("expected BadDuration at export")
+    Err(e) => @debug.assert_eq(err_tag(e), "BadDuration")
+  }
+  // Empty numerator / denominator parts.
+  for text in ["1/", "/4", "x"] {
+    let r : Result[@rhythm.Duration, @score.ScoreError] = Ok(
+      @score.parse_duration(text),
+    ) catch {
+      e => Err(e)
+    }
+    match r {
+      Ok(_) => fail("expected BadDuration for " + text)
+      Err(e) => @debug.assert_eq(err_tag(e), "BadDuration")
+    }
+  }
+  // Voices listed latest-first: the MIDI sort must swap.
+  let p = @score.Project::new(
+    title="Order",
+    bpm=112.0,
+    fifths=-1,
+    voices=[
+      @score.Voice::new(name="Late", instrument="piano", notes=[
+        @score.ScoreNote::new(
+          pitch=Some(@pitch.Pitch::parse("D5")),
+          duration=@score.parse_duration("1/4"),
+        ),
+        @score.ScoreNote::new(
+          pitch=Some(@pitch.Pitch::parse("E5")),
+          duration=@score.parse_duration("1/4"),
+        ),
+      ]),
+      @score.Voice::new(name="Early", instrument="piano", notes=[
+        @score.ScoreNote::new(
+          pitch=Some(@pitch.Pitch::parse("D3")),
+          duration=@score.parse_duration("1/1"),
+        ),
+      ]),
+    ],
+    performance=[],
+  )
+  let events = @score.midi_events(p)
+  // Both voices start at tick 0 after flattening; the sort
+  // must at least run its swap path on the unsorted input.
+  if events.length() < 4 {
+    fail("expected tempo + note events")
+  }
+  // WrongType from a non-object voice field type.
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/score\",\"title\":\"t\",\"bpm\":112,\"fifths\":-1,\"voices\":[{\"name\":\"v\",\"instrument\":\"piano\",\"notes\":5}],\"performance\":[]}",
+    ),
+    "WrongType",
+  )
+}
+
+///|
+test "coverage extras 2: title type" {
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/score\",\"title\":5,\"bpm\":112,\"fifths\":0,\"voices\":[],\"performance\":[]}",
+    ),
+    "WrongType",
+  )
+}

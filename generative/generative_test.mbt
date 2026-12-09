@@ -346,3 +346,72 @@ test "render and exports" {
   @debug.assert_eq(@generative.note_type(100), ("quarter", 0))
   @debug.assert_eq(@generative.xml_escape("a&b"), "a&amp;b")
 }
+
+///|
+test "coverage extras: types escapes dotted chord sharps" {
+  // WrongType at three different helper depths.
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/generative\",\"title\":\"t\",\"bpm\":112,\"phrases\":{\"A\":5},\"arrangement\":[\"A\"],\"harmony\":[]}",
+    ),
+    "WrongType",
+  )
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/generative\",\"title\":\"t\",\"bpm\":112,\"phrases\":{\"A\":[[{\"note\":5,\"len\":8}]]},\"arrangement\":[\"A\"],\"harmony\":[{\"root\":\"D\",\"quality\":\"Minor\"}]}",
+    ),
+    "WrongType",
+  )
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/generative\",\"title\":\"t\",\"bpm\":112,\"phrases\":{\"A\":[[{\"note\":\"D5\",\"len\":\"8\"}]]},\"arrangement\":[\"A\"],\"harmony\":[{\"root\":\"D\",\"quality\":\"Minor\"}]}",
+    ),
+    "WrongType",
+  )
+  // XML escaping of the title, including < and quotes.
+  let p = @generative.Project::new(
+    title="a<b\"c",
+    bpm=112.0,
+    phrases=[
+      @generative.PhraseDef::new(id="A", bars=[
+        [@generative.PhraseNote::new(note="D5", len=8)],
+      ]),
+    ],
+    arrangement=["A"],
+    harmony=[@generative.HarmonyBar::new(root="F#", quality="Major")],
+  )
+  let xml = @generative.to_musicxml(p)
+  if !xml.contains("a&lt;b&quot;c") {
+    fail("title must be escaped")
+  }
+  if !xml.contains("<alter>1</alter>") {
+    fail("F# major pad must contain sharps")
+  }
+  // Dotted durations in note_type.
+  @debug.assert_eq(@generative.note_type(720), ("quarter", 1))
+  @debug.assert_eq(@generative.note_type(360), ("eighth", 1))
+  @debug.assert_eq(@generative.note_type(120), ("16th", 0))
+  // A len-3 melody note (720 ticks) produces a <dot/>.
+  let p2 = @generative.Project::new(
+    title="Dots",
+    bpm=112.0,
+    phrases=[
+      @generative.PhraseDef::new(id="A", bars=[
+        [
+          @generative.PhraseNote::new(note="D5", len=3),
+          @generative.PhraseNote::new(note="E5", len=5),
+        ],
+      ]),
+    ],
+    arrangement=["A"],
+    harmony=[@generative.HarmonyBar::new(root="D", quality="Minor")],
+  )
+  if !@generative.to_musicxml(p2).contains("<dot/>") {
+    fail("len-3 note must be dotted in xml")
+  }
+}
+
+///|
+test "coverage extras 2: escape all" {
+  @debug.assert_eq(@generative.xml_escape("a&b'c>d"), "a&amp;b&apos;c&gt;d")
+}

@@ -19,7 +19,7 @@ fn run_with(
   read_bytes : (String) -> Result[Bytes, String],
   write_string : (String, String) -> Result[Unit, String],
   write_bytes : (String, Bytes) -> Result[Unit, String],
-) -> Int {
+) -> Int32 {
   @timeline_cli.run(
     ["songs/demo.json", "out"],
     read_string~,
@@ -100,7 +100,10 @@ test "sample_file_of" {
 
 ///|
 test "run success without sample" {
-  @debug.assert_eq(run_with(ok_string, ok_bytes, ok_write_string, ok_write_bytes), 0)
+  @debug.assert_eq(
+    run_with(ok_string, ok_bytes, ok_write_string, ok_write_bytes),
+    0,
+  )
 }
 
 ///|
@@ -187,19 +190,21 @@ test "run export failure" {
 
 ///|
 test "run write failures" {
-  let code_wav = run_with(
-    ok_string,
-    ok_bytes,
-    ok_write_string,
-    fn(path, _) { if path.contains(".wav") { Err("disk") } else { Ok(()) } },
-  )
+  let code_wav = run_with(ok_string, ok_bytes, ok_write_string, fn(path, _) {
+    if path.contains(".wav") {
+      Err("disk")
+    } else {
+      Ok(())
+    }
+  })
   @debug.assert_eq(code_wav, 1)
-  let code_mid = run_with(
-    ok_string,
-    ok_bytes,
-    ok_write_string,
-    fn(path, _) { if path.contains(".mid") { Err("disk") } else { Ok(()) } },
-  )
+  let code_mid = run_with(ok_string, ok_bytes, ok_write_string, fn(path, _) {
+    if path.contains(".mid") {
+      Err("disk")
+    } else {
+      Ok(())
+    }
+  })
   @debug.assert_eq(code_mid, 1)
   let code_xml = run_with(
     ok_string,

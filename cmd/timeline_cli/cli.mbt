@@ -67,7 +67,7 @@ pub fn run(
   write_bytes~ : (String, Bytes) -> Result[Unit, String],
   out~ : (String) -> Unit,
   err~ : (String) -> Unit,
-) -> Int {
+) -> Int32 {
   if args.length() != 2 {
     err("usage: timeline_cli <project.json> <output-dir>")
     return 2
@@ -81,7 +81,7 @@ pub fn run(
       return 1
     }
   }
-  let project = try { @timeline.parse_project(text) } catch {
+  let project = try @timeline.parse_project(text) catch {
     e => {
       err("invalid project: " + error_label(e))
       return 1
@@ -92,7 +92,7 @@ pub fn run(
   let empty : Array[Byte] = []
   let mut sample_bytes = Bytes::from_array(empty[:])
   match sample_file_of(project) {
-    Some(file) => {
+    Some(file) =>
       match read_bytes(dir_of(input) + file) {
         Ok(b) => sample_bytes = b
         Err(e) => {
@@ -100,17 +100,16 @@ pub fn run(
           return 1
         }
       }
-    }
     None => ()
   }
   let stem = stem_of(input)
-  let (wav, mid, xml) = try {
+  let (wav, mid, xml) = try
     (
       @timeline.render_wav(project, sample_bytes),
       @timeline.export_midi(project),
       @timeline.to_musicxml(project),
     )
-  } catch {
+  catch {
     e => {
       err("export failed: " + error_label(e))
       return 1

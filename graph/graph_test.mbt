@@ -476,3 +476,244 @@ test "json parse errors" {
     "UnknownNode",
   )
 }
+
+///|
+test "coverage extras: waveforms, plain gain, bad wiring" {
+  // Sine waveform arm + unmodulated gain.
+  let p = @graph.parse_project(
+    "{\"format\":\"dawapp-playground/graph\",\"title\":\"S\",\"bpm\":120,\"sampleRate\":44100,\"nodes\":[{\"id\":\"s\",\"type\":\"sequencer\",\"notes\":[{\"start\":0,\"duration\":0.5,\"pitch\":69,\"velocity\":100,\"channel\":0}]},{\"id\":\"o\",\"type\":\"osc\",\"waveform\":\"sine\"},{\"id\":\"g\",\"type\":\"gain\",\"gain\":0.5},{\"id\":\"out\",\"type\":\"output\"}],\"connections\":[{\"from\":\"s\",\"to\":\"o\"},{\"from\":\"o\",\"to\":\"g\"},{\"from\":\"g\",\"to\":\"out\"}]}",
+  )
+  if @graph.render(p).peak() <= 0.0 {
+    fail("sine render silent")
+  }
+  // Osc fed by an audio signal instead of events.
+  let bad1 = @graph.Project::new(
+    title="B",
+    bpm=120.0,
+    sample_rate=44100,
+    nodes=[
+      @graph.Node::new(id="s", kind="sequencer"),
+      @graph.Node::new(id="o1", kind="osc", waveform="sine"),
+      @graph.Node::new(id="g", kind="gain", gain=0.5),
+      @graph.Node::new(id="o2", kind="osc", waveform="sine"),
+      @graph.Node::new(id="out", kind="output"),
+    ],
+    connections=[
+      @graph.Connection::new(from="s", to="o1", is_mod=false),
+      @graph.Connection::new(from="o1", to="g", is_mod=false),
+      @graph.Connection::new(from="g", to="o2", is_mod=false),
+      @graph.Connection::new(from="o2", to="out", is_mod=false),
+    ],
+  )
+  let r1 : Result[@buffer.AudioBuffer, @graph.GraphError] = Ok(
+    @graph.render(bad1),
+  ) catch {
+    e => Err(e)
+  }
+  match r1 {
+    Ok(_) => fail("expected TypeMismatch")
+    Err(e) => @debug.assert_eq(err_tag(e), "TypeMismatch")
+  }
+  // Filter with two audio inputs.
+  let bad2 = @graph.Project::new(
+    title="B",
+    bpm=120.0,
+    sample_rate=44100,
+    nodes=[
+      @graph.Node::new(id="s", kind="sequencer"),
+      @graph.Node::new(id="o1", kind="osc", waveform="sine"),
+      @graph.Node::new(id="o2", kind="osc", waveform="square"),
+      @graph.Node::new(id="f", kind="filter", cutoff=1000.0),
+      @graph.Node::new(id="out", kind="output"),
+    ],
+    connections=[
+      @graph.Connection::new(from="s", to="o1", is_mod=false),
+      @graph.Connection::new(from="s", to="o2", is_mod=false),
+      @graph.Connection::new(from="o1", to="f", is_mod=false),
+      @graph.Connection::new(from="o2", to="f", is_mod=false),
+      @graph.Connection::new(from="f", to="out", is_mod=false),
+    ],
+  )
+  let r2 : Result[@buffer.AudioBuffer, @graph.GraphError] = Ok(
+    @graph.render(bad2),
+  ) catch {
+    e => Err(e)
+  }
+  match r2 {
+    Ok(_) => fail("expected TypeMismatch")
+    Err(e) => @debug.assert_eq(err_tag(e), "TypeMismatch")
+  }
+  // LFO wired without a ".mod" suffix in JSON (plain target id).
+  let p2 = @graph.parse_project(
+    "{\"format\":\"dawapp-playground/graph\",\"title\":\"L\",\"bpm\":120,\"sampleRate\":44100,\"nodes\":[{\"id\":\"s\",\"type\":\"sequencer\",\"notes\":[{\"start\":0,\"duration\":0.5,\"pitch\":69,\"velocity\":100,\"channel\":0}]},{\"id\":\"o\",\"type\":\"osc\",\"waveform\":\"sine\"},{\"id\":\"l\",\"type\":\"lfo\",\"rate\":2.0,\"depth\":0.1},{\"id\":\"out\",\"type\":\"output\"}],\"connections\":[{\"from\":\"s\",\"to\":\"o\"},{\"from\":\"l\",\"to\":\"o\"},{\"from\":\"o\",\"to\":\"out\"}]}",
+  )
+  @debug.assert_eq(p2.connections()[1].is_mod(), false)
+  // A modulation connection serialises with the .mod suffix.
+  let modp = @graph.Project::new(
+    title="M",
+    bpm=120.0,
+    sample_rate=44100,
+    nodes=[
+      @graph.Node::new(id="o", kind="osc", waveform="sine"),
+      @graph.Node::new(id="l", kind="lfo", rate=2.0, depth=0.1),
+      @graph.Node::new(id="out", kind="output"),
+    ],
+    connections=[
+      @graph.Connection::new(from="l", to="o", is_mod=true),
+      @graph.Connection::new(from="o", to="out", is_mod=false),
+    ],
+  )
+  let mod_json = @graph.project_to_json(modp)
+  if !mod_json.contains("o.mod") {
+    fail("mod connection must serialise with .mod")
+  }
+  @debug.assert_eq(@graph.parse_project(mod_json), modp)
+  // JSON type errors.
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/graph\",\"title\":\"t\",\"bpm\":120,\"sampleRate\":44100,\"nodes\":{},\"connections\":[]}",
+    ),
+    "WrongType",
+  )
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/graph\",\"title\":\"t\",\"bpm\":120,\"sampleRate\":44100,\"nodes\":[5],\"connections\":[]}",
+    ),
+    "WrongType",
+  )
+}
+
+///|
+test "coverage extras: export helpers" {
+  @debug.assert_eq(@graph.xml_escape("a>b"), "a&gt;b")
+  // All twelve pitch classes, via pitch_spelling.
+  let classes = [
+    (60, ("C", 0, 4)),
+    (61, ("C", 1, 4)),
+    (62, ("D", 0, 4)),
+    (63, ("D", 1, 4)),
+    (64, ("E", 0, 4)),
+    (65, ("F", 0, 4)),
+    (66, ("F", 1, 4)),
+    (67, ("G", 0, 4)),
+    (68, ("G", 1, 4)),
+    (69, ("A", 0, 4)),
+    (70, ("A", 1, 4)),
+    (71, ("B", 0, 4)),
+  ]
+  for (midi, want) in classes {
+    @debug.assert_eq(@graph.pitch_spelling(midi), want)
+  }
+  @debug.assert_eq(@graph.note_type(1920), ("whole", 0))
+  @debug.assert_eq(@graph.note_type(960), ("half", 0))
+  @debug.assert_eq(@graph.note_type(720), ("quarter", 1))
+  @debug.assert_eq(@graph.note_type(360), ("eighth", 1))
+  @debug.assert_eq(@graph.note_type(240), ("eighth", 0))
+  @debug.assert_eq(@graph.note_type(120), ("16th", 0))
+  // MusicXML: a gap becomes a rest, a note crossing the bar
+  // line is clamped, a sharp gets an <alter>.
+  let p = @graph.Project::new(
+    title="Gaps",
+    bpm=120.0,
+    sample_rate=44100,
+    nodes=[
+      @graph.Node::new(id="s", kind="sequencer", notes=[
+        @graph.SeqNote::new(start=1.0, duration=0.5, pitch=63, velocity=90),
+        @graph.SeqNote::new(start=3.5, duration=1.0, pitch=62, velocity=90),
+        @graph.SeqNote::new(start=0.0, duration=0.5, pitch=65, velocity=90),
+      ]),
+      @graph.Node::new(id="o", kind="osc", waveform="sine"),
+      @graph.Node::new(id="out", kind="output"),
+    ],
+    connections=[
+      @graph.Connection::new(from="s", to="o", is_mod=false),
+      @graph.Connection::new(from="o", to="out", is_mod=false),
+    ],
+  )
+  let xml = @graph.to_musicxml(p)
+  if !xml.contains("<rest/>") {
+    fail("gap must become a rest")
+  }
+  if !xml.contains("<alter>1</alter>") {
+    fail("D# must carry an alter")
+  }
+}
+
+///|
+test "coverage extras 2: square wave, sort swap, ampersand" {
+  let p = @graph.Project::new(
+    title="Sq",
+    bpm=120.0,
+    sample_rate=44100,
+    nodes=[
+      @graph.Node::new(id="s", kind="sequencer", notes=[
+        @graph.SeqNote::new(start=1.0, duration=0.5, pitch=69, velocity=100),
+        @graph.SeqNote::new(start=0.0, duration=0.5, pitch=62, velocity=100),
+      ]),
+      @graph.Node::new(id="o", kind="osc", waveform="square"),
+      @graph.Node::new(id="out", kind="output"),
+    ],
+    connections=[
+      @graph.Connection::new(from="s", to="o", is_mod=false),
+      @graph.Connection::new(from="o", to="out", is_mod=false),
+    ],
+  )
+  if @graph.render(p).peak() <= 0.0 {
+    fail("square render silent")
+  }
+  // Unsorted sequencer notes force the event sort to swap.
+  let mid = @graph.export_midi(p)
+  if mid.length() <= 14 {
+    fail("midi too small")
+  }
+  @debug.assert_eq(@graph.xml_escape("a&b"), "a&amp;b")
+  // as_string / as_int WrongType via JSON.
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/graph\",\"title\":5,\"bpm\":120,\"nodes\":[],\"connections\":[]}",
+    ),
+    "WrongType",
+  )
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/graph\",\"title\":\"t\",\"bpm\":120,\"nodes\":[{\"id\":\"o\",\"type\":\"osc\",\"channel\":\"x\"}],\"connections\":[]}",
+    ),
+    "WrongType",
+  )
+}
+
+///|
+test "coverage extras 3: saw, overlapping events, quoted title" {
+  let p = @graph.Project::new(
+    title="a\"b",
+    bpm=120.0,
+    sample_rate=44100,
+    nodes=[
+      @graph.Node::new(id="s", kind="sequencer", notes=[
+        @graph.SeqNote::new(start=0.0, duration=4.0, pitch=62, velocity=100),
+        @graph.SeqNote::new(start=1.0, duration=0.5, pitch=69, velocity=100),
+      ]),
+      @graph.Node::new(id="o", kind="osc", waveform="saw"),
+      @graph.Node::new(id="out", kind="output"),
+    ],
+    connections=[
+      @graph.Connection::new(from="s", to="o", is_mod=false),
+      @graph.Connection::new(from="o", to="out", is_mod=false),
+    ],
+  )
+  if @graph.render(p).peak() <= 0.0 {
+    fail("saw render silent")
+  }
+  // The long note's NoteOff comes after the short note's
+  // NoteOn: the event sort must swap.
+  let events = @graph.midi_events(p)
+  @debug.assert_eq(events[1].tick(), 0)
+  if !@graph.to_musicxml(p).contains("a&quot;b") {
+    fail("quoted title must be escaped")
+  }
+}
+
+///|
+test "coverage extras 4: apostrophe escape" {
+  @debug.assert_eq(@graph.xml_escape("a'b"), "a&apos;b")
+}

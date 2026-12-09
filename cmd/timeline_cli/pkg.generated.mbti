@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/cmd/timeline_cli"
+
+import {
+  "maya0513/dawapp-playground/timeline",
+}
+
+// Values
+pub fn dir_of(String) -> String
+
+pub fn error_label(@timeline.TimelineError) -> String
+
+pub fn run(Array[String], read_string~ : (String) -> Result[String, String], read_bytes~ : (String) -> Result[Bytes, String], write_string~ : (String, String) -> Result[Unit, String], write_bytes~ : (String, Bytes) -> Result[Unit, String], out~ : (String) -> Unit, err~ : (String) -> Unit) -> Int32
+
+pub fn sample_file_of(@timeline.Project) -> String?
+
+pub fn stem_of(String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

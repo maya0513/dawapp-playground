@@ -70,7 +70,7 @@ test "tokens" {
 test "token errors" {
   for
     raw in [
-      "h4", "d", "d#", "dx4", "d55", "b9", "d5@", "d5@x", "d5@0", "d5*0", "d5@2x",
+      "h4", "d", "d#", "dx4", "d55", "b9", "d5@", "d5@x", "d5@0", "d5*0", "d5@2.5",
       "",
     ] {
     let tag = token_err(raw)
@@ -272,4 +272,49 @@ test "midi encode failure" {
     Ok(_) => ()
     Err(e) => @debug.assert_eq(err_tag(e), "MidiFailed")
   }
+}
+
+///|
+test "coverage extras: rests dots weights" {
+  // Leading rest, trailing rest, dotted token, a 'g' note and
+  // a malformed weight.
+  // Bar 3 has a bad weight; weights are validated at parse.
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/pattern\",\"title\":\"X\",\"bpm\":112,\"tracks\":[{\"name\":\"M\",\"instrument\":\"triangle\",\"bars\":[\"~ d5@3\",\"g4 ~\",\"d5@x\"]}]}",
+    ),
+    "BadWeight",
+  )
+  let p2 = @pattern.parse_project(
+    "{\"format\":\"dawapp-playground/pattern\",\"title\":\"X\",\"bpm\":112,\"tracks\":[{\"name\":\"M\",\"instrument\":\"triangle\",\"bars\":[\"~ d5@3\",\"g4 ~\"]}]}",
+  )
+  let notes = @pattern.expand(p2)
+  @debug.assert_eq(notes[0].start(), 480) // rest occupies the first slot
+  let g = notes.filter(fn(n) { n.token() == "g4" })
+  @debug.assert_eq(g.length(), 1)
+  @debug.assert_eq(g[0].pitch(), 67)
+  let xml = @pattern.to_musicxml(p2)
+  if !xml.contains("<rest/>") {
+    fail("pattern xml must contain rests")
+  }
+  if !xml.contains("<dot/>") {
+    fail("dotted token must produce a dot")
+  }
+  @debug.assert_eq(parse_err("[]"), "WrongType")
+}
+
+///|
+test "coverage extras 2: array type and weight digits" {
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/pattern\",\"title\":\"t\",\"bpm\":112,\"tracks\":{}}",
+    ),
+    "WrongType",
+  )
+  @debug.assert_eq(
+    parse_err(
+      "{\"format\":\"dawapp-playground/pattern\",\"title\":\"t\",\"bpm\":112,\"tracks\":[{\"name\":\"M\",\"instrument\":\"triangle\",\"bars\":[\"d5@2x\"]}]}",
+    ),
+    "BadToken",
+  )
 }
