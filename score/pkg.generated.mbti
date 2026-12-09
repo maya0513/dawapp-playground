@@ -1,0 +1,120 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/score"
+
+import {
+  "maya0513/audio/buffer",
+  "maya0513/audio/oscillator",
+  "maya0513/music/midi",
+  "maya0513/music/pitch",
+  "maya0513/music/rhythm",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn decompose_spelling(String) -> (String, Int32, Int32)
+
+pub fn duration_text(@rhythm.Duration) -> String
+
+pub fn expand(Project, apply_performance~ : Bool) -> Array[PerfNote] raise ScoreError
+
+pub fn export_midi(Project) -> Bytes raise ScoreError
+
+pub fn midi_events(Project) -> Array[@midi.MidiEvent] raise ScoreError
+
+pub fn note_type(Int32) -> (String, Int32)
+
+pub fn parse_duration(String) -> @rhythm.Duration raise ScoreError
+
+pub fn parse_project(String) -> Project raise ScoreError
+
+pub fn project_to_json(Project) -> String
+
+pub fn render(Project) -> @buffer.AudioBuffer raise ScoreError
+
+pub fn render_tone(@oscillator.Waveform, Double, Int32, Int32) -> Array[Double]
+
+pub fn render_wav(Project) -> Bytes raise ScoreError
+
+pub fn to_musicxml(Project) -> String raise ScoreError
+
+pub fn total_ticks(Project) -> Int32 raise ScoreError
+
+pub fn xml_escape(String) -> String
+
+// Errors
+pub(all) suberror ScoreError {
+  InvalidJson(String)
+  MissingField(String)
+  WrongType(String)
+  InvalidValue(name~ : String, value~ : String)
+  BadDuration(String)
+  BadPitch(String)
+  AudioFailed(String)
+  MidiFailed(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct PerfNote {
+  start : Int32
+  duration : Int32
+  pitch : Int32
+  velocity : Int32
+  voice : Int32
+}
+pub fn PerfNote::duration(Self) -> Int32
+pub fn PerfNote::new(start~ : Int32, duration~ : Int32, pitch~ : Int32, velocity~ : Int32, voice~ : Int32) -> Self
+pub fn PerfNote::pitch(Self) -> Int32
+pub fn PerfNote::start(Self) -> Int32
+pub fn PerfNote::velocity(Self) -> Int32
+pub fn PerfNote::voice(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct PerformanceEntry {
+  index : Int32
+  tick_offset : Int32
+  velocity : Int32
+}
+pub fn PerformanceEntry::index(Self) -> Int32
+pub fn PerformanceEntry::new(index~ : Int32, tick_offset~ : Int32, velocity~ : Int32) -> Self
+pub fn PerformanceEntry::tick_offset(Self) -> Int32
+pub fn PerformanceEntry::velocity(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct Project {
+  title : String
+  bpm : Double
+  fifths : Int32
+  voices : Array[Voice]
+  performance : Array[PerformanceEntry]
+}
+pub fn Project::bpm(Self) -> Double
+pub fn Project::fifths(Self) -> Int32
+pub fn Project::new(title~ : String, bpm~ : Double, fifths~ : Int32, voices~ : Array[Voice], performance~ : Array[PerformanceEntry]) -> Self
+pub fn Project::performance(Self) -> Array[PerformanceEntry]
+pub fn Project::title(Self) -> String
+pub fn Project::voices(Self) -> Array[Voice]
+
+#derive(Eq, @debug.Debug)
+pub struct ScoreNote {
+  pitch : @pitch.Pitch?
+  duration : @rhythm.Duration
+}
+pub fn ScoreNote::duration(Self) -> @rhythm.Duration
+pub fn ScoreNote::new(pitch~ : @pitch.Pitch?, duration~ : @rhythm.Duration) -> Self
+pub fn ScoreNote::pitch(Self) -> @pitch.Pitch?
+
+#derive(Eq, @debug.Debug)
+pub struct Voice {
+  name : String
+  instrument : String
+  notes : Array[ScoreNote]
+}
+pub fn Voice::instrument(Self) -> String
+pub fn Voice::name(Self) -> String
+pub fn Voice::new(name~ : String, instrument~ : String, notes~ : Array[ScoreNote]) -> Self
+pub fn Voice::notes(Self) -> Array[ScoreNote]
+
+// Type aliases
+
+// Traits

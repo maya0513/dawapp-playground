@@ -1,0 +1,490 @@
+{
+ "format": "dawapp-playground/score",
+ "title": "Sakura (score)",
+ "bpm": 112,
+ "fifths": -1,
+ "voices": [
+  {
+   "name": "Melody",
+   "instrument": "triangle",
+   "notes": [
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "F5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "Bb4",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "F4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "Bb4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "F4",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "E4",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "F5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "Bb4",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "F4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "Bb4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "F4",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "E4",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "G4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "Bb4",
+     "duration": "1/2"
+    },
+    {
+     "pitch": "E5",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "D5",
+     "duration": "1/8"
+    },
+    {
+     "pitch": "Bb4",
+     "duration": "1/4"
+    },
+    {
+     "pitch": "A4",
+     "duration": "1/2"
+    }
+   ]
+  },
+  {
+   "name": "Drone",
+   "instrument": "sine",
+   "notes": [
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "A2",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "A2",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "A2",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "A2",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "G2",
+     "duration": "1/1"
+    },
+    {
+     "pitch": "D3",
+     "duration": "1/1"
+    }
+   ]
+  }
+ ],
+ "performance": [
+  {
+   "index": 0,
+   "velocity": 100
+  },
+  {
+   "index": 1,
+   "velocity": 88
+  },
+  {
+   "index": 2,
+   "velocity": 88
+  },
+  {
+   "index": 3,
+   "velocity": 100
+  },
+  {
+   "index": 4,
+   "velocity": 88
+  },
+  {
+   "index": 5,
+   "velocity": 88
+  },
+  {
+   "index": 6,
+   "velocity": 100
+  },
+  {
+   "index": 7,
+   "velocity": 88
+  },
+  {
+   "index": 8,
+   "velocity": 88
+  },
+  {
+   "index": 9,
+   "velocity": 88
+  },
+  {
+   "index": 10,
+   "velocity": 100
+  },
+  {
+   "index": 11,
+   "velocity": 88
+  },
+  {
+   "index": 12,
+   "velocity": 88
+  },
+  {
+   "index": 13,
+   "velocity": 76,
+   "tickOffset": 15
+  },
+  {
+   "index": 14,
+   "velocity": 100
+  },
+  {
+   "index": 15,
+   "velocity": 88
+  },
+  {
+   "index": 16,
+   "velocity": 88
+  },
+  {
+   "index": 17,
+   "velocity": 88
+  },
+  {
+   "index": 18,
+   "velocity": 100
+  },
+  {
+   "index": 19,
+   "velocity": 88
+  },
+  {
+   "index": 20,
+   "velocity": 88
+  },
+  {
+   "index": 21,
+   "velocity": 88
+  },
+  {
+   "index": 22,
+   "velocity": 100
+  },
+  {
+   "index": 23,
+   "velocity": 88
+  },
+  {
+   "index": 24,
+   "velocity": 88
+  },
+  {
+   "index": 25,
+   "velocity": 88
+  },
+  {
+   "index": 26,
+   "velocity": 100
+  },
+  {
+   "index": 27,
+   "velocity": 88
+  },
+  {
+   "index": 28,
+   "velocity": 88
+  },
+  {
+   "index": 29,
+   "velocity": 76,
+   "tickOffset": 15
+  },
+  {
+   "index": 30,
+   "velocity": 100
+  },
+  {
+   "index": 31,
+   "velocity": 88
+  },
+  {
+   "index": 32,
+   "velocity": 88
+  },
+  {
+   "index": 33,
+   "velocity": 88
+  },
+  {
+   "index": 34,
+   "velocity": 100
+  },
+  {
+   "index": 35,
+   "velocity": 88
+  },
+  {
+   "index": 36,
+   "velocity": 88
+  },
+  {
+   "index": 37,
+   "velocity": 88
+  },
+  {
+   "index": 38,
+   "velocity": 100
+  },
+  {
+   "index": 39,
+   "velocity": 88
+  },
+  {
+   "index": 40,
+   "velocity": 88
+  },
+  {
+   "index": 41,
+   "velocity": 100
+  },
+  {
+   "index": 42,
+   "velocity": 88
+  },
+  {
+   "index": 43,
+   "velocity": 76,
+   "tickOffset": 15
+  },
+  {
+   "index": 44,
+   "velocity": 100
+  },
+  {
+   "index": 45,
+   "velocity": 88
+  },
+  {
+   "index": 46,
+   "velocity": 88
+  },
+  {
+   "index": 47,
+   "velocity": 100
+  },
+  {
+   "index": 48,
+   "velocity": 88
+  },
+  {
+   "index": 49,
+   "velocity": 88
+  },
+  {
+   "index": 50,
+   "velocity": 76,
+   "tickOffset": 15
+  }
+ ]
+}

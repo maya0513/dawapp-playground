@@ -138,3 +138,48 @@ if __name__ == "__main__":
     gen_timeline()
     print("melody notes:", len(melody_notes()))
     print("wrote timeline.json and sample.wav")
+
+DUR_TEXT = {Q: "1/4", H: "1/2", E: "1/8"}
+SPELL_TEXT = {}
+for _n in (D5, E5, F5, BB4, A4, F4, E4, G4):
+    SPELL_TEXT[_n[3]] = _n[0] + ("b" if _n[1] == -1 else "#" if _n[1] == 1 else "") + str(_n[2])
+
+def gen_score():
+    notes = []
+    perf = []
+    idx = 0
+    counts = []
+    for bi, bar in enumerate(BARS):
+        counts.append(len(bar))
+        for j, (start, note, dur) in enumerate(bar):
+            notes.append({"pitch": SPELL_TEXT[note[3]], "duration": DUR_TEXT[dur]})
+            entry = {"index": idx, "velocity": 100 if j == 0 else 88}
+            perf.append(entry)
+            idx += 1
+    # Phrase-final half notes get a slight layback and softer hit.
+    last_idx = []
+    acc = 0
+    for c in counts:
+        acc += c
+        last_idx.append(acc - 1)
+    for bar_no in (3, 7, 11, 13):
+        e = perf[last_idx[bar_no]]
+        e["tickOffset"] = 15
+        e["velocity"] = 76
+    roots = [("D3", "1/1")] * 4 + [("A2", "1/1")] * 2 + [("D3", "1/1")] * 2         + [("A2", "1/1")] * 2 + [("D3", "1/1")] * 2 + [("G2", "1/1"), ("D3", "1/1")]
+    proj = {
+        "format": "dawapp-playground/score",
+        "title": "Sakura (score)",
+        "bpm": 112,
+        "fifths": -1,
+        "voices": [
+            {"name": "Melody", "instrument": "triangle", "notes": notes},
+            {"name": "Drone", "instrument": "sine",
+             "notes": [{"pitch": p, "duration": d} for p, d in roots]},
+        ],
+        "performance": perf,
+    }
+    import os as _os
+    with open(_os.path.join(ROOT, "songs", "score", "sakura.json"), "w") as f:
+        json.dump(proj, f, indent=1)
+        f.write(chr(10))
