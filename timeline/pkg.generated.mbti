@@ -18,6 +18,10 @@ pub fn export_midi(Project) -> Bytes raise TimelineError
 
 pub fn find_clip(Project, String) -> Clip raise TimelineError
 
+pub fn humanize_project(Project, Int32, Int32) -> Project raise TimelineError
+
+pub fn merge_clips(Project, String, String, String) -> Project raise TimelineError
+
 pub fn midi_events(Project) -> Array[@midi.MidiEvent] raise TimelineError
 
 pub fn note_type(Int32, Int32) -> (String, Int32)
@@ -30,15 +34,25 @@ pub fn pitch_spelling(Int32) -> (String, Int32, Int32)
 
 pub fn project_to_json(Project) -> String
 
+pub fn quantize_project(Project, Int32) -> Project raise TimelineError
+
 pub fn render(Project, Bytes) -> @buffer.AudioBuffer raise TimelineError
 
 pub fn render_wav(Project, Bytes) -> Bytes raise TimelineError
 
 pub fn seconds_per_tick(Project) -> Double
 
+pub fn split_clip(Project, String, Int32, String, String) -> Project raise TimelineError
+
 pub fn to_musicxml(Project) -> String raise TimelineError
 
 pub fn total_ticks(Project) -> Int32 raise TimelineError
+
+pub fn transpose_clip(Project, String, Int32) -> Project raise TimelineError
+
+pub fn transpose_project(Project, Int32) -> Project raise TimelineError
+
+pub fn vary_placement(Project, Int32, Int32, String) -> Project raise TimelineError
 
 pub fn xml_escape(String) -> String
 

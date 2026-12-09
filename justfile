@@ -73,3 +73,9 @@ render-phase2:
     moon run cmd/score_cli -- songs/score/sakura-piano.json outputs/score
     moon run cmd/timeline_cli -- songs/timeline/bwv269.json outputs/timeline
     moon run cmd/score_cli -- songs/score/bwv269.json outputs/score
+
+# Phase 2 worked example: edit the timeline Sakura with the
+# editing operations (vary + transpose the copy + humanize)
+edit-example:
+    mkdir -p outputs/edited
+    moon run cmd/edit_cli -- songs/timeline/sakura.json outputs/edited/sakura-edited.json outputs/edited

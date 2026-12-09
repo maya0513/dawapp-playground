@@ -39,7 +39,11 @@ pub fn token_spelling(String) -> (String, Int32, Int32)
 
 pub fn total_ticks(Song) -> Int32
 
+pub fn transpose_song(Song, Int32) -> Song raise TrackerError
+
 pub fn trim(String) -> String
+
+pub fn vary_pattern(Song, Int32) -> Song raise TrackerError
 
 pub fn xml_escape(String) -> String
 
