@@ -185,13 +185,51 @@ fn parse_track(value : @json.Json) -> Track raise TimelineError {
     let tick = as_int(field(af, "tick"), "automation.tick")
     let param = as_string(field(af, "param"), "automation.param")
     let value = as_double(field(af, "value"), "automation.value")
-    if param != "volume" && param != "pan" {
+    if param != "volume" && param != "pan" && param != "cutoff" {
       raise TimelineError::InvalidValue(name="automation.param", value=param)
     }
     check_range("automation.tick", tick, 0, 0x7FFFFFFF)
     automation.push({ tick, param, value, })
   }
-  { name, instrument, volume, pan, placements, automation, }
+  let fx = parse_fx(opt_field(f, "fx", @json.Json::object(Map([]))))
+  { name, instrument, volume, pan, placements, automation, fx, }
+}
+
+///|
+fn parse_fx(value : @json.Json) -> FxChain raise TimelineError {
+  let f = as_object(value, "track.fx")
+  let lowpass = as_double(
+    opt_field(f, "lowpassHz", @json.Json::number(0.0)),
+    "fx.lowpassHz",
+  )
+  let delay_seconds = as_double(
+    opt_field(f, "delaySeconds", @json.Json::number(0.0)),
+    "fx.delaySeconds",
+  )
+  let delay_feedback = as_double(
+    opt_field(f, "delayFeedback", @json.Json::number(0.0)),
+    "fx.delayFeedback",
+  )
+  let delay_mix = as_double(
+    opt_field(f, "delayMix", @json.Json::number(0.0)),
+    "fx.delayMix",
+  )
+  if lowpass < 0.0 {
+    raise TimelineError::InvalidValue(name="fx.lowpassHz", value="negative")
+  }
+  if delay_seconds < 0.0 {
+    raise TimelineError::InvalidValue(name="fx.delaySeconds", value="negative")
+  }
+  if delay_feedback < 0.0 || delay_feedback >= 1.0 {
+    raise TimelineError::InvalidValue(
+      name="fx.delayFeedback",
+      value="out of 0..<1",
+    )
+  }
+  if delay_mix < 0.0 || delay_mix > 1.0 {
+    raise TimelineError::InvalidValue(name="fx.delayMix", value="out of 0..1")
+  }
+  FxChain::new(lowpass_hz=lowpass, delay_seconds~, delay_feedback~, delay_mix~)
 }
 
 ///|
@@ -224,7 +262,55 @@ pub fn parse_project(text : String) -> Project raise TimelineError {
   for item in as_array(field(f, "tracks"), "tracks") {
     tracks.push(parse_track(item))
   }
-  { title, bpm, ppq, sample_rate, clips, tracks, }
+  let tempo_map : Array[TempoPoint] = [TempoPoint::new(tick=0, bpm~)]
+  match f.get("tempoMap") {
+    Some(v) => {
+      tempo_map.clear()
+      for item in as_array(v, "tempoMap") {
+        let pf = as_object(item, "tempo point")
+        let tick = as_int(field(pf, "tick"), "tempo.tick")
+        let tb = as_double(field(pf, "bpm"), "tempo.bpm")
+        if tb <= 0.0 {
+          raise TimelineError::InvalidValue(
+            name="tempo.bpm",
+            value="must be positive",
+          )
+        }
+        check_range("tempo.tick", tick, 0, 0x7FFFFFFF)
+        tempo_map.push(TempoPoint::new(tick~, bpm=tb))
+      }
+      if tempo_map.length() == 0 {
+        tempo_map.push(TempoPoint::new(tick=0, bpm~))
+      }
+    }
+    None => ()
+  }
+  let sig_map : Array[SigPoint] = [SigPoint::new(tick=0, beats=4, beat_unit=4)]
+  match f.get("sigMap") {
+    Some(v) => {
+      sig_map.clear()
+      for item in as_array(v, "sigMap") {
+        let pf = as_object(item, "sig point")
+        let tick = as_int(field(pf, "tick"), "sig.tick")
+        let beats = as_int(field(pf, "beats"), "sig.beats")
+        let unit = as_int(field(pf, "beatUnit"), "sig.beatUnit")
+        check_range("sig.tick", tick, 0, 0x7FFFFFFF)
+        check_range("sig.beats", beats, 1, 32)
+        if unit != 2 && unit != 4 && unit != 8 && unit != 16 {
+          raise TimelineError::InvalidValue(
+            name="sig.beatUnit",
+            value="must be 2, 4, 8 or 16",
+          )
+        }
+        sig_map.push(SigPoint::new(tick~, beats~, beat_unit=unit))
+      }
+      if sig_map.length() == 0 {
+        sig_map.push(SigPoint::new(tick=0, beats=4, beat_unit=4))
+      }
+    }
+    None => ()
+  }
+  { title, bpm, ppq, sample_rate, clips, tracks, tempo_map, sig_map, }
 }
 
 ///|
@@ -286,6 +372,12 @@ fn track_json(track : Track) -> @json.Json {
     automation.push(@json.Json::object(am))
   }
   map["automation"] = @json.Json::array(automation)
+  let fxm : Map[String, @json.Json] = Map([])
+  fxm["lowpassHz"] = @json.Json::number(track.fx.lowpass_hz)
+  fxm["delaySeconds"] = @json.Json::number(track.fx.delay_seconds)
+  fxm["delayFeedback"] = @json.Json::number(track.fx.delay_feedback)
+  fxm["delayMix"] = @json.Json::number(track.fx.delay_mix)
+  map["fx"] = @json.Json::object(fxm)
   @json.Json::object(map)
 }
 
@@ -303,5 +395,22 @@ pub fn project_to_json(project : Project) -> String {
   map["sampleRate"] = @json.Json::number(project.sample_rate.to_double())
   map["clips"] = @json.Json::array(project.clips.map(clip_json))
   map["tracks"] = @json.Json::array(project.tracks.map(track_json))
+  let tempos : Array[@json.Json] = []
+  for tp in project.tempo_map {
+    let tm : Map[String, @json.Json] = Map([])
+    tm["tick"] = @json.Json::number(tp.tick.to_double())
+    tm["bpm"] = @json.Json::number(tp.bpm)
+    tempos.push(@json.Json::object(tm))
+  }
+  map["tempoMap"] = @json.Json::array(tempos)
+  let sigs : Array[@json.Json] = []
+  for sp in project.sig_map {
+    let sm : Map[String, @json.Json] = Map([])
+    sm["tick"] = @json.Json::number(sp.tick.to_double())
+    sm["beats"] = @json.Json::number(sp.beats.to_double())
+    sm["beatUnit"] = @json.Json::number(sp.beat_unit.to_double())
+    sigs.push(@json.Json::object(sm))
+  }
+  map["sigMap"] = @json.Json::array(sigs)
   @json.Json::object(map).stringify()
 }

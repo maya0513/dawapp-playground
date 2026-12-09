@@ -199,15 +199,16 @@ test "automation_value" {
 
 ///|
 test "pan_gains" {
+  // Equal-power pan (Phase 2): centre is 1/sqrt(2) each side.
   let (l, r) = @timeline.pan_gains(-0.5)
-  assert_close(l, 1.0)
-  assert_close(r, 0.5)
+  assert_close(l, 0.92388)
+  assert_close(r, 0.38268)
   let (l2, r2) = @timeline.pan_gains(0.5)
-  assert_close(l2, 0.5)
-  assert_close(r2, 1.0)
+  assert_close(l2, 0.38268)
+  assert_close(r2, 0.92388)
   let (l3, r3) = @timeline.pan_gains(0.0)
-  assert_close(l3, 1.0)
-  assert_close(r3, 1.0)
+  assert_close(l3, 0.70711)
+  assert_close(r3, 0.70711)
 }
 
 ///|
@@ -401,7 +402,7 @@ test "track parse errors" {
   @debug.assert_eq(
     parse_err(
       proj_with_track(
-        "{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[],\"automation\":[{\"tick\":0,\"param\":\"cutoff\",\"value\":1}]}",
+        "{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[],\"automation\":[{\"tick\":0,\"param\":\"resonance\",\"value\":1}]}",
       ),
     ),
     "InvalidValue:automation.param",

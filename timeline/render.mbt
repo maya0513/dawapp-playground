@@ -206,57 +206,152 @@ fn synth_sample_clip(
 }
 
 ///|
+/// Sample frame at which `tick` sounds, under the tempo map.
+fn frame_of(project : Project, tick : Int32, sample_rate : Int32) -> Int32 {
+  (tick_to_seconds(project, tick) * sample_rate.to_double()).to_int()
+}
+
+///|
+/// Apply the track's lowpass (audio.mbt biquad) to a stem, in
+/// blocks of 4096 frames. The cutoff comes from the track's fx
+/// setting, overridden by "cutoff" automation (evaluated per
+/// block). When the cutoff changes, the biquad is rebuilt and
+/// its state resets: an audible compromise at block boundaries,
+/// accepted and documented (audio.mbt's Biquad has no way to
+/// retune coefficients in place).
+fn apply_lowpass(
+  left : Array[Double],
+  right : Array[Double],
+  track : Track,
+  project : Project,
+) -> Unit {
+  let sr = project.sample_rate
+  let mut has_auto = false
+  for p in track.automation {
+    if p.param == "cutoff" {
+      has_auto = true
+    }
+  }
+  if track.fx.lowpass_hz <= 0.0 && !has_auto {
+    return
+  }
+  let default_cutoff = if track.fx.lowpass_hz > 0.0 {
+    track.fx.lowpass_hz
+  } else {
+    18000.0
+  }
+  let n = left.length()
+  let block = 4096
+  let mut bql : @filter.Biquad? = None
+  let mut bqr : @filter.Biquad? = None
+  let mut current = -1.0
+  let mut pos = 0
+  while pos < n {
+    let tick = tick_at_seconds(project, pos.to_double() / sr.to_double())
+    let mut cutoff = automation_value(track, "cutoff", tick, default_cutoff)
+    if cutoff < 50.0 {
+      cutoff = 50.0
+    }
+    let ceiling = sr.to_double() * 0.45
+    if cutoff > ceiling {
+      cutoff = ceiling
+    }
+    let diff = if cutoff > current {
+      cutoff - current
+    } else {
+      current - cutoff
+    }
+    if bql is None || diff > 0.5 {
+      let result : Result[@filter.BiquadCoeffs, @filter.FilterError] = Ok(
+        @filter.lowpass_coeffs(cutoff~, sample_rate=sr, q=0.7071067811865476),
+      ) catch {
+        e => Err(e)
+      }
+      let coeffs = match result {
+        Ok(c) => Some(c)
+        Err(_) => None
+      }
+      match coeffs {
+        Some(c) => {
+          bql = Some(@filter.Biquad::new(c))
+          bqr = Some(@filter.Biquad::new(c))
+          current = cutoff
+        }
+        None => {
+          bql = None
+          bqr = None
+        }
+      }
+    }
+    let end = if pos + block < n { pos + block } else { n }
+    match (bql, bqr) {
+      (Some(bl), Some(br)) =>
+        for i in pos..<end {
+          left[i] = bl.process(left[i])
+          right[i] = br.process(right[i])
+        }
+      _ => ()
+    }
+    pos = end
+  }
+}
+
+///|
+/// Apply the track's feedback-comb delay to a stem. One delay
+/// line per channel; the stored signal is input + feedback *
+/// delayed, the output adds mix * delayed.
+fn apply_delay(
+  left : Array[Double],
+  right : Array[Double],
+  track : Track,
+  sample_rate : Int32,
+) -> Unit {
+  let fx = track.fx
+  if fx.delay_mix <= 0.0 || fx.delay_seconds <= 0.0 {
+    return
+  }
+  let mut d = (fx.delay_seconds * sample_rate.to_double()).to_int()
+  if d < 1 {
+    d = 1
+  }
+  let linel : Array[Double] = Array::make(d, 0.0)
+  let liner : Array[Double] = Array::make(d, 0.0)
+  let mut idx = 0
+  for i in 0..<left.length() {
+    let delayed_l = linel[idx]
+    let delayed_r = liner[idx]
+    linel[idx] = left[i] + fx.delay_feedback * delayed_l
+    liner[idx] = right[i] + fx.delay_feedback * delayed_r
+    left[i] = left[i] + fx.delay_mix * delayed_l
+    right[i] = right[i] + fx.delay_mix * delayed_r
+    idx = idx + 1
+    if idx >= d {
+      idx = 0
+    }
+  }
+}
+
+///|
 /// Render the whole project to a stereo buffer. `sample_bytes`
 /// is the WAV data for `Sample` clips (empty bytes = the sample
-/// was not supplied, and sample clips stay silent). Raises
-/// `TimelineError` for unknown clips, undecodable sample data or
-/// audio buffer failures.
+/// was not supplied, and sample clips stay silent).
+///
+/// Phase 2 structure: each track is rendered into its own stem
+/// (notes and clips, timed by the TEMPO MAP), the track's
+/// effect chain (lowpass, then delay) is applied to the stem,
+/// and the stems are summed. That is the order a real DAW
+/// uses, and it is what makes per-track effects and cutoff
+/// automation meaningful at all.
 pub fn render(
   project : Project,
   sample_bytes : Bytes,
 ) -> @buffer.AudioBuffer raise TimelineError {
   let sr = project.sample_rate
-  let spt = seconds_per_tick(project)
   let total = total_ticks(project)
-  let total_frames = (total.to_double() * spt * sr.to_double()).to_int() +
-    sr / 2
-  let left : Array[Double] = Array::make(total_frames, 0.0)
-  let right : Array[Double] = Array::make(total_frames, 0.0)
+  let total_frames = frame_of(project, total, sr) + sr / 2
+  let master_l : Array[Double] = Array::make(total_frames, 0.0)
+  let master_r : Array[Double] = Array::make(total_frames, 0.0)
   let notes = expand_notes(project)
-  for note in notes {
-    let track = project.tracks[note.track]
-    let start_frame = (note.start.to_double() * spt * sr.to_double()).to_int()
-    let frames = (note.duration.to_double() * spt * sr.to_double()).to_int()
-    let gain = track.volume * automation_value(track, "volume", note.start, 1.0)
-    let pan = automation_value(track, "pan", note.start, track.pan)
-    if track.instrument == "drums" {
-      synth_drum(
-        left,
-        right,
-        start_frame,
-        note.pitch,
-        note.velocity,
-        gain,
-        pan,
-        sr,
-      )
-    } else {
-      synth_note(
-        left,
-        right,
-        start_frame,
-        frames,
-        note.pitch,
-        note.velocity,
-        track.instrument,
-        gain,
-        pan,
-        sr,
-      )
-    }
-  }
-  // Tone and sample clip placements (note clips were handled via
-  // expand_notes above).
   let sample_data : @buffer.AudioBuffer? = if sample_bytes.length() > 0 {
     let decoded = @wav.decode(sample_bytes) catch {
       _ => raise TimelineError::AudioFailed("sample decode failed")
@@ -265,14 +360,51 @@ pub fn render(
   } else {
     None
   }
-  for track in project.tracks {
+  for ti, track in project.tracks {
+    let left : Array[Double] = Array::make(total_frames, 0.0)
+    let right : Array[Double] = Array::make(total_frames, 0.0)
+    for note in notes {
+      if note.track == ti {
+        let start_frame = frame_of(project, note.start, sr)
+        let frames = frame_of(project, note.start + note.duration, sr) -
+          start_frame
+        let gain = track.volume *
+          automation_value(track, "volume", note.start, 1.0)
+        let pan = automation_value(track, "pan", note.start, track.pan)
+        if track.instrument == "drums" {
+          synth_drum(
+            left,
+            right,
+            start_frame,
+            note.pitch,
+            note.velocity,
+            gain,
+            pan,
+            sr,
+          )
+        } else {
+          synth_note(
+            left,
+            right,
+            start_frame,
+            frames,
+            note.pitch,
+            note.velocity,
+            track.instrument,
+            gain,
+            pan,
+            sr,
+          )
+        }
+      }
+    }
     for placement in track.placements {
       let clip = find_clip(project, placement.clip)
       let len = clip_length(clip)
       for r in 0..<placement.repeat {
         let start_tick = placement.start + r * len
-        let start_frame = (start_tick.to_double() * spt * sr.to_double()).to_int()
-        let frames = (len.to_double() * spt * sr.to_double()).to_int()
+        let start_frame = frame_of(project, start_tick, sr)
+        let frames = frame_of(project, start_tick + len, sr) - start_frame
         let gain = track.volume *
           automation_value(track, "volume", start_tick, 1.0)
         let pan = automation_value(track, "pan", start_tick, track.pan)
@@ -291,11 +423,17 @@ pub fn render(
         }
       }
     }
+    apply_lowpass(left, right, track, project)
+    apply_delay(left, right, track, sr)
+    for i in 0..<total_frames {
+      master_l[i] = master_l[i] + left[i]
+      master_r[i] = master_r[i] + right[i]
+    }
   }
   let interleaved : Array[Double] = Array::make(total_frames * 2, 0.0)
   for i in 0..<total_frames {
-    interleaved[i * 2] = @sample.clamp_unit(left[i])
-    interleaved[i * 2 + 1] = @sample.clamp_unit(right[i])
+    interleaved[i * 2] = @sample.clamp_unit(master_l[i])
+    interleaved[i * 2 + 1] = @sample.clamp_unit(master_r[i])
   }
   @buffer.AudioBuffer::new(interleaved, channels=2, sample_rate=sr) catch {
     _ => raise TimelineError::AudioFailed("sample decode failed")

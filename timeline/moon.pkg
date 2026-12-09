@@ -1,11 +1,13 @@
 import {
   "maya0513/audio/buffer",
+  "maya0513/audio/filter",
   "maya0513/audio/oscillator",
   "maya0513/audio/sample",
   "maya0513/audio/wav",
   "maya0513/music/midi",
   "maya0513/music/pitch",
   "moonbitlang/core/json",
+  "moonbitlang/core/math",
 }
 
 import {

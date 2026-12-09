@@ -79,13 +79,14 @@ pub struct Track {
   pan : Double
   placements : Array[Placement]
   automation : Array[AutomationPoint]
+  fx : FxChain
 }
 
 ///|
 /// A timeline project: a horizontal tape of tracks, each holding
 /// placements of shared clips. Time is an integer tick count from
-/// the start of the song; tempo is a single constant BPM (tempo
-/// changes are a known limitation, recorded in the README).
+/// the start of the song. `bpm` is the headline tempo; the
+/// tempo and signature changes live in the maps (tempo.mbt).
 #derive(Eq, Debug)
 pub struct Project {
   title : String
@@ -94,6 +95,8 @@ pub struct Project {
   sample_rate : Int32
   clips : Array[Clip]
   tracks : Array[Track]
+  tempo_map : Array[TempoPoint]
+  sig_map : Array[SigPoint]
 }
 
 ///|
@@ -242,15 +245,13 @@ pub fn automation_value(
 }
 
 ///|
-/// Equal-power-ish pan gains for a pan value in -1..1. Kept
-/// deliberately simple (linear taper): centre keeps both sides
-/// at full level.
+/// Equal-power pan gains for a pan value in -1..1.
 pub fn pan_gains(pan : Double) -> (Double, Double) {
-  if pan <= 0.0 {
-    (1.0, 1.0 + pan)
-  } else {
-    (1.0 - pan, 1.0)
-  }
+  // Equal-power panning (Phase 2): the centre keeps total
+  // power constant instead of total amplitude. The angle runs
+  // 0..PI/2 as pan runs -1..1.
+  let angle = (pan + 1.0) * @math.PI / 4.0
+  (@math.cos(angle), @math.sin(angle))
 }
 
 ///|
@@ -298,7 +299,15 @@ pub fn Track::new(
   placements~ : Array[Placement],
   automation~ : Array[AutomationPoint],
 ) -> Track {
-  { name, instrument, volume, pan, placements, automation, }
+  {
+    name,
+    instrument,
+    volume,
+    pan,
+    placements,
+    automation,
+    fx: FxChain::default(),
+  }
 }
 
 ///|
@@ -310,7 +319,16 @@ pub fn Project::new(
   clips~ : Array[Clip],
   tracks~ : Array[Track],
 ) -> Project {
-  { title, bpm, ppq, sample_rate, clips, tracks, }
+  {
+    title,
+    bpm,
+    ppq,
+    sample_rate,
+    clips,
+    tracks,
+    tempo_map: [TempoPoint::new(tick=0, bpm~)],
+    sig_map: [SigPoint::new(tick=0, beats=4, beat_unit=4)],
+  }
 }
 
 ///|
