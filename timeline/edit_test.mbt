@@ -1,5 +1,5 @@
 ///|
-/// Tests for the Phase 2 editing operations (timeline/edit.mbt).
+/// Tests for the editing operations (timeline/edit.mbt).
 
 ///|
 fn edit_note(s : Int32, d : Int32, p : Int32, v : Int32) -> @timeline.Note {

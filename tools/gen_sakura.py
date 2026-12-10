@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Authoring tool (NOT part of any implementation and never imported
-by MoonBit code): builds the per-format song files for the test
-music from the canonical melody table below.
+by MoonBit code): builds the per-format Sakura files in songs/sakura/
+(timeline/score/pattern/graph/generative JSON plus the
+sample.wav tone) from the canonical melody table below.
+The tracker file (songs/sakura/tracker.txt) is hand-written.
 
 The melody table was EXTRACTED from the DaisyField source file
 songs/sakura/source/NGS04-Sakura-Koto.xml (MusicXML, divisions=8,
@@ -132,12 +134,6 @@ def gen_timeline():
         json.dump(proj, f, indent=1)
         f.write("\n")
 
-if __name__ == "__main__":
-    os.makedirs(SAKURA_DIR, exist_ok=True)
-    write_sample_wav()
-    gen_timeline()
-    print("melody notes:", len(melody_notes()))
-    print("wrote timeline.json and sample.wav")
 
 DUR_TEXT = {Q: "1/4", H: "1/2", E: "1/8"}
 SPELL_TEXT = {}
@@ -180,7 +176,7 @@ def gen_score():
         "performance": perf,
     }
     import os as _os
-    with open(_os.path.join(ROOT, "songs", "score", "sakura.json"), "w") as f:
+    with open(_os.path.join(SAKURA_DIR, "score.json"), "w") as f:
         json.dump(proj, f, indent=1)
         f.write(chr(10))
 
@@ -213,7 +209,7 @@ def gen_pattern():
             {"name": "Bass", "instrument": "square", "bars": PAT_BASS},
         ],
     }
-    with open(_os.path.join(ROOT, "songs", "pattern", "sakura.json"), "w") as f:
+    with open(_os.path.join(SAKURA_DIR, "pattern.json"), "w") as f:
         json.dump(proj, f, indent=1)
         f.write(chr(10))
 
@@ -257,6 +253,49 @@ def gen_graph():
             {"from": "filt", "to": "out"},
         ],
     }
-    with open(_os.path.join(ROOT, "songs", "graph", "sakura.json"), "w") as f:
+    with open(_os.path.join(SAKURA_DIR, "graph.json"), "w") as f:
         json.dump(proj, f, indent=1)
         f.write(chr(10))
+
+
+def gen_generative():
+    def bar_json(bi):
+        out = []
+        for start, note, dur in BARS[bi]:
+            name = note[0] + ("b" if note[1] == -1 else "#" if note[1] == 1 else "") + str(note[2])
+            out.append({"note": name, "len": dur // 240})
+        return out
+    phrases = {
+        "A": [bar_json(0), bar_json(1)],
+        "B": [bar_json(2)],
+        "C": [bar_json(3)],
+        "D": [bar_json(4)],
+        "E": [bar_json(5)],
+        "F": [bar_json(12)],
+        "G": [bar_json(13)],
+    }
+    arrangement = ["A", "B", "C", "D", "E", "B", "C", "D", "E", "A", "F", "G"]
+    roots = ["D"] * 4 + ["A"] * 2 + ["D"] * 2 + ["A"] * 2 + ["D"] * 2 + ["G", "D"]
+    harmony = [{"root": r, "quality": "Minor"} for r in roots]
+    proj = {
+        "format": "dawapp-playground/generative",
+        "title": "Sakura (generative)",
+        "bpm": 112,
+        "phrases": phrases,
+        "arrangement": arrangement,
+        "harmony": harmony,
+    }
+    with open(os.path.join(SAKURA_DIR, "generative.json"), "w") as f:
+        json.dump(proj, f, indent=1)
+        f.write("\n")
+
+if __name__ == "__main__":
+    os.makedirs(SAKURA_DIR, exist_ok=True)
+    write_sample_wav()
+    gen_timeline()
+    gen_score()
+    gen_pattern()
+    gen_graph()
+    gen_generative()
+    print("melody notes:", len(melody_notes()))
+    print("wrote songs/sakura/{timeline,score,pattern,graph,generative}.json and sample.wav")

@@ -1,9 +1,8 @@
 ///|
-/// Tempo map, time-signature map and per-track effect chains
-/// (Phase 2, direction 4: deepening the timeline experiment
-/// towards what a real DAW needs).
+/// Tempo map, time-signature map and per-track effect chains:
+/// the timeline features a real DAW cannot do without.
 ///
-/// In Phase 1 a project had ONE bpm and an implied 4/4 for its
+/// A project originally had ONE bpm and an implied 4/4 for its
 /// whole length. Real music does not: the DaisyField Sakura
 /// piano arrangement already contains three tempo events
 /// signature ten times. These maps are the minimal honest
@@ -153,7 +152,7 @@ fn effective_tempo(project : Project) -> Array[TempoPoint] {
 
 ///|
 /// Convert a tick to absolute seconds by integrating the tempo
-/// map segment by segment. This replaces the Phase 1 constant
+/// map segment by segment. This replaces the constant
 /// `seconds_per_tick` wherever a map exists; with a one-point
 /// map the two agree exactly.
 pub fn tick_to_seconds(project : Project, tick : Int32) -> Double {

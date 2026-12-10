@@ -32,8 +32,8 @@ pub fn midi_events(
   project : Project,
 ) -> Array[@midi.MidiEvent] raise TimelineError {
   let events : Array[@midi.MidiEvent] = []
-  // One tempo meta event per tempo-map point (Phase 2). With
-  // the default one-point map this is exactly the Phase 1
+  // One tempo meta event per tempo-map point . With
+  // the default one-point map this is exactly the plain
   // behaviour.
   for tp in sorted_tempo(project) {
     let micros = (60000000.0 / tp.bpm).to_int()
@@ -116,7 +116,7 @@ pub fn xml_escape(text : String) -> String {
 /// with sharps. This is where the timeline model loses
 /// information: the file format only stored a number, so the
 /// MusicXML writer has to guess a spelling. In C major (the
-/// challenge song) the guess is always right; in general it is
+/// Sakura test piece) the guess is always right; in general it is
 /// not. The `score` experiment exists to test the alternative.
 pub fn pitch_spelling(pitch : Int32) -> (String, Int32, Int32) {
   let pc = (pitch % 12 + 12) % 12
@@ -193,7 +193,7 @@ fn write_note(
 ///|
 /// Export the project as a MusicXML 4.0 partwise document: one
 /// part per track, measures and time signatures from the
-/// signature map (Phase 2; Phase 1 wrote fixed 4/4 measures),
+/// signature map (a fixed 4/4 was written before the signature map existed),
 /// notes truncated at measure boundaries.
 pub fn to_musicxml(project : Project) -> String raise TimelineError {
   let notes = expand_notes(project)
@@ -287,7 +287,7 @@ pub fn to_musicxml(project : Project) -> String raise TimelineError {
 /// music.mbt's midi package only encodes format 0 (all events
 /// in one track). A real DAW export wants one track per
 /// instrument, plus a conductor track for tempo and time
-/// signatures, so the format 1 writer lives here (Phase 2).
+/// signatures, so the format 1 writer lives here .
 /// It is a plain byte builder: VLQ deltas, full status bytes
 /// (no running status), end-of-track meta events.
 

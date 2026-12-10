@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Phase 2 importer: mechanically convert downloaded source files
+"""Piece importer: mechanically convert downloaded source files
 (MIDI / MusicXML) into timeline JSON and score JSON ports.
 
-This is a tools/ script (build-time only), like tools/gen_songs.py
-in Phase 1. It never reconstructs music from memory: every note
+This is a tools/ script (build-time only), like tools/gen_sakura.py. It never reconstructs music from memory: every note
 comes from a file under songs/<name>/source/.
 
 Treatments per piece (all documented in each source README and in

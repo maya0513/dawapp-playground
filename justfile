@@ -1,6 +1,6 @@
 # dawapp-playground task bundle. The substance of every gate is
 # a moon subcommand (or ffmpeg for the sharing renders); just
-# only ties them together, as in audio.mbt / music.mbt.
+# only ties them together.
 
 # Type-check everything, treating warnings as errors
 check:
@@ -14,8 +14,8 @@ fmt:
 fmt-check:
     moon fmt --check
 
-# Run all tests on every target (library packages; the cmd/*
-# packages are native-only and run under `test-native`)
+# Run the library tests on every target (the cmd/* packages
+# are native-only and run under `test-native`)
 test:
     moon test timeline tracker score pattern graph generative --target native
     moon test timeline tracker score pattern graph generative --target wasm
@@ -42,40 +42,43 @@ info:
 info-check: info
     git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
 
-# Render the Sakura test song with every implementation
+# Render the Sakura test piece with every implementation
+# (WAV + MIDI + MusicXML into outputs/sakura/, one file
+# set per implementation)
 render:
-    moon run cmd/timeline_cli -- songs/timeline/sakura.json outputs/timeline
-    moon run cmd/tracker_cli -- songs/tracker/sakura.txt outputs/tracker
-    moon run cmd/score_cli -- songs/score/sakura.json outputs/score
-    moon run cmd/pattern_cli -- songs/pattern/sakura.json outputs/pattern
-    moon run cmd/graph_cli -- songs/graph/sakura.json outputs/graph
-    moon run cmd/generative_cli -- songs/generative/sakura.json outputs/generative
+    moon run cmd/timeline_cli -- songs/sakura/timeline.json outputs/sakura
+    moon run cmd/tracker_cli -- songs/sakura/tracker.txt outputs/sakura
+    moon run cmd/score_cli -- songs/sakura/score.json outputs/sakura
+    moon run cmd/pattern_cli -- songs/sakura/pattern.json outputs/sakura
+    moon run cmd/graph_cli -- songs/sakura/graph.json outputs/sakura
+    moon run cmd/generative_cli -- songs/sakura/generative.json outputs/sakura
+
+# Render the other test pieces (timeline and score ports).
+# so its renders are not kept in outputs/ (see
+# with the CLIs if needed; the outputs are git-ignored.
+render-pieces:
+    moon run cmd/timeline_cli -- songs/sakura-piano/timeline.json outputs/sakura-piano
+    moon run cmd/score_cli -- songs/sakura-piano/score.json outputs/sakura-piano
+    moon run cmd/timeline_cli -- songs/bwv269/timeline.json outputs/bwv269
+    moon run cmd/score_cli -- songs/bwv269/score.json outputs/bwv269
+
+# Worked example for the editing operations: vary one placement
+# of the timeline Sakura, transpose the copy, humanize
+edit-example:
+    mkdir -p outputs/edited
+    moon run cmd/edit_cli -- songs/sakura/timeline.json outputs/edited/sakura-edited.json outputs/edited
 
 # Sharing renders (MP3 for SoundCloud, waveform MP4 for
-# YouTube/Instagram) from the WAV files. ffmpeg is used only
-# here, as a shell tool; it is not a MoonBit dependency.
+# YouTube/Instagram) from the Sakura WAV files. ffmpeg is used
+# only here, as a shell tool; it is not a MoonBit dependency.
 share: render
     for d in timeline tracker score pattern graph generative; do \
-      ffmpeg -y -v error -i outputs/$d/sakura.wav -codec:a libmp3lame -q:a 3 outputs/$d/sakura.mp3; \
-      ffmpeg -y -v error -i outputs/$d/sakura.wav -filter_complex "[0:a]showwavespic=s=1280x720:colors=0x888888,format=yuv420p[v]" -map "[v]" -map 0:a -c:v libx264 -c:a aac -shortest outputs/$d/sakura.mp4; \
+      ffmpeg -y -v error -i outputs/sakura/$d.wav -codec:a libmp3lame -q:a 3 outputs/sakura/$d.mp3; \
+      ffmpeg -y -v error -i outputs/sakura/$d.wav -filter_complex "[0:a]showwavespic=s=1280x720:colors=0x888888,format=yuv420p[v]" -map "[v]" -map 0:a -c:v libx264 -c:a aac -shortest outputs/sakura/$d.mp4; \
     done
 
 # Everything CI runs
 ci: fmt-check check test test-native info-check
 
 # Full local gate: CI plus coverage plus all renders
-release-check: ci coverage share
-
-
-# Render the Phase 2 stress-test pieces (timeline and score ports)
-render-phase2:
-    moon run cmd/timeline_cli -- songs/timeline/sakura-piano.json outputs/timeline
-    moon run cmd/score_cli -- songs/score/sakura-piano.json outputs/score
-    moon run cmd/timeline_cli -- songs/timeline/bwv269.json outputs/timeline
-    moon run cmd/score_cli -- songs/score/bwv269.json outputs/score
-
-# Phase 2 worked example: edit the timeline Sakura with the
-# editing operations (vary + transpose the copy + humanize)
-edit-example:
-    mkdir -p outputs/edited
-    moon run cmd/edit_cli -- songs/timeline/sakura.json outputs/edited/sakura-edited.json outputs/edited
+release-check: ci coverage share render-pieces edit-example

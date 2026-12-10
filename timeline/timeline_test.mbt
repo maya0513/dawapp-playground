@@ -199,7 +199,7 @@ test "automation_value" {
 
 ///|
 test "pan_gains" {
-  // Equal-power pan (Phase 2): centre is 1/sqrt(2) each side.
+  // Equal-power pan : centre is 1/sqrt(2) each side.
   let (l, r) = @timeline.pan_gains(-0.5)
   assert_close(l, 0.92388)
   assert_close(r, 0.38268)

@@ -4,8 +4,7 @@
 /// shape as jedf's CLI). `main` only wires this to the real FS.
 ///
 /// Usage: timeline_cli <project.json> <output-dir>
-/// Writes <output-dir>/challenge.wav, challenge.mid and
-/// challenge.xml. If the project uses a sample clip, the WAV
+/// Writes <output-dir>/<input-stem>.wav, .mid and .xml. If the project uses a sample clip, the WAV
 /// file named by the clip is read from the project file's
 /// directory.
 

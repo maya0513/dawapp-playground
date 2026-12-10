@@ -1,5 +1,5 @@
 ///|
-/// Tests for the Phase 2 editing operations (score/edit.mbt).
+/// Tests for the editing operations (score/edit.mbt).
 /// Projects are built through the JSON parser, which is also how
 /// real files enter the model.
 

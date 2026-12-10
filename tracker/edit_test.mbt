@@ -1,5 +1,5 @@
 ///|
-/// Tests for the Phase 2 editing operations (tracker/edit.mbt).
+/// Tests for the editing operations (tracker/edit.mbt).
 
 ///|
 fn edit_song() -> @tracker.Song raise @tracker.TrackerError {

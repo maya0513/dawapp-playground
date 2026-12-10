@@ -1,7 +1,7 @@
 ///|
 /// Command line logic for the graph experiment, with all IO
 /// injected so it can be tested without a file system (the same
-/// shape as timeline_cli; converted in Phase 2 so the thin
+/// shape as timeline_cli, so the thin
 /// entry point is the only untested part).
 ///
 /// Usage: graph_cli <project.json> <output-dir>

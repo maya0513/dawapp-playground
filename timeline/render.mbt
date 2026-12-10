@@ -178,7 +178,7 @@ fn synth_tone_clip(
 ///|
 /// Mix a decoded sample clip into the master arrays. Samples are
 /// copied frame by frame (no resampling: the sample is expected
-/// at the project sample rate; the challenge sample is generated
+/// at the project sample rate; the bundled sample is generated
 /// at 44100 Hz).
 fn synth_sample_clip(
   left : Array[Double],
@@ -336,7 +336,7 @@ fn apply_delay(
 /// is the WAV data for `Sample` clips (empty bytes = the sample
 /// was not supplied, and sample clips stay silent).
 ///
-/// Phase 2 structure: each track is rendered into its own stem
+/// each track is rendered into its own stem
 /// (notes and clips, timed by the TEMPO MAP), the track's
 /// effect chain (lowpass, then delay) is applied to the stem,
 /// and the stems are summed. That is the order a real DAW

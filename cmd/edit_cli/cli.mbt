@@ -1,5 +1,5 @@
 ///|
-/// Worked example for the Phase 2 editing operations: apply a
+/// Worked example for the editing operations: apply a
 /// fixed, documented edit script to the timeline Sakura project
 /// and write the edited project plus its renders.
 ///

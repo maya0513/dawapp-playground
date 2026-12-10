@@ -1,6 +1,5 @@
 ///|
-/// Editing operations for the score experiment (Phase 2,
-/// direction 2). The contrast with the timeline experiment is
+/// Editing operations for the score experiment. The contrast with the timeline experiment is
 /// the point:
 ///
 /// - Transpose has to go through MIDI numbers and come back,

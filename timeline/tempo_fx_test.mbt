@@ -1,5 +1,5 @@
 ///|
-/// Tests for the Phase 2 timeline deepening (tempo.mbt,
+/// Tests for the timeline tempo/signature maps, format 1 export and FX (tempo.mbt,
 /// format 1 export, effect chains, equal-power pan).
 
 ///|
@@ -52,7 +52,7 @@ fn with_maps(
 }
 
 ///|
-test "phase2 tempo_at and tick_to_seconds" {
+test "tempo_at and tick_to_seconds" {
   let p = with_maps(p2_project())
   @debug.assert_eq(@timeline.tempo_at(p, 0), 120.0)
   @debug.assert_eq(@timeline.tempo_at(p, 1919), 120.0)
@@ -76,7 +76,7 @@ test "phase2 tempo_at and tick_to_seconds" {
 }
 
 ///|
-test "phase2 sig_at and measures" {
+test "sig_at and measures" {
   let p = with_maps(p2_project())
   @debug.assert_eq(@timeline.sig_at(p, 0), (4, 4))
   @debug.assert_eq(@timeline.sig_at(p, 3839), (4, 4))
@@ -92,7 +92,7 @@ test "phase2 sig_at and measures" {
 }
 
 ///|
-test "phase2 musicxml follows the signature map" {
+test "musicxml follows the signature map" {
   let p = with_maps(p2_project())
   let xml = @timeline.to_musicxml(p)
   @debug.assert_eq(xml.contains("<beats>3</beats>"), true)
@@ -100,7 +100,7 @@ test "phase2 musicxml follows the signature map" {
 }
 
 ///|
-test "phase2 midi events carry the tempo map" {
+test "midi events carry the tempo map" {
   let p = with_maps(p2_project())
   let events = @timeline.midi_events(p)
   // Two tempo meta events (ticks 0 and 1920) plus two note
@@ -115,7 +115,7 @@ test "phase2 midi events carry the tempo map" {
 }
 
 ///|
-test "phase2 format1 export structure" {
+test "format1 export structure" {
   let p = with_maps(p2_project())
   let bytes = @timeline.export_midi_format1(p)
   let arr = bytes.to_array()
@@ -142,7 +142,7 @@ test "phase2 format1 export structure" {
 }
 
 ///|
-test "phase2 equal-power pan gains" {
+test "equal-power pan gains" {
   let (l, r) = @timeline.pan_gains(0.0)
   @debug.assert_eq(l > 0.70 && l < 0.72, true)
   @debug.assert_eq(r > 0.70 && r < 0.72, true)
@@ -159,7 +159,7 @@ test "phase2 equal-power pan gains" {
 }
 
 ///|
-test "phase2 fx render: lowpass darkens, delay echoes" {
+test "fx render: lowpass darkens, delay echoes" {
   let empty : Array[Byte] = []
   let no_bytes = Bytes::from_array(empty[:])
   let base = p2_project()
@@ -227,7 +227,7 @@ test "phase2 fx render: lowpass darkens, delay echoes" {
 }
 
 ///|
-test "phase2 json roundtrip with maps and fx" {
+test "json roundtrip with maps and fx" {
   let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"RT\",\"bpm\":120,\"tempoMap\":[{\"tick\":0,\"bpm\":120},{\"tick\":960,\"bpm\":90}],\"sigMap\":[{\"tick\":0,\"beats\":6,\"beatUnit\":8}],\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1.0,\"pan\":0.0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[{\"tick\":0,\"param\":\"cutoff\",\"value\":1200}],\"fx\":{\"lowpassHz\":4000,\"delaySeconds\":0.25,\"delayFeedback\":0.3,\"delayMix\":0.2}}]}"
   let p = @timeline.parse_project(text)
   @debug.assert_eq(p.tempo_map.length(), 2)
@@ -284,7 +284,7 @@ fn p2_err_label(e : @timeline.TimelineError) -> String {
 }
 
 ///|
-test "phase2 fx validation errors" {
+test "fx validation errors" {
   let pre = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"F\",\"bpm\":120,\"clips\":[],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[],\"automation\":[],\"fx\":{"
   let post = "}}]}"
   for
@@ -308,7 +308,7 @@ test "phase2 fx validation errors" {
 }
 
 ///|
-test "phase2 unsorted and empty maps" {
+test "unsorted and empty maps" {
   let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"U\",\"bpm\":120,\"tempoMap\":[{\"tick\":1920,\"bpm\":60},{\"tick\":0,\"bpm\":120}],\"sigMap\":[{\"tick\":1920,\"beats\":3,\"beatUnit\":4},{\"tick\":0,\"beats\":4,\"beatUnit\":4}],\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[]}]}"
   let p = @timeline.parse_project(text)
   @debug.assert_eq(@timeline.tempo_at(p, 0), 120.0)
@@ -338,7 +338,7 @@ test "phase2 unsorted and empty maps" {
 }
 
 ///|
-test "phase2 measures cut by a mid-measure signature change" {
+test "measures cut by a mid-measure signature change" {
   let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"M\",\"bpm\":120,\"sigMap\":[{\"tick\":0,\"beats\":4,\"beatUnit\":4},{\"tick\":960,\"beats\":3,\"beatUnit\":4}],\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[]}]}"
   let p = @timeline.parse_project(text)
   let bars = @timeline.measures(p, 2880)
@@ -351,7 +351,7 @@ test "phase2 measures cut by a mid-measure signature change" {
 }
 
 ///|
-test "phase2 musicxml beat units 2 and 8" {
+test "musicxml beat units 2 and 8" {
   for
     (unit, frag) in [
       (2, "<beat-type>2</beat-type>"),
@@ -366,7 +366,7 @@ test "phase2 musicxml beat units 2 and 8" {
 }
 
 ///|
-test "phase2 render clamps and tiny delay" {
+test "render clamps and tiny delay" {
   let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"R\",\"bpm\":120,\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":0.5,\"pan\":0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[{\"tick\":0,\"param\":\"cutoff\",\"value\":10},{\"tick\":240,\"param\":\"cutoff\",\"value\":99999}],\"fx\":{\"lowpassHz\":4000,\"delaySeconds\":0.00001,\"delayFeedback\":0.3,\"delayMix\":0.5}}]}"
   let p = @timeline.parse_project(text)
   let buf = @timeline.render(p, Bytes::from_array([]))
@@ -386,7 +386,7 @@ test "phase2 render clamps and tiny delay" {
 }
 
 ///|
-test "phase2 effective tempo fallbacks" {
+test "effective tempo fallbacks" {
   // Tempo map that does not start at tick 0: the project bpm
   // fills the opening segment.
   let late = @timeline.parse_project(
@@ -412,7 +412,7 @@ test "phase2 effective tempo fallbacks" {
 }
 
 ///|
-test "phase2 format 1 signature units and note sorting" {
+test "format 1 signature units and note sorting" {
   for unit in [2, 8, 16] {
     let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"F1\",\"bpm\":120,\"sigMap\":[{\"tick\":0,\"beats\":3,\"beatUnit\":" +
       unit.to_string() +

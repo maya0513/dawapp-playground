@@ -247,7 +247,7 @@ pub fn automation_value(
 ///|
 /// Equal-power pan gains for a pan value in -1..1.
 pub fn pan_gains(pan : Double) -> (Double, Double) {
-  // Equal-power panning (Phase 2): the centre keeps total
+  // Equal-power panning : the centre keeps total
   // power constant instead of total amplitude. The angle runs
   // 0..PI/2 as pan runs -1..1.
   let angle = (pan + 1.0) * @math.PI / 4.0

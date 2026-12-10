@@ -1,6 +1,5 @@
 ///|
-/// Editing operations for the tracker experiment (Phase 2,
-/// direction 2). The tracker model turned out to be the most
+/// Editing operations for the tracker experiment. The tracker model turned out to be the most
 /// opinionated of the three:
 ///
 /// - Transpose works, but every transposed cell needs a NEW

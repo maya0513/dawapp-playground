@@ -1,6 +1,6 @@
 ///|
-/// Editing operations for the timeline experiment (Phase 2,
-/// direction 2). Phase 1 only loaded and rendered projects; a
+/// Editing operations for the timeline experiment.
+/// Rendering alone does not exercise a data model; a
 /// DAW lives by editing them, so these operations test whether
 /// the data model helps or fights back.
 ///
@@ -329,7 +329,7 @@ pub fn merge_clips(
 /// Copy-on-write variation: duplicate the clip used by ONE
 /// placement and point that placement at the copy. Every other
 /// placement keeps sharing the original. This is the operation
-/// the by-reference model was missing in Phase 1; it costs one
+/// the by-reference model was missing; it costs one
 /// clip copy and one placement rewrite, but afterwards the two
 /// clips are unrelated strangers (no provenance is kept).
 pub fn vary_placement(
