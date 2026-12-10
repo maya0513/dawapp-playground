@@ -2,8 +2,6 @@ name = "maya0513/dawapp-playground"
 
 version = "0.1.0"
 
-license = "MIT"
-
 keywords = [ "daw", "music", "experiment" ]
 
 preferred_target = "native"
