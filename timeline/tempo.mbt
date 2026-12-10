@@ -117,13 +117,12 @@ fn sorted_sig(project : Project) -> Array[SigPoint] {
 
 ///|
 /// The tempo in effect at `tick`: the last point at or before
-/// it, or the first point when `tick` precedes the whole map.
+/// it. Before the first point (and for an empty map) the
+/// project's headline `bpm` applies, matching the segments
+/// that tick <-> seconds conversion uses.
 pub fn tempo_at(project : Project, tick : Int32) -> Double {
   let pts = sorted_tempo(project)
   let mut bpm = project.bpm
-  if pts.length() > 0 {
-    bpm = pts[0].bpm
-  }
   for p in pts {
     if p.tick <= tick {
       bpm = p.bpm

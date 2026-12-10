@@ -68,6 +68,8 @@ just test           # ライブラリのテストを native/wasm/wasm-gc/js で
 just test-native    # CLI 含む全テストを native で
 just coverage       # カバレッジ(対象範囲は justfile のコメント参照)
 just render         # 6 実装で「さくら」を WAV/MIDI/MusicXML に
+just render-phase2  # Phase 2 の移植曲(5 曲 x timeline/score)
+just edit-example   # 編集操作の実例(cmd/edit_cli)
 just share          # render + ffmpeg で MP3/MP4 も作る
 just release-check  # 全部
 ```
@@ -78,16 +80,37 @@ just release-check  # 全部
 moon run cmd/timeline_cli -- songs/timeline/sakura.json outputs/timeline
 ```
 
-## ゲートの現状(2026-12-10 時点)
+## Phase 2(2026-12-10 追加)
+
+Phase 1 の 6 実装に対して 4 方向の実験を行った。詳細は
+`docs/phase2-findings.md`、横断比較の追加分は `docs/comparison.md`。
+
+1. 実在曲のストレステスト: さくらピアノ編曲、バッハ BWV 269、
+   score に機械変換で移植(`just render-phase2`、出典は
+   songs/<name>/source/README.md)
+2. 編集操作: timeline/score/tracker に移調・クオンタイズ・
+   ヒューマナイズ・分割・結合・コピーオンライトを実装。
+   実例は `just edit-example`(outputs/edited/)
+3. LLM 操作性: 全 6 形式で作曲と編集をさせて機械採点
+   (docs/llm-experiment/)
+4. timeline の深掘り: テンポマップ・拍子マップ、SMF format 1、
+   FX チェーン(equal-power パン、ローパス、ディレイ)。
+   実例は songs/timeline/sakura-rit.json
+
+## ゲートの現状(2026-12-10 時点、Phase 2 後)
 
 - `moon check --deny-warn --target all`: 通過
-- テスト: ライブラリ 6 パッケージ合計 79 件が 4 ターゲット
-  (native/wasm/wasm-gc/js)すべて通過。native では CLI 含め 90 件通過
-- カバレッジ: 到達可能な行はすべてカバー。残った未カバー行は
-  「構造的に到達できない防御コード」で、各実験の README に
-  1 行ずつ理由を書いた。CLI の `main.mbt`(薄い入口)は
-  timeline_cli の `cli.mbt` だけがテスト対象で、他の CLI の
-  main は未テスト(範囲の判断として docs/findings.md に記録)
+- テスト: ライブラリ 6 パッケージ合計 111 件が 4 ターゲット
+  (native/wasm/wasm-gc/js)すべて通過。native では CLI 含め 165 件通過
+- カバレッジ: 未カバー 93 行。内訳は、CLI 7 つの薄い
+  `main.mbt` が 44 行(入口のみで、実処理は全 CLI とも
+  注入可能な `run` をテスト済み)、CLI の書き出し失敗時の
+  catch 節など約 17 行(解析済みの曲では到達できない防御)、
+  残り約 32 行は各ライブラリの防御コード
+  (timeline/render の biquad 係数失敗時の分岐、score/edit の
+  BadPitch/BadDuration の最終分岐、tracker/edit の
+  パーサ経由では作れない Song への UnknownPattern など)と
+  Phase 1 から残る数行ずつ。到達可能な行はすべてカバーした
 
 ## 出力ファイル
 

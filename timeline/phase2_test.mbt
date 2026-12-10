@@ -269,3 +269,172 @@ test "phase2 json roundtrip with maps and fx" {
     )
   }
 }
+
+///|
+fn p2_err_label(e : @timeline.TimelineError) -> String {
+  match e {
+    @timeline.TimelineError::InvalidJson(_) => "InvalidJson"
+    @timeline.TimelineError::MissingField(f) => "MissingField:" + f
+    @timeline.TimelineError::WrongType(f) => "WrongType:" + f
+    @timeline.TimelineError::InvalidValue(name~, ..) => "InvalidValue:" + name
+    @timeline.TimelineError::UnknownClip(id) => "UnknownClip:" + id
+    @timeline.TimelineError::AudioFailed(m) => "AudioFailed:" + m
+    @timeline.TimelineError::MidiFailed(m) => "MidiFailed:" + m
+  }
+}
+
+///|
+test "phase2 fx validation errors" {
+  let pre = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"F\",\"bpm\":120,\"clips\":[],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[],\"automation\":[],\"fx\":{"
+  let post = "}}]}"
+  for
+    (fx, want) in [
+      ("\"lowpassHz\":-5", "InvalidValue:fx.lowpassHz"),
+      ("\"delaySeconds\":-1", "InvalidValue:fx.delaySeconds"),
+      ("\"delayMix\":2", "InvalidValue:fx.delayMix"),
+      ("\"delayFeedback\":1.5", "InvalidValue:fx.delayFeedback"),
+    ] {
+    let text = pre + fx + post
+    let r : Result[@timeline.Project, @timeline.TimelineError] = Ok(
+      @timeline.parse_project(text),
+    ) catch {
+      e => Err(e)
+    }
+    match r {
+      Ok(_) => @debug.assert_eq("ok", want)
+      Err(e) => @debug.assert_eq(p2_err_label(e), want)
+    }
+  }
+}
+
+///|
+test "phase2 unsorted and empty maps" {
+  let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"U\",\"bpm\":120,\"tempoMap\":[{\"tick\":1920,\"bpm\":60},{\"tick\":0,\"bpm\":120}],\"sigMap\":[{\"tick\":1920,\"beats\":3,\"beatUnit\":4},{\"tick\":0,\"beats\":4,\"beatUnit\":4}],\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[]}]}"
+  let p = @timeline.parse_project(text)
+  @debug.assert_eq(@timeline.tempo_at(p, 0), 120.0)
+  @debug.assert_eq(@timeline.tempo_at(p, 1920), 60.0)
+  @debug.assert_eq(@timeline.sig_at(p, 1920).0, 3)
+  // tick_at_seconds inside the second segment and far beyond.
+  @debug.assert_eq(
+    @timeline.tick_to_seconds(p, 1920) - 2.0 < 0.000001 &&
+    @timeline.tick_to_seconds(p, 1920) - 2.0 > -0.000001,
+    true,
+  )
+  @debug.assert_eq(@timeline.tick_at_seconds(p, 3.0), 2400)
+  let rt = @timeline.tick_at_seconds(p, @timeline.tick_to_seconds(p, 999))
+  @debug.assert_eq(rt == 999 || rt == 998, true)
+  // Empty maps fall back to the project bpm and 4/4.
+  let empty = @timeline.parse_project(
+    "{\"format\":\"dawapp-playground/timeline\",\"title\":\"E\",\"bpm\":90,\"tempoMap\":[],\"sigMap\":[],\"clips\":[],\"tracks\":[]}",
+  )
+  @debug.assert_eq(@timeline.tempo_at(empty, 100), 90.0)
+  @debug.assert_eq(@timeline.sig_at(empty, 100).0, 4)
+  let json = @timeline.project_to_json(empty)
+  @debug.assert_eq(json.contains("\"tempoMap\":[{\"tick\":0,\"bpm\":90}"), true)
+  @debug.assert_eq(
+    json.contains("\"sigMap\":[{\"tick\":0,\"beats\":4,\"beatUnit\":4}"),
+    true,
+  )
+}
+
+///|
+test "phase2 measures cut by a mid-measure signature change" {
+  let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"M\",\"bpm\":120,\"sigMap\":[{\"tick\":0,\"beats\":4,\"beatUnit\":4},{\"tick\":960,\"beats\":3,\"beatUnit\":4}],\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[]}]}"
+  let p = @timeline.parse_project(text)
+  let bars = @timeline.measures(p, 2880)
+  @debug.assert_eq(bars.length(), 3)
+  @debug.assert_eq(bars[0].ticks, 960)
+  @debug.assert_eq(bars[1].start, 960)
+  @debug.assert_eq(bars[1].ticks, 1440)
+  @debug.assert_eq(bars[1].beats, 3)
+  @debug.assert_eq(bars[2].start, 2400)
+}
+
+///|
+test "phase2 musicxml beat units 2 and 8" {
+  for
+    (unit, frag) in [
+      (2, "<beat-type>2</beat-type>"),
+      (8, "<beat-type>8</beat-type>"),
+    ] {
+    let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"B\",\"bpm\":120,\"sigMap\":[{\"tick\":0,\"beats\":3,\"beatUnit\":" +
+      unit.to_string() +
+      "}],\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[]}]}"
+    let xml = @timeline.to_musicxml(@timeline.parse_project(text))
+    @debug.assert_eq(xml.contains(frag), true)
+  }
+}
+
+///|
+test "phase2 render clamps and tiny delay" {
+  let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"R\",\"bpm\":120,\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":0.5,\"pan\":0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[{\"tick\":0,\"param\":\"cutoff\",\"value\":10},{\"tick\":240,\"param\":\"cutoff\",\"value\":99999}],\"fx\":{\"lowpassHz\":4000,\"delaySeconds\":0.00001,\"delayFeedback\":0.3,\"delayMix\":0.5}}]}"
+  let p = @timeline.parse_project(text)
+  let buf = @timeline.render(p, Bytes::from_array([]))
+  @debug.assert_eq(buf.frames() > 0, true)
+  let with_sample = @timeline.parse_project(
+    "{\"format\":\"dawapp-playground/timeline\",\"title\":\"S\",\"bpm\":120,\"clips\":[{\"id\":\"s\",\"kind\":\"sample\",\"file\":\"gone.wav\",\"duration\":480}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[{\"clip\":\"s\",\"start\":0}],\"automation\":[]}]}",
+  )
+  // Undecodable sample bytes fail the render.
+  let failed = try {
+    @timeline.render(with_sample, Bytes::from_array([0xFF, 0x00, 0x01]))
+    |> ignore
+    false
+  } catch {
+    _ => true
+  }
+  @debug.assert_eq(failed, true)
+}
+
+///|
+test "phase2 effective tempo fallbacks" {
+  // Tempo map that does not start at tick 0: the project bpm
+  // fills the opening segment.
+  let late = @timeline.parse_project(
+    "{\"format\":\"dawapp-playground/timeline\",\"title\":\"L\",\"bpm\":120,\"tempoMap\":[{\"tick\":960,\"bpm\":60}],\"clips\":[],\"tracks\":[]}",
+  )
+  @debug.assert_eq(@timeline.tempo_at(late, 0), 120.0)
+  @debug.assert_eq(@timeline.tempo_at(late, 960), 60.0)
+  @debug.assert_eq(
+    @timeline.tick_to_seconds(late, 960) - 1.0 < 0.000001 &&
+    @timeline.tick_to_seconds(late, 960) - 1.0 > -0.000001,
+    true,
+  )
+  // Empty tempo map: everything runs at the project bpm.
+  let empty = @timeline.parse_project(
+    "{\"format\":\"dawapp-playground/timeline\",\"title\":\"E\",\"bpm\":60,\"tempoMap\":[],\"sigMap\":[],\"clips\":[],\"tracks\":[]}",
+  )
+  @debug.assert_eq(
+    @timeline.tick_to_seconds(empty, 480) - 1.0 < 0.000001 &&
+    @timeline.tick_to_seconds(empty, 480) - 1.0 > -0.000001,
+    true,
+  )
+  @debug.assert_eq(@timeline.measures(empty, 1920).length(), 1)
+}
+
+///|
+test "phase2 format 1 signature units and note sorting" {
+  for unit in [2, 8, 16] {
+    let text = "{\"format\":\"dawapp-playground/timeline\",\"title\":\"F1\",\"bpm\":120,\"sigMap\":[{\"tick\":0,\"beats\":3,\"beatUnit\":" +
+      unit.to_string() +
+      "}],\"clips\":[{\"id\":\"c\",\"kind\":\"notes\",\"notes\":[{\"start\":480,\"duration\":240,\"pitch\":74,\"velocity\":90},{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[{\"clip\":\"c\",\"start\":0}],\"automation\":[]}]}"
+    let p = @timeline.parse_project(text)
+    let bytes = @timeline.export_midi_format1(p)
+    // Signature meta FF 58 04 03 <dd>: dd = log2 of the unit.
+    let dd = match unit {
+      2 => 1
+      8 => 3
+      _ => 4
+    }
+    let mut found = false
+    for i in 0..<(bytes.length() - 5) {
+      if bytes[i] == (0xFF).to_byte() &&
+        bytes[i + 1] == (0x58).to_byte() &&
+        bytes[i + 2] == (0x04).to_byte() &&
+        bytes[i + 3] == (0x03).to_byte() &&
+        bytes[i + 4] == dd.to_byte() {
+        found = true
+      }
+    }
+    @debug.assert_eq(found, true)
+  }
+}

@@ -315,3 +315,111 @@ test "edit operations change the render" {
   )
   @debug.assert_eq(before.samples == after.samples, false)
 }
+
+///|
+test "edit transpose tone down, sample clip untouched" {
+  let p = edit_project()
+  let down = @timeline.transpose_clip(p, "chime", -12)
+  match @timeline.find_clip(down, "chime").data {
+    @timeline.ClipData::Tone(frequency~, ..) =>
+      @debug.assert_eq(frequency > 439.0 && frequency < 441.0, true)
+    _ => fail("tone expected")
+  }
+  // Sample clips are not transposed; quantize walks all clip kinds.
+  let demo = @timeline.parse_project(
+    "{\"format\":\"dawapp-playground/timeline\",\"title\":\"D\",\"bpm\":120,\"clips\":[{\"id\":\"mel\",\"kind\":\"notes\",\"notes\":[{\"start\":0,\"duration\":480,\"pitch\":72,\"velocity\":96}]},{\"id\":\"chime\",\"kind\":\"tone\",\"frequency\":880.0,\"duration\":960,\"waveform\":\"sine\"},{\"id\":\"loop\",\"kind\":\"sample\",\"file\":\"s.wav\",\"duration\":1920}],\"tracks\":[{\"name\":\"T\",\"instrument\":\"sine\",\"volume\":1,\"pan\":0,\"placements\":[{\"clip\":\"mel\",\"start\":0}],\"automation\":[]}]}",
+  )
+  let same = @timeline.transpose_clip(demo, "loop", 5)
+  @debug.assert_eq(
+    @timeline.project_to_json(same),
+    @timeline.project_to_json(demo),
+  )
+  let q = @timeline.quantize_project(demo, 480)
+  @debug.assert_eq(
+    @timeline.project_to_json(q).contains("\"file\":\"s.wav\""),
+    true,
+  )
+}
+
+///|
+test "edit humanize clamps velocity into 1..127" {
+  let notes : Array[@timeline.Note] = []
+  for i in 0..<40 {
+    let v = if i % 2 == 0 { 1 } else { 127 }
+    notes.push(edit_note(i * 120, 120, 72, v))
+  }
+  let p = @timeline.Project::new(
+    title="Clamp",
+    bpm=120.0,
+    ppq=480,
+    sample_rate=44100,
+    clips=[@timeline.Clip::new("n", @timeline.ClipData::Notes(notes))],
+    tracks=[
+      @timeline.Track::new(
+        name="T",
+        instrument="sine",
+        volume=1.0,
+        pan=0.0,
+        placements=[@timeline.Placement::new(clip="n", start=0, repeat=1)],
+        automation=[],
+      ),
+    ],
+  )
+  let h = @timeline.humanize_project(p, 240, 7)
+  for n in clip_notes(h, "n") {
+    @debug.assert_eq(n.velocity >= 1 && n.velocity <= 127, true)
+  }
+}
+
+///|
+test "edit split and vary across two tracks" {
+  let p = @timeline.Project::new(
+    title="Two",
+    bpm=120.0,
+    ppq=480,
+    sample_rate=44100,
+    clips=[
+      @timeline.Clip::new(
+        "mel",
+        @timeline.ClipData::Notes([
+          edit_note(0, 480, 72, 96),
+          edit_note(480, 480, 76, 90),
+        ]),
+      ),
+      @timeline.Clip::new(
+        "other",
+        @timeline.ClipData::Notes([edit_note(0, 480, 65, 80)]),
+      ),
+    ],
+    tracks=[
+      @timeline.Track::new(
+        name="A",
+        instrument="sine",
+        volume=1.0,
+        pan=0.0,
+        placements=[@timeline.Placement::new(clip="mel", start=0, repeat=1)],
+        automation=[],
+      ),
+      @timeline.Track::new(
+        name="B",
+        instrument="square",
+        volume=0.5,
+        pan=0.0,
+        placements=[
+          @timeline.Placement::new(clip="mel", start=1920, repeat=1),
+          @timeline.Placement::new(clip="other", start=3840, repeat=1),
+        ],
+        automation=[],
+      ),
+    ],
+  )
+  let left = @timeline.split_clip(p, "mel", 240, "melL", "melR")
+  @debug.assert_eq(@timeline.find_clip(left, "melL").id, "melL")
+  @debug.assert_eq(@timeline.find_clip(left, "melR").id, "melR")
+  let varied = @timeline.vary_placement(p, 0, 0, "melV")
+  @debug.assert_eq(varied.clips.length(), 3)
+  @debug.assert_eq(
+    @timeline.project_to_json(varied).contains("\"clip\":\"melV\""),
+    true,
+  )
+}

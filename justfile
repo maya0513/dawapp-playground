@@ -26,12 +26,12 @@ test:
 test-native:
     moon test --target native
 
-# Coverage for the six library packages plus the one fully
-# tested CLI (cmd/timeline_cli). The other cmd/* packages are
-# thin native-only entry points (see README.md).
+# Coverage for the six library packages plus all seven CLIs
+# (their injectable run() functions; the thin main.mbt entry
+# points stay uncovered by design, see README.md).
 coverage:
     moon coverage clean
-    moon test timeline tracker score pattern graph generative cmd/timeline_cli
+    moon test timeline tracker score pattern graph generative cmd/timeline_cli cmd/tracker_cli cmd/score_cli cmd/pattern_cli cmd/graph_cli cmd/generative_cli cmd/edit_cli
     moon coverage analyze
 
 # Regenerate package interface files

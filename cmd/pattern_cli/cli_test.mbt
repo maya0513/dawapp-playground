@@ -65,3 +65,60 @@ test "pattern_cli stem_of" {
   @debug.assert_eq(@pattern_cli.stem_of("a/b/song.json"), "song")
   @debug.assert_eq(@pattern_cli.stem_of("noext"), "noext")
 }
+
+///|
+test "pattern_cli write failures" {
+  let bytes_fail = @pattern_cli.run(
+    ["in.json", "out"],
+    read_string=fn(_) { Ok(good_input()) },
+    write_string=ok_write_string,
+    write_bytes=fn(_, _) { Err("disk full") },
+    out=fn(_) { () },
+    err=fn(_) { () },
+  )
+  @debug.assert_eq(bytes_fail, 1)
+  let string_fail = @pattern_cli.run(
+    ["in.json", "out"],
+    read_string=fn(_) { Ok(good_input()) },
+    write_string=fn(_, _) { Err("disk full") },
+    write_bytes=ok_write_bytes,
+    out=fn(_) { () },
+    err=fn(_) { () },
+  )
+  @debug.assert_eq(string_fail, 1)
+}
+
+///|
+test "pattern_cli error labels" {
+  @debug.assert_eq(
+    @pattern_cli.error_label(@pattern.PatternError::MissingField("x")),
+    "MissingField(x)",
+  )
+}
+
+///|
+test "pattern_cli midi write failure" {
+  let code = @pattern_cli.run(
+    ["in.json", "out"],
+    read_string=fn(_) { Ok(good_input()) },
+    write_string=ok_write_string,
+    write_bytes=fn(path, _) {
+      if path.has_suffix(".mid") {
+        Err("disk full")
+      } else {
+        Ok(())
+      }
+    },
+    out=fn(_) { () },
+    err=fn(_) { () },
+  )
+  @debug.assert_eq(code, 1)
+}
+
+///|
+test "pattern_cli more error labels" {
+  @debug.assert_eq(
+    @pattern_cli.error_label(@pattern.PatternError::WrongType("x")),
+    "WrongType(x)",
+  )
+}
