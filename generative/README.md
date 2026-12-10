@@ -1,4 +1,4 @@
-# 実験6: generative(フレーズ+和声からの生成)
+# generative(フレーズ+和声からの生成)
 
 ## 核心のデータモデル
 
@@ -26,6 +26,23 @@
 - パッド: 和音構成音を 0 拍と 2 拍で半小節ずつ
 - スパークル: 最終小節だけ、根音のナチュラルマイナー音階を
   8 分音符で上昇(小さな音量)
+
+## 形式の例
+
+```json
+{ "format": "dawapp-playground/generative", "bpm": 112,
+  "phrases": { "A": [ [ { "note": "D5", "len": 2 } ] ] },
+  "arrangement": [ "A", "B", "C" ],
+  "harmony": [ { "root": "D", "quality": "Minor" } ] }
+```
+
+## 実行方法
+
+```
+moon run cmd/generative_cli -- songs/sakura/generative.json outputs/sakura
+```
+
+WAV / MIDI / MusicXML が `outputs/sakura/generative.*` に出る。
 
 ## 良かった点
 

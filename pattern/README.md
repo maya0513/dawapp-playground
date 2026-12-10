@@ -1,4 +1,4 @@
-# 実験4: pattern(ミニ記法、ライブコーディング風)
+# pattern(ミニ記法、ライブコーディング風)
 
 ## 核心のデータモデル
 
@@ -23,6 +23,22 @@ d5 が 2/8、e5 が 1/8、…という長さになる。
 - 繰り返し: 記法自体(`*n` と重み)。保存は展開前のテキスト
 - 形式: JSON の入れ物 + 記法文字列
 - 層: 単層(演奏の情報は速度を均す程度で、記法に混ざる)
+
+## 形式の例
+
+```json
+{ "format": "dawapp-playground/pattern", "bpm": 112,
+  "tracks": [ { "name": "Melody", "instrument": "triangle",
+                "bars": [ "d5@2 d5@2 e5@4", "d5@2 d5@2 e5@4", ... ] } ] }
+```
+
+## 実行方法
+
+```
+moon run cmd/pattern_cli -- songs/sakura/pattern.json outputs/sakura
+```
+
+WAV / MIDI / MusicXML が `outputs/sakura/pattern.*` に出る。
 
 ## 良かった点
 

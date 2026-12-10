@@ -1,4 +1,4 @@
-# 実験1: timeline(テープ式タイムライン)
+# timeline(テープ式タイムライン)
 
 ## 核心のデータモデル
 
@@ -22,27 +22,40 @@
 - 形式: JSON
 - 層: 単層。演奏のニュアンスはベロシティとして音符に直接書く
 
-## 追加で試したこと(この実験が一番深い)
+## 機能
 
-- オートメーション: トラックごとの音量/パンのポイント列。
-  音符の開始位置で線形補間して適用する
-- ミキシング: ステレオ。パンは equal-power ではなく単純な
-  線形パン(割り切り。findings に記録)
-- sample クリップ: `songs/timeline/sample.wav`(生成した A4 の
+- オートメーション: トラックごとの音量/パン/カットオフの
+  ポイント列。線形補間して適用する
+- ミキシング: ステレオ、equal-power パン。トラックごとの
+  FX チェーン(ローパス+フィードバックディレイ)
+- テンポマップと拍子マップ(下記)
+- sample クリップ: `songs/sakura/sample.wav`(生成した A4 の
   1.2 秒トーン)を最終小節に貼り、音声クリップの経路も通した
+- 編集操作(下記)
 
 ## 形式の例
 
 ```json
 { "format": "dawapp-playground/timeline", "bpm": 112,
-  "clips": { "phraseX": { "kind": "phrase", "notes": [ ... ] } },
-  "tracks": [ { "name": "Melody", "placements": [
-    { "clip": "phraseX", "start": 0 }, ... ] } ] }
+  "clips": [ { "id": "phraseX", "kind": "notes",
+               "notes": [ { "start": 0, "duration": 480,
+                            "pitch": 74, "velocity": 96 } ] } ],
+  "tracks": [ { "name": "Melody", "instrument": "triangle",
+                "placements": [ { "clip": "phraseX", "start": 0 } ] } ] }
 ```
 
 「さくら」では、1〜2 小節目のフレーズ(phraseX)を 11〜12 小節目でも
 参照し直している。原典で同じフレーズが戻ってくる箇所が、そのまま
 参照の再利用になった。
+
+## 実行方法
+
+```
+moon run cmd/timeline_cli -- songs/sakura/timeline.json outputs/sakura
+```
+
+WAV / MIDI / MusicXML が `outputs/sakura/timeline.*` に出る。
+他のテスト曲は `songs/<曲名>/timeline.json` を渡す。
 
 ## 良かった点
 
@@ -57,8 +70,9 @@
   推測するしかない(この実装では常にシャープ系で書く。
   B♭ が D# のような顔をして出てくる)
 - クリップ参照は「直すと全部変わる」が強みでもあり弱みでもある。
-  「ここだけ少し変えたい」ができない(コピーして別クリップにするしかない)
-- パンの法則、オートメーションの補間(線形のみ)は割り切り
+  「ここだけ少し変えたい」は vary_placement(コピーオンライト)で
+  できるが、複製と元クリップの関係(由来)はモデルに残らない
+- オートメーションの補間は線形のみ(割り切り)
 
 ## カバレッジの例外
 
@@ -74,7 +88,7 @@
 - ただし音高はスペルも持てる形にしたい(MusicXML で困った)
 - オートメーションは「ポイント列+補間」をデータとして持つ形でよい
 
-## Phase 2: 編集操作(edit.mbt)
+## 編集操作(edit.mbt)
 
 再生だけでなく編集も試した。操作はすべて純粋関数
 Project -> Project(入力を変更しない)。
@@ -99,7 +113,7 @@ Project -> Project(入力を変更しない)。
 元の音高のまま、2 回目だけ +2 になっていることを確認した
 (outputs/edited/)。
 
-## Phase 2: 深掘り(tempo.mbt / export の format 1 / render の FX)
+## テンポ・拍子・FX(tempo.mbt / export の format 1 / render の FX)
 
 - テンポマップと拍子マップを追加した(任意フィールド、既存ファイルは
   そのまま読める)。tick <-> 秒の変換はテンポマップを積分する。
@@ -111,15 +125,14 @@ Project -> Project(入力を変更しない)。
   music.mbt の midi は format 0 のみで、コンダクタトラック
   (テンポ+拍子)と楽器別トラックの書き出しには足りなかった。
   VLQ とデルタ時刻の符号化も自前。running status は使わない
-- パンは equal-power に変更した(中央で両側 1/sqrt(2))。
-  Phase 1 の線形パンのテストは書き換えた
+- パンは equal-power(中央で両側 1/sqrt(2))
 - レンダリングを「トラックごとのステム -> FX -> 合計」に組み替えた。
   FX は audio.mbt の biquad ローパス(カットオフは automation で
   動かせる)と、自前のフィードバックディレイ。biquad は係数を
   後から変えられないため、カットオフが変わるたびにブロック
   (4096 フレーム)単位で作り直しており、境界で状態がリセット
   される割り切りを取った
-- 実例: songs/timeline/sakura-rit.json は、さくらに終盤の
+- 実例: `songs/sakura/timeline-rit.json` は、さくらに終盤の
   リタルダンド(112 -> 104 -> 92 -> 80)、メロディへの
   カットオフ automation、ベースへのディレイを足したもの。
   WAV の長さが 30.50 秒から 31.33 秒に伸びたことで、

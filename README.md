@@ -1,119 +1,126 @@
 # dawapp-playground
 
-DAW(音楽制作ソフト)のデータ形式を比べるための実験リポジトリ。
-将来つくる本物の DAW の設計判断のために、同じ曲を 6 つの異なる
-データモデルで実装し直し、どこが楽でどこが借金になるかを記録する。
-
+DAW（音楽制作ソフト）の内部データ形式を比べるための実験リポジトリ。
+同じ曲を 6 つの異なるデータモデルで実装し直し、どこが楽で
+どこが借金になるかを記録する。将来の DAW の設計判断の材料が目的で、
 製品ではない。実験と記録が成果物。
 
-## 前提のメモ
-
-- 依頼文にあった「mdmi」は MIDI のことだと解釈した。
-- MusicXML の確認先は MuseScore を想定したが、この PC には MuseScore が
-  インストールされていなかったため、書き出した XML は
-  「整形式 XML としてパースできること」と「MusicXML 4.0 partwise の
-  構造に沿っていること」で確認した。MuseScore 実機での読み込み確認は未実施。
-
-## テスト曲
-
-全実装共通のテスト曲その1は「さくら」(DaisyField の箏メロディ版、
-パブリックドメイン)。出典と採用理由は `songs/sakura/source/README.md`。
-メロディは原典ファイルから機械的に取り出したもので、全実装で同一。
-伴奏は実装ごとにその流儀で付けている。
+各実装はヘッドレス（画面なし）で、曲ファイルを読み込んで
+WAV / MIDI / MusicXML を書き出す。実装同士は独立で、互いに
+import しない。重複は意図的で、比較の材料になっている。
 
 ## 6 つの実装
 
-| 実装 | ひとこと | 時間 | 音高 | 繰り返し | 形式 |
+| 実装 | モデル | 時間 | 音高 | 繰り返し | 形式 |
 |---|---|---|---|---|---|
-| timeline | テープ式タイムライン | tick(PPQ 480) | MIDI 番号 | 参照(クリップ共有) | JSON |
-| tracker | パターン+オーダー表 | ステップ(8 分音符) | 記名+番号 | 参照(パターン共有) | 独自テキスト |
-| score | 楽譜+演奏の 2 層 | 有理数(全音符の分数) | スペル保持 | 展開(声部に直書き) | JSON |
-| pattern | ミニ記法(ライブコーディング風) | サイクル(1 小節) | 記名(小文字) | テキスト自体 | JSON+記法文字列 |
-| graph | モジュラーグラフ | 秒/サンプル | MIDI 番号 | なし(結線) | JSON |
-| generative | フレーズ+和声の生成 | tick(展開後) | スペル保持 | 生成 | JSON |
+| [timeline](timeline/README.md) | テープ式タイムライン（トラック＋クリップ配置） | tick（PPQ 480） | MIDI 番号 | 参照（クリップ共有） | JSON |
+| [tracker](tracker/README.md) | パターン＋オーダー表 | ステップ（8 分音符） | 記名＋番号 | 参照（パターン共有） | 独自テキスト |
+| [score](score/README.md) | 楽譜層＋演奏層 | 有理数（全音符の分数） | スペル保持 | 展開（声部に直書き） | JSON |
+| [pattern](pattern/README.md) | ミニ記法（ライブコーディング風） | サイクル（1 小節） | 記名（小文字） | 記法自体 | JSON＋記法文字列 |
+| [graph](graph/README.md) | モジュラーグラフ | 拍（Double）→サンプル | MIDI 番号 | なし（結線） | JSON |
+| [generative](generative/README.md) | フレーズ＋和声からの生成 | ステップ→展開後 tick | スペル保持 | 生成 | JSON |
 
-各実装の詳しい話は、それぞれのフォルダの README.md。
-横断比較は `docs/comparison.md`、正直な findings は `docs/findings.md`。
+横断比較は [docs/comparison.md](docs/comparison.md)、
+所見と限界は [docs/findings.md](docs/findings.md)、
+LLM に各形式を触らせた実験は
+[docs/llm-operability.md](docs/llm-operability.md)。
 
-## 構成と「1 モジュール」方式の理由
+## テスト曲
 
-```
-timeline/ tracker/ score/ pattern/ graph/ generative/   実験パッケージ
-cmd/<name>_cli/                                          実行ファイル(native のみ)
-songs/<name>/                                            各形式の「さくら」
-songs/sakura/source/                                     原典ファイルと出典メモ
-outputs/<name>/                                          sakura.wav/.mid/.xml/.mp3/.mp4
-tools/                                                   曲ファイル生成用 Python(実行時依存ではない)
-docs/                                                    比較と findings
-```
+全実装共通のテスト曲は「さくら」（DaisyField の箏メロディ版、
+パブリックドメイン、14 小節・51 音）。メロディは原典ファイルから
+機械的に取り出したもので全実装で同一、伴奏は実装ごとに付けている。
 
-モジュールは root の 1 つ(`maya0513/dawapp-playground`)にし、
-実験ごとにパッケージを分けた。理由は、ビルド・テスト・カバレッジの
-ゲートを 1 か所で回せて、実験同士の独立性は「import しない」という
-規律で保てるから。実験同士は import していない(重複は意図的で、
-比較の材料)。共通ライブラリも作っていない。
-
-依存する MoonBit パッケージは `moonbitlang/x`、`maya0513/audio`、
-`maya0513/music` の 3 つだけ。それ以外は自前実装。
-ffmpeg は just の共有レンダリング(MP3/MP4 化)でのみ使い、
-MoonBit の依存ではない。
+表現力の限界を見るための曲も timeline と score に移植してある:
+「さくら」ピアノ編曲版、バッハ BWV 269 コラール、
+出典・ライセンス・移植で落とした情報は
+[docs/test-pieces.md](docs/test-pieces.md) と各曲の
+`songs/<曲名>/source/README.md` にある。
+リポジトリに含めていない。
 
 ## 動かし方
 
-前提: mise(このリポジトリの mise.toml が MoonBit を入れる)。
+前提: [mise](https://mise.jdx.dev/)（このリポジトリの
+`mise.toml` が MoonBit を入れる）と
+[just](https://github.com/casey/just)。
 
 ```
-just ci             # fmt チェック + 全ターゲット check + 全ターゲット test + info チェック
+just render         # 「さくら」を 6 実装で WAV/MIDI/MusicXML に
+just render-pieces  # 他のテスト曲（timeline/score）をレンダリング
+just share          # render + ffmpeg で MP3/MP4 も作る
+just edit-example   # 編集操作の実例（outputs/edited/）
+just ci             # fmt チェック + 全ターゲット check/test + info チェック
 just test           # ライブラリのテストを native/wasm/wasm-gc/js で
 just test-native    # CLI 含む全テストを native で
-just coverage       # カバレッジ(対象範囲は justfile のコメント参照)
-just render         # 6 実装で「さくら」を WAV/MIDI/MusicXML に
-just render-phase2  # Phase 2 の移植曲(5 曲 x timeline/score)
-just edit-example   # 編集操作の実例(cmd/edit_cli)
-just share          # render + ffmpeg で MP3/MP4 も作る
+just coverage       # カバレッジ
 just release-check  # 全部
 ```
 
 個別実行の例:
 
 ```
-moon run cmd/timeline_cli -- songs/timeline/sakura.json outputs/timeline
+moon run cmd/timeline_cli -- songs/sakura/timeline.json outputs/sakura
 ```
 
-## Phase 2(2026-12-10 追加)
+## 聴き方
 
-Phase 1 の 6 実装に対して 4 方向の実験を行った。詳細は
-`docs/phase2-findings.md`、横断比較の追加分は `docs/comparison.md`。
+レンダリング結果は `outputs/<曲名>/` に、実装ごとのファイル名で
+置いてある。例えば `outputs/sakura/timeline.wav`。
+WAV / MP3 / MIDI は通常の音楽プレイヤーで開ける。
+「さくら」については共有用に MP3（SoundCloud 想定）と
+波形付き MP4（YouTube / Instagram 想定）も同梱している。
+MusicXML（`.xml`）は MuseScore 等の楽譜ソフトで開ける形式だが、
+このリポジトリでは整形式 XML と MusicXML 4.0 partwise の構造の
+確認までで、楽譜ソフトでの実読み込みは未確認
+（[docs/findings.md](docs/findings.md) の限界を参照）。
 
-1. 実在曲のストレステスト: さくらピアノ編曲、バッハ BWV 269、
-   score に機械変換で移植(`just render-phase2`、出典は
-   songs/<name>/source/README.md)
-2. 編集操作: timeline/score/tracker に移調・クオンタイズ・
-   ヒューマナイズ・分割・結合・コピーオンライトを実装。
-   実例は `just edit-example`(outputs/edited/)
-3. LLM 操作性: 全 6 形式で作曲と編集をさせて機械採点
-   (docs/llm-experiment/)
-4. timeline の深掘り: テンポマップ・拍子マップ、SMF format 1、
-   FX チェーン(equal-power パン、ローパス、ディレイ)。
-   実例は songs/timeline/sakura-rit.json
+## リポジトリ構成
 
-## ゲートの現状(2026-12-10 時点、Phase 2 後)
+```
+timeline/ tracker/ score/ pattern/ graph/ generative/
+                          実験パッケージ（各 README.md あり）
+cmd/<name>_cli/           実行ファイル（native のみ）
+cmd/edit_cli/             編集操作の実例
+songs/<曲名>/             曲ごとの各形式ファイル
+songs/<曲名>/source/      原典ファイルと出典・ライセンスのメモ
+outputs/<曲名>/           レンダリング結果（実装ごとのファイル名）
+outputs/edited/           編集操作の実例の出力
+tools/                    曲ファイル生成・変換用 Python（開発用）
+docs/                     比較、所見、テスト曲と LLM 実験の記録
+```
+
+モジュールは root の 1 つ（`maya0513/dawapp-playground`）で、
+実験ごとにパッケージを分けている。ビルド・テスト・カバレッジの
+ゲートを 1 か所で回せて、実験同士の独立性は「import しない」
+規律で保てるため。共通ライブラリも作っていない。
+
+依存する MoonBit パッケージは `moonbitlang/x`、`maya0513/audio`、
+`maya0513/music` の 3 つだけ。それ以外は自前実装。
+ffmpeg は just の共有レンダリング（MP3/MP4 化）でのみ使い、
+MoonBit の依存ではない。
+
+## 開発ゲートとカバレッジ
 
 - `moon check --deny-warn --target all`: 通過
 - テスト: ライブラリ 6 パッケージ合計 111 件が 4 ターゲット
-  (native/wasm/wasm-gc/js)すべて通過。native では CLI 含め 165 件通過
+  （native / wasm / wasm-gc / js）すべて通過。native では
+  CLI 含め 165 件通過
 - カバレッジ: 未カバー 93 行。内訳は、CLI 7 つの薄い
-  `main.mbt` が 44 行(入口のみで、実処理は全 CLI とも
-  注入可能な `run` をテスト済み)、CLI の書き出し失敗時の
-  catch 節など約 17 行(解析済みの曲では到達できない防御)、
+  `main.mbt` が 44 行（入口のみで、実処理は全 CLI とも
+  注入可能な `run` をテスト済み）、CLI の書き出し失敗時の
+  catch 節など約 17 行（解析済みの曲では到達できない防御）、
   残り約 32 行は各ライブラリの防御コード
-  (timeline/render の biquad 係数失敗時の分岐、score/edit の
-  BadPitch/BadDuration の最終分岐、tracker/edit の
-  パーサ経由では作れない Song への UnknownPattern など)と
-  Phase 1 から残る数行ずつ。到達可能な行はすべてカバーした
+  （timeline/render の biquad 係数失敗時の分岐、score/edit の
+  BadPitch / BadDuration の最終分岐、tracker/edit の
+  パーサ経由では作れない Song への UnknownPattern など）。
+  到達可能な行はすべてカバーした
 
-## 出力ファイル
+## 既知の限界
 
-`outputs/<name>/sakura.wav|.mid|.xml|.mp3|.mp4` が成果物。
-WAV は各実装のレンダリング、MID は SMF(format 0)、XML は MusicXML 4.0、
-MP3/MP4 は共有用(SoundCloud / YouTube / Instagram 想定)。
+- score はテンポマップ・拍子変化に未対応（単一 bpm、拍子固定）
+- 三連符を MusicXML の tuplet として書く方法はどのモデルにもない
+- ペダル、装飾音符（長さなし）は置き場所がない
+- generative の「生成される最終音」はファイル側から変更できない
+- MusicXML の検証は整形性と構造まで（楽譜ソフトでの実確認は未実施）
+
+詳しくは [docs/findings.md](docs/findings.md)。

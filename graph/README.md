@@ -1,4 +1,4 @@
-# 実験5: graph(モジュラーグラフ)
+# graph(モジュラーグラフ)
 
 ## 核心のデータモデル
 
@@ -25,6 +25,25 @@ sequencer ノードの中だけに「時間を持った音符」があり、
 メロディ sequencer → 三角波 osc → gain(LFO で音量を 0.25Hz で揺らす)
 と、ベース sequencer → 矩形波 osc → gain 0.35 を mixer で混ぜ、
 3200Hz のローパスを通して output へ。
+
+## 形式の例
+
+```json
+{ "format": "dawapp-playground/graph", "bpm": 112,
+  "nodes": [ { "id": "seqM", "type": "sequencer", "channel": 0,
+               "notes": [ { "start": 0.0, "duration": 1.0,
+                            "pitch": 74, "velocity": 96 } ] },
+             { "id": "oscM", "type": "osc", "waveform": "triangle" } ],
+  "connections": [ { "from": "seqM", "to": "oscM" } ] }
+```
+
+## 実行方法
+
+```
+moon run cmd/graph_cli -- songs/sakura/graph.json outputs/sakura
+```
+
+WAV / MIDI / MusicXML が `outputs/sakura/graph.*` に出る。
 
 ## 良かった点
 
