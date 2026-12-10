@@ -761,12 +761,6 @@
         <voice>1</voice>
         <type>half</type>
       </note>
-      <note>
-        <rest/>
-        <duration>480</duration>
-        <voice>1</voice>
-        <type>quarter</type>
-      </note>
     </measure>
   </part>
   <part id="P2">
@@ -1455,12 +1449,6 @@
         <duration>960</duration>
         <voice>1</voice>
         <type>half</type>
-      </note>
-      <note>
-        <rest/>
-        <duration>480</duration>
-        <voice>1</voice>
-        <type>quarter</type>
       </note>
     </measure>
   </part>

@@ -1339,9 +1339,9 @@
     <measure number="25">
       <note>
         <rest/>
-        <duration>1920</duration>
+        <duration>60</duration>
         <voice>1</voice>
-        <type>whole</type>
+        <type>quarter</type>
       </note>
     </measure>
   </part>
@@ -2344,9 +2344,9 @@
     <measure number="25">
       <note>
         <rest/>
-        <duration>1920</duration>
+        <duration>60</duration>
         <voice>1</voice>
-        <type>whole</type>
+        <type>quarter</type>
       </note>
     </measure>
   </part>
@@ -3032,9 +3032,9 @@
     <measure number="25">
       <note>
         <rest/>
-        <duration>1920</duration>
+        <duration>60</duration>
         <voice>1</voice>
-        <type>whole</type>
+        <type>quarter</type>
       </note>
     </measure>
   </part>
@@ -3474,9 +3474,9 @@
     <measure number="25">
       <note>
         <rest/>
-        <duration>1920</duration>
+        <duration>60</duration>
         <voice>1</voice>
-        <type>whole</type>
+        <type>quarter</type>
       </note>
     </measure>
   </part>

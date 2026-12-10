@@ -52,6 +52,7 @@ render:
     moon run cmd/pattern_cli -- songs/sakura/pattern.json outputs/sakura
     moon run cmd/graph_cli -- songs/sakura/graph.json outputs/sakura
     moon run cmd/generative_cli -- songs/sakura/generative.json outputs/sakura
+    moon run cmd/timeline_cli -- songs/sakura/timeline-rit.json outputs/sakura
 
 # Render the other test pieces (timeline and score ports).
 # so its renders are not kept in outputs/ (see
