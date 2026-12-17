@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/mooncakes/llm"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn score_composition(String, Double) -> Score
+
+pub fn score_last_note_edit(String, String) -> Score
+
+pub fn score_to_string(Score) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Score {
+  parsed : Bool
+  diagnostics : Int32
+  notes : Int32
+  total_beats : Double
+  planes : Int32
+  ok : Bool
+}
+
+// Type aliases
+
+// Traits

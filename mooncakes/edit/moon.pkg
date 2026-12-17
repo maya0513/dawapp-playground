@@ -1,0 +1,7 @@
+import {
+  "maya0513/dawapp-playground/mooncakes/ir",
+}
+
+import {
+  "moonbitlang/core/debug",
+} for "test"

@@ -16,23 +16,52 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 
 | パッケージ | 何を試すか |
 | --- | --- |
-| `ir` | 11の面のモデル、レジストリ、lint診断、被覆を実測した82項目の表現カタログ |
-| `markup` | モデル向けの行ベース記法、そのパーサ、診断、往復変換 |
-| `convert` | 損失レポート付きのSMFとMusicXMLの入出力 |
-| `render` | 綺麗な合成音色（撥弦、ピアノ、パッド、ベース、フルート）、残響、ステレオミックス、WAV書き出し |
-| `edit` | 純粋関数としての編集操作と性質テスト |
-| `adaptive` | 適応音楽の状態機械とパターン関数 |
-| `spatial` | 音オブジェクト、軌跡、ステレオ描画の手がかり |
-| `counterexamples` | より単純なモデルを崩す19件の事例を、それぞれモデルで構築 |
-| `llm` | 言語モデルが書いたマークアップの機械採点器 |
-| `cmd/daw_cli` | コマンドラインインターフェース |
+| `mooncakes/ir` | 11の面のモデル、レジストリ、lint診断、被覆を実測した82項目の表現カタログ |
+| `mooncakes/markup` | モデル向けの行ベース記法、そのパーサ、診断、往復変換 |
+| `mooncakes/convert` | 損失レポート付きのSMFとMusicXMLの入出力 |
+| `mooncakes/render` | 綺麗な合成音色（撥弦、ピアノ、パッド、ベース、フルート）、残響、ステレオミックス、WAV書き出し |
+| `mooncakes/edit` | 純粋関数としての編集操作と性質テスト |
+| `mooncakes/adaptive` | 適応音楽の状態機械とパターン関数 |
+| `mooncakes/spatial` | 音オブジェクト、軌跡、ステレオ描画の手がかり |
+| `mooncakes/counterexamples` | より単純なモデルを崩す19件の事例を、それぞれモデルで構築 |
+| `mooncakes/llm` | 言語モデルが書いたマークアップの機械採点器 |
+| `mooncakes/cmd/daw_cli` | コマンドラインインターフェース |
+
+## 構成
+
+実験パッケージは全て `mooncakes/` の下にまとまっている。
+ルートには曲、出力、ドキュメントと設定だけを置く。
+
+```text
+.
+├── mooncakes/        実験パッケージ群
+│   ├── ir/           内部表現
+│   ├── markup/       マークアップ記法
+│   ├── convert/      SMFとMusicXMLの変換器
+│   ├── render/       音色合成とWAV書き出し
+│   ├── edit/         編集操作
+│   ├── adaptive/     適応音楽
+│   ├── spatial/      空間音声
+│   ├── counterexamples/  反例
+│   ├── llm/          言語モデルの採点器
+│   ├── cmd/daw_cli/  コマンドラインインターフェース
+│   └── tools/        テスト曲の生成スクリプト
+├── songs/            テスト曲と原典
+├── outputs/          レンダリングと書き出し
+├── docs/             所見と記法のドキュメント
+├── README.md
+├── CHANGELOG.md
+├── justfile
+├── mise.toml
+└── moon.mod
+```
 
 ## テスト曲
 
 `songs/` にはテスト曲がマークアップで置かれ、原典は
 `songs/*/source/` にある。「さくら」はパッド、ベース、
 ピアノで編曲され、他は原典MIDIファイルから
-`tools/gen_songs.py` で変換されている。レンダリングと
+`mooncakes/tools/gen_songs.py` で変換されている。レンダリングと
 書き出しは `outputs/` にWAV、MIDI、MusicXMLで置かれる。
 
 ## 実行
@@ -42,8 +71,8 @@ just ci          # format, check all targets, tests, interfaces
 just render      # render and export every test piece
 just catalog     # the 82-item catalog with coverage
 just counterexamples
-moon run cmd/daw_cli -- lint songs/sakura/sakura.daw
-moon run cmd/daw_cli -- render songs/sakura/sakura.daw out.wav
+moon run mooncakes/cmd/daw_cli -- lint songs/sakura/sakura.daw
+moon run mooncakes/cmd/daw_cli -- render songs/sakura/sakura.daw out.wav
 ```
 
 依存は `moonbitlang/x`、`maya0513/audio`、`maya0513/music`。

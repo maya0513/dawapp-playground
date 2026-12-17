@@ -12,17 +12,17 @@ fmt-check:
 
 # Library tests on every target (the CLI is native-only)
 test:
-    moon test ir markup convert render edit adaptive spatial counterexamples llm --target native
-    moon test ir markup convert render edit adaptive spatial counterexamples llm --target wasm
-    moon test ir markup convert render edit adaptive spatial counterexamples llm --target wasm-gc
-    moon test ir markup convert render edit adaptive spatial counterexamples llm --target js
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm --target native
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm --target wasm
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm --target wasm-gc
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm --target js
 
 test-native:
     moon test --target native
 
 coverage:
     moon coverage clean
-    moon test ir markup convert render edit adaptive spatial counterexamples llm cmd/daw_cli
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/cmd/daw_cli
     moon coverage analyze
 
 info:
@@ -33,15 +33,15 @@ info-check: info
 
 # Regenerate the markup test pieces from their sources
 songs:
-    python3 tools/gen_songs.py
+    python3 mooncakes/tools/gen_songs.py
 
 # Render and export every test piece
 render:
     mkdir -p outputs
     for s in sakura sakura-piano bwv269; do \
-      moon run cmd/daw_cli -- render songs/$s/$s.daw outputs/$s.wav; \
-      moon run cmd/daw_cli -- export-midi songs/$s/$s.daw outputs/$s.mid; \
-      moon run cmd/daw_cli -- export-musicxml songs/$s/$s.daw outputs/$s.xml; \
+      moon run mooncakes/cmd/daw_cli -- render songs/$s/$s.daw outputs/$s.wav; \
+      moon run mooncakes/cmd/daw_cli -- export-midi songs/$s/$s.daw outputs/$s.mid; \
+      moon run mooncakes/cmd/daw_cli -- export-musicxml songs/$s/$s.daw outputs/$s.xml; \
     done
 
 # Sharing renders (MP3 and waveform MP4) with ffmpeg
@@ -52,10 +52,10 @@ share: render
     done
 
 catalog:
-    moon run cmd/daw_cli -- catalog
+    moon run mooncakes/cmd/daw_cli -- catalog
 
 counterexamples:
-    moon run cmd/daw_cli -- counterexamples
+    moon run mooncakes/cmd/daw_cli -- counterexamples
 
 ci: fmt-check check test test-native info-check
 
