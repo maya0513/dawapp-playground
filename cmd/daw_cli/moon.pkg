@@ -1,0 +1,18 @@
+import {
+  "maya0513/dawapp-playground/convert",
+  "maya0513/dawapp-playground/counterexamples",
+  "maya0513/dawapp-playground/ir",
+  "maya0513/dawapp-playground/llm",
+  "maya0513/dawapp-playground/markup",
+  "maya0513/dawapp-playground/render",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+}
+
+import {
+  "moonbitlang/core/debug",
+} for "test"
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

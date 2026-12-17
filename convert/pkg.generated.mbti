@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/convert"
+
+import {
+  "maya0513/dawapp-playground/ir",
+}
+
+// Values
+pub const PPQ : Int32 = 480
+
+pub fn export_musicxml(@ir.Project) -> (String, @ir.LossReport)
+
+pub fn export_smf(@ir.Project) -> (Bytes, @ir.LossReport)
+
+pub fn import_musicxml(String) -> (@ir.Project, @ir.LossReport)
+
+pub fn import_smf(Bytes) -> (@ir.Project, @ir.LossReport)
+
+pub fn spelled_of_midi(Int32) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

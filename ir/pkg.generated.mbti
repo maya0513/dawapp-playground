@@ -1,0 +1,197 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/ir"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn all_planes() -> Array[Plane]
+
+pub fn catalog() -> Array[Feature]
+
+pub fn catalog_report() -> String
+
+pub fn coverage_counts() -> (Int32, Int32, Int32, Int32)
+
+pub fn join(Array[String], String) -> String
+
+pub fn parse_double(String) -> Double?
+
+pub fn parse_int(String) -> Int32?
+
+pub fn plane_of_name(String) -> Plane?
+
+pub fn rational_of_string(String) -> Rational?
+
+pub fn registry_kind_of_name(String) -> RegistryKind?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AutomationPoint {
+  at : Rational
+  param : String
+  value : Double
+  interp : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Choice {
+  id : String
+  options : Array[String]
+  chosen : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Coverage {
+  Native
+  Partial
+  OpaqueOnly
+  Missing
+}
+pub fn Coverage::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Entity {
+  id : String
+  plane : Plane
+  kind : String
+  label : String
+  start : Rational
+  duration : Rational
+  attrs : Array[(String, String)]
+}
+pub fn Entity::attr(Self, String) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Feature {
+  group : String
+  name : String
+  coverage : Coverage
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Link {
+  from_id : String
+  to_id : String
+  kind : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LossReport {
+  format : String
+  preserved : Array[String]
+  transformed : Array[String]
+  dropped : Array[String]
+}
+pub fn LossReport::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MeterPoint {
+  at : Rational
+  beats : Int32
+  unit : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Note {
+  id : String
+  track : String
+  start : Rational
+  duration : Rational
+  spelled : String
+  midi : Int32
+  cents : Double
+  velocity : Int32
+  articulation : String
+  lyric : String
+}
+pub fn Note::frequency(Self) -> Double
+pub fn Note::new(id~ : String, track~ : String, start~ : Rational, duration~ : Rational, spelled~ : String, midi~ : Int32, cents? : Double, velocity? : Int32, articulation? : String, lyric? : String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Opaque {
+  id : String
+  format : String
+  payload : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Plane {
+  Document
+  Symbolic
+  Body
+  Performance
+  Sound
+  Spatial
+  Structure
+  Process
+  TextVoice
+  Presentation
+  Annotation
+}
+pub fn Plane::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Project {
+  title : String
+  bpm : Double
+  notes : Array[Note]
+  entities : Array[Entity]
+  links : Array[Link]
+  registries : Array[RegistryEntry]
+  choices : Array[Choice]
+  opaque_items : Array[Opaque]
+  tempo_map : Array[TempoPoint]
+  meter_map : Array[MeterPoint]
+  automation : Array[AutomationPoint]
+}
+pub fn Project::beat_to_seconds(Self, Rational) -> Double
+pub fn Project::empty(String) -> Self
+pub fn Project::end_beat(Self) -> Rational
+pub fn Project::lint(Self) -> Array[String]
+pub fn Project::planes_used(Self) -> Array[Plane]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rational {
+  num : Int32
+  den : Int32
+}
+pub fn Rational::add(Self, Self) -> Self
+pub fn Rational::cmp(Self, Self) -> Int32
+pub fn Rational::from_int(Int32) -> Self
+pub fn Rational::new(Int32, Int32) -> Self
+pub fn Rational::sub(Self, Self) -> Self
+pub fn Rational::to_double(Self) -> Double
+pub fn Rational::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RegistryEntry {
+  id : String
+  kind : RegistryKind
+  name : String
+  state : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RegistryKind {
+  Agent
+  Instrument
+  Tuning
+  Notation
+  Device
+  Site
+}
+pub fn RegistryKind::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TempoPoint {
+  at : Rational
+  bpm : Double
+}
+
+// Type aliases
+
+// Traits

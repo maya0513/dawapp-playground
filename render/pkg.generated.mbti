@@ -1,0 +1,32 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/render"
+
+import {
+  "maya0513/dawapp-playground/ir",
+}
+
+// Values
+pub fn default_config() -> RenderConfig
+
+pub fn peak(Array[Double]) -> Double
+
+pub fn render_samples(@ir.Project, RenderConfig) -> Array[Double]
+
+pub fn render_wav(@ir.Project, RenderConfig) -> Bytes
+
+pub fn rms(Array[Double]) -> Double
+
+pub fn voice(String, Double, Double, Int32) -> Array[Double]
+
+// Errors
+
+// Types and methods
+pub(all) struct RenderConfig {
+  sample_rate : Int32
+  reverb_mix : Double
+  master_gain : Double
+}
+
+// Type aliases
+
+// Traits

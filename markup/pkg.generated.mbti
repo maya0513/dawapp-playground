@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/markup"
+
+import {
+  "maya0513/dawapp-playground/ir",
+}
+
+// Values
+pub fn midi_of_spelled(String) -> Int32?
+
+pub fn parse(String) -> ParseResult
+
+pub fn to_markup(@ir.Project) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct ParseResult {
+  project : @ir.Project
+  diagnostics : Array[String]
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,8 @@
+import {
+  "maya0513/dawapp-playground/ir",
+  "maya0513/dawapp-playground/markup",
+}
+
+import {
+  "moonbitlang/core/debug",
+} for "test"
