@@ -1,6 +1,0 @@
-Task A: Wrote phrase.json as one 4-bar phrase "A" (arrangement ["A"], 120 BPM) with each bar summing to 8 eighth-note steps: C5-E5-G5 | B4-D5-G5 | A4-C5-E5 | F5-A5-C6, over harmony C Major, G Major, A Minor, F Major (one bar each).
-Task A bass: This format stores no bass (or pad) notes — the README says bass is generated from the harmony root (root two octaves down, full bar) — so the "simple bass line" is expressed only via the harmony roots C-G-A-F, not as written notes.
-Task B: Copied sakura.json to sakura-edited.json and took "last phrase" to mean the last phrase in the arrangement, which is "G" (also its only occurrence, so editing the phrase definition affects only the ending).
-Task B transpose: Raised every note in phrase G by a whole step (+2 semitones): E5->F#5, D5->E5, Bb4->C5, A4->B4.
-Task B final note: Then changed the final pitched note of the song — the last note of phrase G — from the transposed B4 to A4 (len 4 unchanged), so G is now F#5, E5, C5, A4.
-Confusion: Spelling after transposition is ambiguous (Bb+2 could be written C, E+2 needs F#), there is no explicit bass/track field, and generated parts (bass/pad/final-bar sparkle) are not in the file, so "final pitched note" could only be judged from the stored melody.

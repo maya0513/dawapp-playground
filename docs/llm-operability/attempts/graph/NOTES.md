@@ -1,6 +1,0 @@
-Task A: Wrote phrase.json at 120 BPM mirroring sakura's patch (melody sequencer -> triangle osc -> gain with LFO mod; bass sequencer -> square osc -> gain 0.35; both -> mixer -> 3200 Hz lowpass -> output).
-Task A music: 4 bars of 4/4 (16 beats); melody quarter notes use chord tones over C (72,76,79,76), G (79,74,71,74), Am (76,72,69,72), F (77,69, then 72 as a half note), with whole-note bass roots 48, 43, 45, 41.
-Task B: Copied sakura.json to sakura-edited.json; I took the melody's last phrase to be its final 8-beat phrase (notes starting at beats 48-54) and transposed those 7 notes up +2 semitones (67->69, 69->71, 70->72, 76->78, 74->76, 70->72, 69->71).
-Task B final note: I then set the song's final pitched note - the melody note at beat 54, the latest-starting note, ending at beat 56 - to pitch 69, overriding its transposed value of 71; the bass was otherwise left untouched.
-Confusing: the README describes node kinds and signal types in prose but gives no JSON schema or field list, so exact node fields, connection shape, and the 'gainM.mod' modulation target had to be inferred entirely from sakura.json.
-Also confusing: there are no phrase markers, key, or time-signature fields, so phrase boundaries and bar lengths must be inferred from note start times and repetition, and C major / 4/4 in Task A exist only implicitly in the pitches and beat counts.
