@@ -1,0 +1,1123 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 1.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise>
+	<movement-title>Sakura (Cherry Blossom Song)</movement-title>
+	<identification>
+		<creator type="composer">Arr. Rudolf Dittrich, 1894</creator>
+		<rights>Transcription donated to the public domain, 2006 by Tom Potter</rights>
+		<encoding>
+			<software>Finale 2005 for Windows</software>
+			<software>Dolet Light for Finale 2005</software>
+			<encoding-date>2006-07-09</encoding-date>
+		</encoding>
+	</identification>
+	<part-list>
+		<score-part id="P1">
+			<part-name>Koto</part-name>
+			<part-abbreviation>Koto</part-abbreviation>
+			<score-instrument id="P1-I1">
+				<instrument-name>Acoustic Grand Piano</instrument-name>
+			</score-instrument>
+			<midi-instrument id="P1-I1">
+				<midi-channel>1</midi-channel>
+				<midi-program>108</midi-program>
+			</midi-instrument>
+		</score-part>
+	</part-list>
+	<part id="P1">
+		<measure number="1">
+			<attributes>
+				<divisions>8</divisions>
+				<key>
+					<fifths>-1</fifths>
+					<mode>minor</mode>
+				</key>
+				<time symbol="common">
+					<beats>4</beats>
+					<beat-type>4</beat-type>
+				</time>
+				<clef>
+					<sign>G</sign>
+					<line>2</line>
+				</clef>
+			</attributes>
+			<direction placement="above">
+				<direction-type>
+					<rehearsal relative-y="64" relative-x="-173">Daisyfield Music Archive
+www.daisyfield.com/music/</rehearsal>
+				</direction-type>
+			</direction>
+			<direction placement="below">
+				<direction-type>
+					<words font-weight="bold">Semplice  </words>
+				</direction-type>
+				<sound tempo="112"/>
+			</direction>
+			<direction placement="below">
+				<direction-type>
+					<dynamics relative-y="16">
+						<p/>
+					</dynamics>
+				</direction-type>
+				<sound dynamics="54"/>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>Sa</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="15"/>
+				</direction-type>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>ku</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>ra!</text>
+				</lyric>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+				<offset>-3</offset>
+			</direction>
+		</measure>
+		<measure number="2">
+			<direction placement="below">
+				<direction-type>
+					<dynamics relative-y="15">
+						<mp/>
+					</dynamics>
+				</direction-type>
+				<offset>1</offset>
+				<sound dynamics="69"/>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>Sa</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="17"/>
+				</direction-type>
+				<offset>-2</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>ku</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>ra!</text>
+				</lyric>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+				<offset>-1</offset>
+			</direction>
+		</measure>
+		<measure number="3">
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<notations>
+					<slur type="start" number="1"/>
+				</notations>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>Ya</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="18"/>
+				</direction-type>
+				<offset>-8</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>yo</text>
+				</lyric>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+				<offset>-3</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>F</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>i*</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<dynamics relative-y="16">
+						<mf/>
+					</dynamics>
+				</direction-type>
+				<offset>-7</offset>
+				<sound dynamics="83"/>
+			</direction>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>single</syllabic>
+					<text>no</text>
+				</lyric>
+			</note>
+		</measure>
+		<measure number="4">
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="14"/>
+				</direction-type>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>so</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>down</stem>
+				<beam number="1">begin</beam>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>ra</text>
+					<extend/>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>down</stem>
+				<beam number="1">end</beam>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+				<offset>-4</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>B</step>
+					<alter>-1</alter>
+					<octave>4</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>down</stem>
+				<notations>
+					<slur type="stop" number="1"/>
+				</notations>
+				<lyric number="1">
+					<syllabic>single</syllabic>
+					<text>wa</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="diminuendo" spread="15" relative-y="20"/>
+				</direction-type>
+				<offset>-15</offset>
+			</direction>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="0"/>
+				</direction-type>
+				<offset>-3</offset>
+			</direction>
+		</measure>
+		<measure number="5">
+			<direction placement="below">
+				<direction-type>
+					<dynamics relative-y="18">
+						<mp/>
+					</dynamics>
+				</direction-type>
+				<sound dynamics="69"/>
+			</direction>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<notations>
+					<slur type="start" number="1"/>
+				</notations>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>Mi</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="17"/>
+				</direction-type>
+				<offset>-3</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>F</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>wa</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>ta</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>B</step>
+					<alter>-1</alter>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>su</text>
+				</lyric>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+			</direction>
+		</measure>
+		<measure number="6">
+			<direction placement="below">
+				<direction-type>
+					<wedge type="diminuendo" spread="15" relative-y="15"/>
+				</direction-type>
+			</direction>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>ka</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>up</stem>
+				<beam number="1">begin</beam>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>gi</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>F</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>up</stem>
+				<beam number="1">end</beam>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>up</stem>
+				<notations>
+					<slur type="stop" number="1"/>
+				</notations>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>ri</text>
+				</lyric>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="0"/>
+				</direction-type>
+				<offset>-2</offset>
+			</direction>
+		</measure>
+		<measure number="7">
+			<direction placement="below">
+				<direction-type>
+					<dynamics relative-y="19">
+						<p/>
+					</dynamics>
+				</direction-type>
+				<offset>1</offset>
+				<sound dynamics="54"/>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<notations>
+					<slur type="start" number="1"/>
+				</notations>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>Ka</text>
+				</lyric>
+			</note>
+			<direction placement="above">
+				<direction-type>
+					<words font-style="italic">dolce</words>
+				</direction-type>
+				<offset>-7</offset>
+			</direction>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="17"/>
+				</direction-type>
+				<offset>-2</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>sum</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>F</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>i</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>single</syllabic>
+					<text>ka</text>
+				</lyric>
+			</note>
+		</measure>
+		<measure number="8">
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>ku</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>down</stem>
+				<beam number="1">begin</beam>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>mo</text>
+					<extend/>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>down</stem>
+				<beam number="1">end</beam>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+				<offset>-2</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>B</step>
+					<alter>-1</alter>
+					<octave>4</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>down</stem>
+				<notations>
+					<slur type="stop" number="1"/>
+				</notations>
+				<lyric number="1">
+					<syllabic>single</syllabic>
+					<text>ka,</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="diminuendo" spread="15" relative-y="18"/>
+				</direction-type>
+				<offset>-15</offset>
+			</direction>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="0"/>
+				</direction-type>
+				<offset>-1</offset>
+			</direction>
+		</measure>
+		<measure number="9">
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="14"/>
+				</direction-type>
+			</direction>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<notations>
+					<slur type="start" number="1"/>
+				</notations>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>Ni</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>F</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>o</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>i</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>B</step>
+					<alter>-1</alter>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<lyric number="1">
+					<syllabic>single</syllabic>
+					<text>zo</text>
+				</lyric>
+			</note>
+		</measure>
+		<measure number="10">
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>i</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>up</stem>
+				<beam number="1">begin</beam>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>zu</text>
+				</lyric>
+			</note>
+			<direction placement="above">
+				<direction-type>
+					<words font-style="italic">poco rit.</words>
+				</direction-type>
+				<offset>-4</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>F</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>up</stem>
+				<beam number="1">end</beam>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>up</stem>
+				<notations>
+					<slur type="stop" number="1"/>
+				</notations>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>ru.</text>
+				</lyric>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+				<offset>-12</offset>
+			</direction>
+		</measure>
+		<measure number="11">
+			<direction placement="below">
+				<direction-type>
+					<dynamics relative-y="15">
+						<mf/>
+					</dynamics>
+				</direction-type>
+				<offset>1</offset>
+				<sound dynamics="83"/>
+			</direction>
+			<direction placement="above">
+				<direction-type>
+					<words font-style="italic">a tempo</words>
+				</direction-type>
+				<offset>1</offset>
+				<sound tempo="0"/>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<notations>
+					<articulations>
+						<tenuto placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>I</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="15"/>
+				</direction-type>
+				<offset>-3</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<notations>
+					<articulations>
+						<tenuto placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>za</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>down</stem>
+				<notations>
+					<articulations>
+						<accent placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>ya!</text>
+				</lyric>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+			</direction>
+		</measure>
+		<measure number="12">
+			<direction placement="below">
+				<direction-type>
+					<wedge type="crescendo" spread="0" relative-y="18"/>
+				</direction-type>
+			</direction>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<notations>
+					<articulations>
+						<tenuto placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>I</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<notations>
+					<articulations>
+						<tenuto placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>middle</syllabic>
+					<text>za</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>down</stem>
+				<notations>
+					<articulations>
+						<accent placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>ya!</text>
+				</lyric>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="15"/>
+				</direction-type>
+				<offset>-11</offset>
+			</direction>
+		</measure>
+		<measure number="13">
+			<note>
+				<pitch>
+					<step>G</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<notations>
+					<slur type="start" number="1"/>
+					<articulations>
+						<accent placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>single</syllabic>
+					<text>Mi</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>up</stem>
+				<notations>
+					<articulations>
+						<accent placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>single</syllabic>
+					<text>ni</text>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>B</step>
+					<alter>-1</alter>
+					<octave>4</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>down</stem>
+				<notations>
+					<articulations>
+						<accent placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>begin</syllabic>
+					<text>yu</text>
+				</lyric>
+			</note>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="diminuendo" spread="15" relative-y="15"/>
+				</direction-type>
+			</direction>
+		</measure>
+		<measure number="14">
+			<note>
+				<pitch>
+					<step>E</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>down</stem>
+				<beam number="1">begin</beam>
+				<notations>
+					<articulations>
+						<accent placement="above"/>
+					</articulations>
+				</notations>
+				<lyric number="1">
+					<syllabic>end</syllabic>
+					<text>kan!</text>
+					<extend/>
+				</lyric>
+			</note>
+			<note>
+				<pitch>
+					<step>D</step>
+					<octave>5</octave>
+				</pitch>
+				<duration>4</duration>
+				<voice>1</voice>
+				<type>eighth</type>
+				<stem>down</stem>
+				<beam number="1">end</beam>
+				<notations>
+					<articulations>
+						<tenuto placement="above"/>
+					</articulations>
+				</notations>
+			</note>
+			<note>
+				<pitch>
+					<step>B</step>
+					<alter>-1</alter>
+					<octave>4</octave>
+				</pitch>
+				<duration>8</duration>
+				<voice>1</voice>
+				<type>quarter</type>
+				<stem>down</stem>
+				<notations>
+					<articulations>
+						<tenuto placement="above"/>
+					</articulations>
+				</notations>
+			</note>
+			<direction>
+				<direction-type>
+					<wedge type="stop" spread="0"/>
+				</direction-type>
+				<offset>-3</offset>
+			</direction>
+			<note>
+				<pitch>
+					<step>A</step>
+					<octave>4</octave>
+				</pitch>
+				<duration>16</duration>
+				<voice>1</voice>
+				<type>half</type>
+				<stem>up</stem>
+				<notations>
+					<slur type="stop" number="1"/>
+					<articulations>
+						<tenuto placement="above"/>
+					</articulations>
+				</notations>
+			</note>
+			<direction placement="above">
+				<direction-type>
+					<words font-style="italic" relative-y="-8">poco rit.</words>
+				</direction-type>
+				<offset>-16</offset>
+			</direction>
+			<direction placement="below">
+				<direction-type>
+					<dynamics relative-y="19">
+						<mp/>
+					</dynamics>
+				</direction-type>
+				<offset>-15</offset>
+				<sound dynamics="69"/>
+			</direction>
+			<direction placement="below">
+				<direction-type>
+					<wedge type="diminuendo" spread="15" relative-y="22"/>
+				</direction-type>
+				<offset>-13</offset>
+			</direction>
+			<barline location="right">
+				<bar-style>light-light</bar-style>
+			</barline>
+		</measure>
+	</part>
+</score-partwise>
