@@ -44,11 +44,18 @@ info-check: info
 songs:
     python3 mooncakes/tools/gen_songs.py
 
-# Render and export every test piece
+# Fetch free sample libraries (not committed; see .gitignore)
+fetch-samples:
+    python3 mooncakes/tools/fetch_samples.py
+
+# sampled cello when the samples have been fetched.
 render:
     for s in sakura sakura-piano bwv269; do \
       mkdir -p outputs/$s; \
-      moon run mooncakes/cmd/daw_cli -- render songs/$s/$s.daw outputs/$s/$s.wav; \
+        python3 mooncakes/tools/render_sampled.py songs/$s/$s.daw outputs/$s/$s.wav; \
+      else \
+        moon run mooncakes/cmd/daw_cli -- render songs/$s/$s.daw outputs/$s/$s.wav; \
+      fi; \
       moon run mooncakes/cmd/daw_cli -- export-midi songs/$s/$s.daw outputs/$s/$s.mid; \
       moon run mooncakes/cmd/daw_cli -- export-musicxml songs/$s/$s.daw outputs/$s/$s.xml; \
     done

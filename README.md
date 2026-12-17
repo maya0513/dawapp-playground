@@ -84,6 +84,15 @@ moon run mooncakes/cmd/daw_cli -- render songs/sakura/sakura.daw out.wav
 ライブラリは全ターゲットでビルドでき、CLIはnative。
 ffmpegは `share` レシピでのみ使う。
 
+## 方針
+
+純粋なプログラム部分については自前実装のみとする。
+音源など自分では用意できないものについては、積極的に
+フリーのサンプル音源 Karoryfer x bigcat cello
+（CC0 1.0、https://github.com/sfzinstruments/karoryfer-bigcat.cello ）
+で鳴らす。サンプル本体はリポジトリに含めず、
+`just fetch-samples` で取得する。
+
 ## 所見
 
 実験で分かったことは [docs/findings.md](docs/findings.md)、
