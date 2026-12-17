@@ -1,96 +1,96 @@
-# Findings
+# 所見
 
-## The model
+## モデル
 
-Eleven planes as a graph, rather than a stack of layers,
-holds up against the counterexample cases: fixed media
-(sound is the work), graphic scores (presentation is the
-intent), live coding (the pattern function is the work) and
-transcription (performance is the source) all place cleanly
-because no plane is defined as derived from another.
+層の積み重ねではなくグラフとしての11の面は、反例に
+対して持ちこたえる。固定メディア（音そのものが作品）、
+図形楽譜（提示が意図）、ライブコーディング（パターン
+関数が作品）、採譜（演奏が出発点）は、どの面も
+他の面から導出されるものとして定義されていないため、
+きれいに置ける。
 
-Notes are the one typed entity. Everything else is a generic
-entity with ordered attributes, which makes unknown kinds a
-normal case instead of an error: they parse, round-trip and
-lint like everything else. The cost is that most planes have
-no typed structure yet, so the model can hold a dance cue or
-a modular patch without understanding it. That is the
-extension mechanism working as intended, and also its limit.
+型のあるエンティティは音符だけである。他はすべて
+順序付き属性を持つ汎用エンティティで、未知の種類は
+エラーではなく通常の場合になる。解析でき、往復でき、
+lintも他と同じように効く。代償として、ほとんどの面に
+型のある構造はまだ無く、モデルは舞踊のキューや
+モジュラーパッチを、理解せずに保持できる。それが
+拡張機構の意図通りの働きであり、同時にその限界である。
 
-Spelling and sounding pitch as separate fields pay off
-immediately: Bb4 with +25 cents, a maqam quarter tone and a
-31-EDO note are all ordinary notes. Converters are where
-the two collapse, and the loss report says so.
+綴りと発音を別フィールドにすることは、すぐに効く。
++25セントのBb4、マカームの四分音、31平均律の音は
+すべて通常の音符である。2つが潰れるのは変換器で、
+損失レポートがそのことを示す。
 
-Exact rational beat time makes tuplets, swing ratios and
-colotomic cycles exact, and tempo integration is a pure
-function of the tempo map. Seconds are always derived.
+正確な有理数の拍時間により、三連符、スウィングの比、
+コロトミックな周期が正確になり、テンポの積分は
+テンポマップの純粋関数になる。秒は常に導出される。
 
-## Coverage
+## 被覆
 
-The 82-item catalog is in the `ir` package; run
-`just catalog` for the current counts. Items rated partial
-are represented with loss of detail (pitch curves as
-attributes, spatial trajectories as points). Items rated
-opaque-only are preserved without interpretation (plugin
-state, rights metadata, provenance). Nothing in the catalog
-is missing entirely, which says more about the generic
-entity mechanism than about musical understanding: holding
-a thing and understanding it are different levels, and the
-catalog measures holding.
+82項目のカタログは `ir` パッケージにあり、現在の数は
+`just catalog` で確認できる。部分的に表せると評価された
+項目は、詳細を落として表される（属性としてのピッチ
+曲線、点としての空間の軌跡）。不透明保存のみと
+評価された項目は、解釈せずに保持される（プラグイン
+状態、権利メタデータ、来歴）。カタログの中で完全に
+欠けているものは無いが、それは音楽の理解よりも汎用
+エンティティ機構について多くを語っている。保持することと
+理解することは別の水準であり、カタログが測るのは
+保持の方である。
 
-## Converters
+## 変換器
 
-SMF and MusicXML export both work and both lose the same
-things: every plane except performance or notation,
-choices, registries and opaque payloads. The loss report
-makes that a printed fact per conversion instead of a
-surprise. MusicXML import is subset-grade: it reads what
-the exporter writes and simple scores like it, flattening
-parts into one track.
+SMFとMusicXMLの書き出しはどちらも動作し、どちらも
+同じものを落とす。演奏または楽譜以外の全ての面、
+選択、レジストリ、不透明ペイロードである。損失
+レポートにより、それは驚きではなく、変換ごとの
+印刷された事実になる。MusicXMLの読み込みは部分集合
+対応で、書き出し器が書くものと、それに似た単純な
+楽譜を読み、パートを1トラックに潰す。
 
-## Rendering
+## レンダリング
 
-Pleasant voices are mostly envelope and spectrum choices,
-not model choices: a softened Karplus-Strong excitation, an
-additive piano with inharmonic partials and two-stage
-decay, detuned pad layers through a slow lowpass, and a
-Schroeder reverb. The same Sakura melody that sounded like
-a bench test with raw oscillators sounds like an arrangement
-with these voices and a pad/bass/piano accompaniment.
+綺麗な音色は、モデルの選択よりもエンベロープと
+スペクトルの選択である。柔らかくしたKarplus-Strongの
+励起、非調和な部分音と2段階減衰を持つ加算ピアノ、
+遅いローパスを通したデチューンしたパッドの層、
+Schroeder残響。生のオシレータではベンチテストの
+ように聞こえた同じ「さくら」のメロディが、これらの
+音色とパッド／ベース／ピアノの伴奏で編曲のように
+聞こえる。
 
-Rendering is the slow part in a debug build. Voice caching
-by instrument, pitch and duration bucket helps a lot on
-piano pieces with many repeated notes.
+レンダリングはデバッグビルドでは遅い部分である。
+楽器、音高、長さのバケットによる音色キャッシュは、
+繰り返しの多いピアノ曲で大きく効く。
 
-## Editing and properties
+## 編集と性質
 
-Transpose, quantize, humanize, split and choice-fixing are
-all pure functions, and the properties that matter are
-checkable: transpose inverts, quantize error is bounded by
-half a grid step, humanize is deterministic and bounded,
-splitting conserves duration and leaves derivation links.
-Transpose respells with sharps because semitones alone do
-not determine spelling; an editor that asks for interval
-quality would keep it.
+移調、クオンタイズ、ヒューマナイズ、分割、選択の
+確定はすべて純粋関数で、重要な性質は検査できる。
+移調は逆転し、クオンタイズ誤差はグリッド幅の半分で
+抑えられ、ヒューマナイズは決定的で上限があり、
+分割は長さを保存して派生リンクを残す。移調は
+シャープで綴り直す。半音数だけでは綴りが決まらない
+ためである。音程の質を尋ねるエディタなら綴りを保てる。
 
-## Adaptive and spatial
+## 適応と空間
 
-Adaptive music as a state machine over segments, with
-quantized transitions and intensity thresholds, is small
-and inspectable. Pattern functions (Euclidean rhythms,
-transpose every n-th cycle) compose the way live-coding
-systems do. Spatial objects with trajectories render to
-stereo with distance, azimuth and delay cues; the scene
-stays separate from the rendering, so a different site
-could render the same scene differently.
+セグメント上の状態機械としての適応音楽は、量子化
+遷移と強度の閾値を持ち、小さく検査可能である。
+パターン関数（ユークリッドリズム、n周期ごとの移調）は
+ライブコーディングのシステムのように合成できる。
+軌跡を持つ空間オブジェクトは、距離、方位、遅延の
+手がかりでステレオに描画される。場面は描画から
+分離されたままなので、別の場所では同じ場面を
+違った形で描画できる。
 
-## Limits
+## 限界
 
-- Most planes are untyped. The model holds them; it does
-  not yet reason about them.
-- MusicXML import is a subset reader.
-- The catalog measures representation, not understanding,
-  and its ratings are self-assessed against this code.
-- No real-time playback, no plugin hosting, no GUI. The
-  experiments are headless by design.
+- ほとんどの面は型なしである。モデルは保持するが、
+  まだ推論はしない。
+- MusicXMLの読み込みは部分集合の読み取り器である。
+- カタログが測るのは表現であり理解ではなく、その
+  評価はこのコードに対する自己評価である。
+- リアルタイム再生、プラグイン hosting、GUIは無い。
+  実験は設計上ヘッドレスである。

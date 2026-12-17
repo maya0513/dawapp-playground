@@ -1,3 +1,5 @@
 # counterexamples
 
-Nineteen cases that break simpler models, each constructed in the eleven-plane model. Run `moon run cmd/daw_cli -- counterexamples` for the report of which planes each case needed.
+より単純なモデルを崩す19件の事例を、それぞれ11の面の
+モデルで構築する。各事例がどの面を必要としたかの報告は
+`moon run cmd/daw_cli -- counterexamples` で確認できる。

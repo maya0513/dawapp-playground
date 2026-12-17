@@ -1,3 +1,7 @@
 # markup
 
-A line-based notation for the model. See [docs/markup.md](../docs/markup.md). The parser reports diagnostics with line numbers and never fails silently; serialization round-trips notes, entities, links, registries, choices, opaque payloads, maps and automation.
+モデル向けの行ベース記法。[docs/markup.md](../docs/markup.md)
+を参照。パーサは行番号付きで診断を報告し、黙って
+失敗することはない。直列化は、音符、エンティティ、
+リンク、レジストリ、選択、不透明ペイロード、マップ、
+オートメーションを往復させる。

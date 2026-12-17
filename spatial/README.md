@@ -1,3 +1,5 @@
 # spatial
 
-Sound objects with trajectories, distance gain, azimuth panning, interaural delay and an elevation brightness cue. Scene and rendering stay separate.
+軌跡を持つ音オブジェクト、距離による減衰、方位による
+パン、両耳間遅延、仰角による明るさの手がかり。
+場面と描画は分離されたままである。

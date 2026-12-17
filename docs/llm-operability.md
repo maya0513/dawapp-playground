@@ -1,37 +1,34 @@
-# LLM operability
+# LLM操作性
 
-Three subjects with fresh context received only the markup
-documentation and a short example. Each composed a piece of
-exactly 16 beats with at least two tracks, and edited an
-existing piece by raising its last note a whole tone. The
-scorer in the `llm` package checked the results
-mechanically. Raw attempts are in
-[llm-operability/attempts](llm-operability/attempts).
+素の文脈の担当3名が、マークアップのドキュメントと
+短い例だけを受け取った。各担当は、少なくとも2トラックで
+ちょうど16拍の曲を作曲し、既存の曲の最後の音を
+全音上げて修正した。`llm` パッケージの採点器が
+結果を機械的に検査した。生の試行は
+[llm-operability/attempts](llm-operability/attempts) にある。
 
-| Subject | Compose | Notes | Edit | Edit diff lines |
+| 担当 | 作曲 | 音符数 | 修正 | 修正のdiff行数 |
 | --- | --- | --- | --- | --- |
-| 1 | ok, 16 beats, 0 diagnostics | 18 | ok | 2 |
-| 2 | ok, 16 beats, 0 diagnostics | 15 | ok | 2 |
-| 3 | ok, 16 beats, 0 diagnostics | 16 | ok | 2 |
+| 1 | ok、16拍、診断0 | 18 | ok | 2 |
+| 2 | ok、16拍、診断0 | 15 | ok | 2 |
+| 3 | ok、16拍、診断0 | 16 | ok | 2 |
 
-All three composed a valid 16-beat piece on the first try
-and made the edit as a one-line change. The notation's
-absolute beat positions make "the last note" unambiguous:
-it is the note with the latest `at=`, and the scorer checks
-exactly that.
+3名全員が1回で妥当な16拍の曲を作曲し、修正を
+1行の変更として行った。記法の絶対的な拍位置により
+「最後の音」は曖昧でなくなる。最も遅い `at=` を持つ
+音符であり、採点器はちょうどそれを検査する。
 
-One real finding: subject 1 declared all three tracks
-first and then wrote the notes grouped by part. In this
-notation a `track` statement is modal, so those bass and
-pad notes all landed on the last declared track. The piece
-still parses and scores, but it would not sound as intended.
-A per-note `track=` attribute exists; the documentation
-given to subjects did not mention it, and the modal default
-invites exactly this mistake. Either the documentation
-should show notes grouped under their track statements, or
-the notation should require `track=` on every note.
+実在の所見が1つある。担当1は3トラック全てを先に
+宣言してから、音符をパートごとにまとめて書いた。
+この記法では `track` 文はモーダルであるため、その
+ベースとパッドの音符は全て最後に宣言されたトラックに
+入った。曲は解析でき採点もできるが、意図通りには
+鳴らない。音符ごとの `track=` 属性は存在するが、
+担当に渡したドキュメントには書かれておらず、モーダルな
+既定値がまさにこの誤りを誘う。ドキュメントで音符を
+トラック文の下にまとめて示すか、記法が全ての音符に
+`track=` を要求するか、どちらかが必要である。
 
-Limits: three subjects, one model family, tasks chosen by
-the experimenter. This measures whether the notation is
-writable from its documentation, not whether the music is
-good.
+限界：担当3名、1つのモデル系統、実験者が選んだ課題。
+これは記法がドキュメントから書けるかを測るもので、
+音楽が良いかどうかではない。

@@ -1,3 +1,7 @@
 # ir
 
-The eleven-plane internal representation: entities, notes with separate spelling and sounding pitch, registries, typed choices, opaque payloads, tempo and meter maps, automation, lint diagnostics, loss reports, and the 82-item expression catalog with measured coverage. Run `moon run cmd/daw_cli -- catalog` for the catalog.
+11の面の内部表現。エンティティ、綴りと発音を分けた
+音符、レジストリ、型付き選択、不透明ペイロード、
+テンポと拍子のマップ、オートメーション、lint診断、
+損失レポート、被覆を実測した82項目の表現カタログ。
+カタログは `moon run cmd/daw_cli -- catalog` で確認できる。

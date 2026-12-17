@@ -1,3 +1,6 @@
 # edit
 
-Editing operations as pure functions: transpose, quantize with bounded error, deterministic humanize, note splitting with derivation links, fixing choices. Property tests run the operations over generated projects.
+純粋関数としての編集操作。移調、誤差に上限のある
+クオンタイズ、決定的なヒューマナイズ、派生リンク付きの
+音符分割、選択の確定。性質テストは、生成した
+プロジェクトに対して操作を実行する。

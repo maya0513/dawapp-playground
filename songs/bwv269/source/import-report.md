@@ -1,4 +1,4 @@
-# import report: BWV 269 Chorale
+# 取り込み報告: BWV 269 Chorale
 
 - source: songs/bwv269/source/bwv_269.mid
 - source_format: 1

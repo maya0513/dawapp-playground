@@ -1,3 +1,6 @@
 # convert
 
-SMF and MusicXML import and export. Every converter returns a loss report. The MusicXML importer reads the subset the exporter writes plus simple scores like it; it is not a general MusicXML reader.
+SMFとMusicXMLの入出力。全ての変換器は損失レポートを
+返す。MusicXMLの読み込み器は、書き出し器が書く部分集合と、
+それに似た単純な楽譜を読む。一般的なMusicXML読み取り器
+ではない。

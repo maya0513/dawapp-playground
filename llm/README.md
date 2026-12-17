@@ -1,3 +1,5 @@
 # llm
 
-A mechanical scorer for markup written by a language model: composition length and diagnostics, and whether an edit landed on the last note. See [docs/llm-operability.md](../docs/llm-operability.md).
+言語モデルが書いたマークアップの機械採点器。作曲の
+長さと診断、修正が最後の音に当たったかどうか。
+[docs/llm-operability.md](../docs/llm-operability.md) を参照。

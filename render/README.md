@@ -1,3 +1,6 @@
 # render
 
-Synthesized voices (Karplus-Strong pluck, additive piano, pad, bass, flute), Schroeder reverb, equal-power panning, automation volume, soft limiting, WAV output through audio.mbt.
+合成音色（Karplus-Strongの撥弦、加算ピアノ、パッド、
+ベース、フルート）、Schroeder残響、等パワーのパン、
+オートメーション音量、ソフトリミッティング、audio.mbt
+経由のWAV書き出し。

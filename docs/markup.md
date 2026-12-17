@@ -1,8 +1,8 @@
-# Markup notation
+# マークアップ記法
 
-One statement per line. Attributes are `key=value`. A `#` at
-the start of a line, or preceded by a space, starts a
-comment, so sharp signs in pitch names survive.
+1行に1文。属性は `key=value`。行頭の `#`、または
+空白に続く `#` がコメントを始めるため、音名の中の
+シャープ記号は残る。
 
 ```text
 title Sakura
@@ -21,34 +21,33 @@ tempo at=52 bpm=96
 automation param=volume at=0 value=0.9 interp=linear
 ```
 
-Statements:
+文：
 
-- `title`, `bpm`: project title and headline tempo.
-- `track Name instrument=... pan=...`: following notes belong
-  to this track until the next `track` line. Instruments the
-  renderer knows: `koto` (plucked string), `piano`, `pad`,
-  `bass`, `flute`.
-- `note Pitch at=beats dur=beats`: pitch is spelled
-  (`D5`, `Bb4`, `F#4`). Optional `vel`, `cents`, `art`,
-  `lyric`, `id`, `track`. Times are rational beats: `3`,
-  `3/2` and `1.5` all work, so tuplets stay exact.
-- `entity id=... plane=... kind=... at=... dur=... label=...`:
-  anything on any plane. Extra attributes are kept as-is.
-  Planes: document, symbolic, body, performance, sound,
-  spatial, structure, process, text, presentation,
-  annotation.
-- `link A -> B kind=...`: alignment, derivation and other
-  relations between entities and notes.
-- `registry kind id name=... state=...`: kinds are agent,
-  instrument, tuning, notation, device, site.
-- `choice id=... options=a,b chosen=a`: something the work
-  leaves open, and the value a performance fixed.
-- `opaque id=... format=... payload=...`: data kept without
-  interpretation.
-- `tempo at=... bpm=...`, `meter at=... beats=... unit=...`,
-  `automation param=... at=... value=... interp=...`.
+- `title`、`bpm`：プロジェクトの題名と代表テンポ。
+- `track Name instrument=... pan=...`：次の `track` 行まで、
+  後続の音符はこのトラックに属する。レンダラが知る
+  楽器は `koto`（撥弦）、`piano`、`pad`、`bass`、`flute`。
+- `note Pitch at=beats dur=beats`：音高は綴りで書く
+  （`D5`、`Bb4`、`F#4`）。任意で `vel`、`cents`、`art`、
+  `lyric`、`id`、`track`。時間は有理数の拍で、`3`、
+  `3/2`、`1.5` のいずれも使えるため、三連符が正確に保たれる。
+- `entity id=... plane=... kind=... at=... dur=... label=...`：
+  どの面の何でもよい。追加の属性はそのまま保持される。
+  面は document、symbolic、body、performance、sound、
+  spatial、structure、process、text、presentation、
+  annotation。
+- `link A -> B kind=...`：エンティティと音符の間の
+  対応付け、派生、その他の関係。
+- `registry kind id name=... state=...`：種類は agent、
+  instrument、tuning、notation、device、site。
+- `choice id=... options=a,b chosen=a`：作品が開いたままに
+  するものと、演奏が確定した値。
+- `opaque id=... format=... payload=...`：解釈せずに
+  保持されるデータ。
+- `tempo at=... bpm=...`、`meter at=... beats=... unit=...`、
+  `automation param=... at=... value=... interp=...`。
 
-The parser reports diagnostics with line numbers. Structural
-problems (duplicate ids, dangling links, out-of-range
-velocity, a chosen value outside its options) come from the
-model's lint pass and are reported the same way.
+パーサは行番号付きで診断を報告する。構造上の問題
+（重複したid、宙に浮いたリンク、範囲外のベロシティ、
+選択肢の外の確定値）はモデルのlintパスから来て、
+同じ形で報告される。

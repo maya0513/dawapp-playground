@@ -1,3 +1,5 @@
 # adaptive
 
-Adaptive music as data: state machines over segments with quantized transitions, intensity thresholds, Euclidean rhythms and pattern functions of cycle time.
+データとしての適応音楽。量子化遷移を持つセグメント上の
+状態機械、強度の閾値、ユークリッドリズム、周期時間の
+パターン関数。

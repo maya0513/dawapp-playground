@@ -1,4 +1,4 @@
-# import report: Sakura Piano
+# 取り込み報告: Sakura Piano
 
 - source: songs/sakura-piano/source/NGS04-Sakura-Piano.xml
 - source_notes_with_grace: 420

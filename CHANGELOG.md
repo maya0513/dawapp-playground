@@ -1,15 +1,14 @@
-# Changelog
+# 変更履歴
 
 ## 0.2.0
 
-- Eleven-plane internal representation with registries,
-  typed choices, opaque payloads and exact rational time
-- Markup notation with parser, diagnostics and round trip
-- SMF and MusicXML converters with loss reports
-- Synthesized voices and WAV rendering
-- Editing operations with property tests
-- Adaptive music, spatial audio and counterexample
-  experiments
-- LLM operability scorer and experiment
-- Test pieces with renders in WAV, MP3, MP4, MIDI and
-  MusicXML
+- レジストリ、型付き選択、不透明ペイロード、正確な
+  有理数時間を持つ11の面の内部表現
+- パーサ、診断、往復変換を持つマークアップ記法
+- 損失レポート付きのSMFとMusicXMLの変換器
+- 合成音色とWAVレンダリング
+- 性質テスト付きの編集操作
+- 適応音楽、空間音声、反例の実験
+- LLM操作性の採点器と実験
+- WAV、MP3、MP4、MIDI、MusicXMLのレンダリング付き
+  テスト曲
