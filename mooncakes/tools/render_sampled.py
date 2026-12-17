@@ -144,12 +144,20 @@ def parse_sfz(path: Path, kind: str):
             continue
         name = Path(sample).stem
         layer = next((x for x in LAYERS if f"_{x}_" in name or name.endswith(f"_{x}")), None)
+        # この音源の SFZ のキー割り当ては、サンプルの実音より
+        # 1オクターブ低い。例えば C2_mf_1.wav の基本周波数は
+        # 約131Hz（科学的表記で C3、MIDI 48）だが、SFZ の
+        # pitch_keycenter は36である。ファイル名のオクターブ
+        # 表記（中央のCをC3とする方式）をそのまま MIDI 番号に
+        # 換算したためと思われる。FFTで実音を確認した上で、
+        # lokey/hikey/keycenter を全て12上げて使う。これを
+        # しないと書かれた音より1オクターブ高く鳴る。
         out.append(
             {
                 "path": (path.parent / sample).resolve(),
-                "lokey": int(r.get("lokey", 0)),
-                "hikey": int(r.get("hikey", 127)),
-                "keycenter": int(r.get("pitch_keycenter", 60)),
+                "lokey": int(r.get("lokey", 0)) + 12,
+                "hikey": int(r.get("hikey", 127)) + 12,
+                "keycenter": int(r.get("pitch_keycenter", 60)) + 12,
                 "seq": int(r.get("seq_position", 1)),
                 "layer": layer,
             }
