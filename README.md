@@ -51,7 +51,7 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 │   ├── cmd/daw_cli/  エントリポイントの配線
 │   └── tools/        テスト曲の生成スクリプト
 ├── songs/            テスト曲と原典
-├── outputs/          レンダリングと書き出し
+├── outputs/          曲ごとのレンダリングと書き出し
 ├── docs/             所見と記法のドキュメント
 ├── README.md
 ├── CHANGELOG.md
@@ -68,7 +68,7 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 `mooncakes/tools/gen_songs.py` で変換されている。
 冒頭9小節（10/8から18/8まで拍子が増える部分）の
 書き起こしと出典メモだけを置いている。レンダリングと
-書き出しは `outputs/` にWAV、MIDI、MusicXMLで置かれる。
+書き出しは曲ごとに `outputs/<曲名>/` にWAV、MIDI、MusicXMLで置かれる。
 
 ## 実行
 

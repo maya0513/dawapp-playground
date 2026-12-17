@@ -46,18 +46,18 @@ songs:
 
 # Render and export every test piece
 render:
-    mkdir -p outputs
     for s in sakura sakura-piano bwv269; do \
-      moon run mooncakes/cmd/daw_cli -- render songs/$s/$s.daw outputs/$s.wav; \
-      moon run mooncakes/cmd/daw_cli -- export-midi songs/$s/$s.daw outputs/$s.mid; \
-      moon run mooncakes/cmd/daw_cli -- export-musicxml songs/$s/$s.daw outputs/$s.xml; \
+      mkdir -p outputs/$s; \
+      moon run mooncakes/cmd/daw_cli -- render songs/$s/$s.daw outputs/$s/$s.wav; \
+      moon run mooncakes/cmd/daw_cli -- export-midi songs/$s/$s.daw outputs/$s/$s.mid; \
+      moon run mooncakes/cmd/daw_cli -- export-musicxml songs/$s/$s.daw outputs/$s/$s.xml; \
     done
 
 # Sharing renders (MP3 and waveform MP4) with ffmpeg
 share: render
     for s in sakura sakura-piano bwv269; do \
-      ffmpeg -y -v error -i outputs/$s.wav -codec:a libmp3lame -q:a 3 outputs/$s.mp3; \
-      ffmpeg -y -v error -i outputs/$s.wav -filter_complex "[0:a]showwavespic=s=1280x720:colors=0x888888,format=yuv420p[v]" -map "[v]" -map 0:a -c:v libx264 -c:a aac -shortest outputs/$s.mp4; \
+      ffmpeg -y -v error -i outputs/$s/$s.wav -codec:a libmp3lame -q:a 3 outputs/$s/$s.mp3; \
+      ffmpeg -y -v error -i outputs/$s/$s.wav -filter_complex "[0:a]showwavespic=s=1280x720:colors=0x888888,format=yuv420p[v]" -map "[v]" -map 0:a -c:v libx264 -c:a aac -shortest outputs/$s/$s.mp4; \
     done
 
 catalog:
