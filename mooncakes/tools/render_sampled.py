@@ -3,20 +3,35 @@
 
 チェロのトラックは Karoryfer x bigcat cello（CC0 1.0、
 https://github.com/sfzinstruments/karoryfer-bigcat.cello ）の
-弓奏サステインサンプルで鳴らす。音高ごとに最も近い
-サンプルを選び、ピッチシフト（リサンプル）で合わせ、
-ベロシティ層と上下弓のラウンドロビンを使う。サンプルは
-先に fetch_samples.py で取得しておく。
+録音サンプルで鳴らす。サンプルは先に fetch_samples.py で
+取得しておく。
 
-他のトラック（パッド、ベース）は既存の合成音色に相当する
-簡単な合成で控えめに鳴らす。ミックスには Schroeder
-残響とソフトクリップを掛ける。
+鳴らし方は、サンプル弦楽器の確立したプラクティスに沿う。
+
+- 奏法の選択：短い音はスタッカート（短弓）の録音、長い音は
+  弓奏サステインの録音を使う。全部をサステインで鳴らさない
+- レガートのつなぎ：つながった音ではサステイン録音の遅い
+  立ち上がりを飛ばして胴の部分から入り、前の音と短く
+  クロスフェードする。チェロは単音の声部として扱う
+- ダイナミクス層のクロスフェード：p/mp/mf/f の録音を
+  切り替えではなく混ぜ、フレーズの強弱を作る
+- 表情の曲線：強さは固定値にせず、小節の頭のアクセント、
+  フレーズの山、拡大拍子の区間のクレッシェンドで形作る
+- ビブラートの遅延：長い音では立ち上がりの後に遅れて
+  ビブラートを入れる（音源付属の SFZ が LFO で行う方式）
+- ヒューマナイズ：タイミング、強さ、音高に小さな揺らぎを
+  入れる。乱数はシード固定で決定的
+- リリースと残響：音の終わりは自然に減衰させ、部屋の
+  響きをステレオで薄く足す
+
+他のトラック（パッド、ベース）は簡単な合成で控えめに鳴らす。
 
 使い方:
   python3 mooncakes/tools/render_sampled.py \
 """
 
 import math
+import random
 import re
 import struct
 import sys
@@ -26,15 +41,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / ".samples" / "karoryfer-bigcat-cello"
-SFZ = SAMPLES / "Programs" / "vc_arco_sus_map.sfz"
+PROGRAMS = SAMPLES / "Programs"
 SR = 44100
 
-NOTE_RE = re.compile(
-    r"^note (\S+) track=(\S+) at=(\S+) dur=(\S+) vel=(\d+)"
-)
+NOTE_RE = re.compile(r"^note (\S+) track=(\S+) at=(\S+) dur=(\S+) vel=(\d+)")
 TRACK_RE = re.compile(r"^track (\S+) instrument=(\S+) pan=(\S+)")
 TEMPO_RE = re.compile(r"^tempo at=(\S+) bpm=(\S+)")
+METER_RE = re.compile(r"^meter at=(\S+) beats=(\S+) unit=(\S+)")
 SEMITONES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+LAYERS = ("p", "mp", "mf", "f")
 
 
 def pitch_to_midi(name: str) -> int:
@@ -53,27 +68,37 @@ def pitch_to_midi(name: str) -> int:
 def parse_song(path: Path):
     bpm = 120.0
     tempos = []  # (beat, bpm)
+    meters = []  # (beat, beats, unit)
     tracks = {}  # name -> (instrument, pan)
-    notes = []  # (midi, track, start_beat, dur_beat, velocity)
+    notes = []  # dict
     for line in path.read_text().splitlines():
         if line.startswith("bpm "):
             bpm = float(line.split()[1])
         elif m := TEMPO_RE.match(line):
             tempos.append((float(Fraction(m.group(1))), float(m.group(2))))
+        elif m := METER_RE.match(line):
+            meters.append(
+                (
+                    float(Fraction(m.group(1))),
+                    float(Fraction(m.group(2))),
+                    float(Fraction(m.group(3))),
+                )
+            )
         elif m := TRACK_RE.match(line):
             tracks[m.group(1)] = (m.group(2), float(m.group(3)))
         elif m := NOTE_RE.match(line):
             notes.append(
-                (
-                    pitch_to_midi(m.group(1)),
-                    m.group(2),
-                    float(Fraction(m.group(3))),
-                    float(Fraction(m.group(4))),
-                    int(m.group(5)),
-                )
+                {
+                    "midi": pitch_to_midi(m.group(1)),
+                    "track": m.group(2),
+                    "start": float(Fraction(m.group(3))),
+                    "dur": float(Fraction(m.group(4))),
+                    "vel": int(m.group(5)),
+                }
             )
     tempos.sort()
-    return bpm, tempos, tracks, notes
+    meters.sort()
+    return bpm, tempos, meters, tracks, notes
 
 
 def beat_to_seconds(beat: float, bpm: float, tempos) -> float:
@@ -90,35 +115,43 @@ def beat_to_seconds(beat: float, bpm: float, tempos) -> float:
     return seconds
 
 
-def parse_sfz(path: Path):
-    """弓奏サステインのリージョン一覧を返す。"""
+def parse_sfz(path: Path, kind: str):
+    """指定した奏法フォルダのリージョン一覧を返す。"""
     regions = []
-    current = None
+    current = {}
+    group = {}
+    in_group = False
     for raw in path.read_text(errors="replace").splitlines():
         line = raw.strip()
-        if line == "<region>":
-            if current and "sample" in current:
+        if line == "<group>":
+            group = {}
+            in_group = True
+        elif line == "<region>":
+            if "sample" in current:
                 regions.append(current)
-            current = {}
-        elif current is not None and "=" in line:
+            current = dict(group)
+            in_group = False
+        elif "=" in line and not line.startswith("//"):
             key, value = line.split("=", 1)
-            current[key.strip()] = value.strip()
-    if current and "sample" in current:
+            target = group if in_group else current
+            target[key.strip()] = value.strip()
+    if "sample" in current:
         regions.append(current)
     out = []
     for r in regions:
         sample = r["sample"].replace("\\", "/")
-        if "sus" not in sample:
-            continue  # ハーモニクス等のノイズは使わない
+        if f"/{kind}/" not in sample:
+            continue
+        name = Path(sample).stem
+        layer = next((x for x in LAYERS if f"_{x}_" in name or name.endswith(f"_{x}")), None)
         out.append(
             {
                 "path": (path.parent / sample).resolve(),
                 "lokey": int(r.get("lokey", 0)),
                 "hikey": int(r.get("hikey", 127)),
-                "lovel": int(r.get("lovel", 1)),
-                "hivel": int(r.get("hivel", 127)),
-                "keycenter": int(r.get("pitch_keycenter") or pitch_to_midi(Path(sample).stem.split("_")[0]) - 12),
+                "keycenter": int(r.get("pitch_keycenter", 60)),
                 "seq": int(r.get("seq_position", 1)),
+                "layer": layer,
             }
         )
     return out
@@ -140,57 +173,149 @@ def load_sample(path: Path):
             for i in range(0, len(frames), 3)
         ]
     elif width == 2:
-        values = [
-            v / 32768.0
-            for v in struct.unpack(f"<{len(frames) // 2}h", frames)
-        ]
+        values = [v / 32768.0 for v in struct.unpack(f"<{len(frames) // 2}h", frames)]
     else:
         raise ValueError(f"unsupported sample width {width}: {path}")
     if channels == 2:
-        values = [
-            (values[i] + values[i + 1]) * 0.5
-            for i in range(0, len(values), 2)
+        values = [(values[i] + values[i + 1]) * 0.5 for i in range(0, len(values), 2)]
+    # 層ごとの音量差をならすための基準RMS（胴の部分で測る）
+    body = values[int(0.35 * SR) : int(1.35 * SR)] or values
+    rms = math.sqrt(sum(v * v for v in body) / len(body)) or 1.0
+    peak = max(abs(v) for v in values) or 1.0
+    entry = (values, rms, peak)
+    _sample_cache[path] = entry
+    return entry
+
+
+def cubic(source, pos: float) -> float:
+    idx = int(pos)
+    if idx < 1 or idx + 2 >= len(source):
+        if 0 <= idx < len(source):
+            return source[idx]
+        return 0.0
+    frac = pos - idx
+    a, b, c, d = source[idx - 1], source[idx], source[idx + 1], source[idx + 2]
+    return b + 0.5 * frac * (c - a + frac * (2.0 * a - 5.0 * b + 4.0 * c - d + frac * (3.0 * (b - c) + d - a)))
+
+
+_segment_cache = {}
+
+
+def cello_segment(layers, midi: int, seconds: float, legato: bool, dyn0: float, dyn1: float, rr: int):
+    """1音分の波形を作る。
+
+    layers は強弱層ごとのリージョン候補リスト（p/mp/mf/f）。
+    dyn0/dyn1 は音の頭と終わりの強さ（0..1）で、層の
+    クロスフェードと表情の曲線を決める。
+    """
+    articulation = "staccato" if seconds <= 0.42 else "sus"
+    # 強さは粗く量子化して、繰り返し音の波形を使い回す
+    dyn0 = round(dyn0 / 0.03) * 0.03
+    dyn1 = round(dyn1 / 0.03) * 0.03
+    key = (articulation, midi, round(seconds, 3), legato, round(dyn0, 2), round(dyn1, 2), rr)
+    if key in _segment_cache:
+        return _segment_cache[key]
+
+    tail = 0.09 if legato else (0.14 if articulation == "staccato" else 0.30)
+    n = int((seconds + tail) * SR)
+    offset = 0.38 if (articulation == "sus" and legato) else (0.06 if articulation == "sus" else 0.025)
+    attack = 0.045 if legato else (0.012 if articulation == "staccato" else 0.09)
+
+    def layer_pos(dyn: float) -> float:
+        return max(0.0, min(0.999, dyn)) * 3.0
+
+    lo_needed = int(layer_pos(min(dyn0, dyn1)))
+    hi_needed = int(layer_pos(max(dyn0, dyn1))) + 1
+    # 必要な層だけをリサンプルする（線形補間）
+    waves = {}
+    for layer_index in range(lo_needed, min(hi_needed, 3) + 1):
+        candidates = layers[layer_index]
+        if not candidates:
+            continue
+        region = candidates[rr % len(candidates)]
+        source, rms, peak = load_sample(region["path"])
+        ratio = 2.0 ** ((midi - region["keycenter"]) / 12.0)
+        scale = 0.055 / rms if articulation == "sus" else 0.30 / peak
+        start = offset * SR
+        last = len(source) - 2
+        idxs = [min(last, int(start + i * ratio)) for i in range(n)]
+        wave = [
+            (source[j] + (source[j + 1] - source[j]) * ((start + i * ratio) % 1.0)) * scale
+            if start + i * ratio < last else 0.0
+            for i, j in enumerate(idxs)
         ]
-    _sample_cache[path] = values
-    return values
+        waves[layer_index] = wave
 
+    # ビブラート：長い音だけ、遅れて入る。音源付属SFZの
+    # LFO（遅延とフェード付き）と同じ考え方で、波形を
+    # 時間軸方向に小さく揺らして掛ける
+    if articulation == "sus" and seconds > 0.7 and waves:
+        depth = 0.0075  # 約13セント
+        rate = 5.3
+        delay = 0.35
+        fade = 0.45
+        phase0 = (midi % 7) * 0.9
+        # 位相のずれを積分して読み出し位置を作る
+        shift = []
+        acc = 0.0
+        for i in range(n):
+            t = i / SR
+            if t > delay:
+                acc += depth * min(1.0, (t - delay) / fade) * math.sin(
+                    2.0 * math.pi * rate * (t - delay) + phase0
+                )
+            shift.append(acc)
+        for li, wave in list(waves.items()):
+            last = len(wave) - 2
+            waves[li] = [
+                wave[min(last, max(0, int(i + shift[i])))] * (1.0 - abs(shift[i]) % 1.0)
+                + wave[min(last, max(0, int(i + shift[i])) + 1)] * (abs(shift[i]) % 1.0)
+                for i in range(n)
+            ]
 
-_note_cache = {}
-
-
-def cello_note(region, midi: int, seconds: float):
-    """サンプルをピッチシフトして音符の長さに切り出す。"""
-    ratio = 2.0 ** ((midi - region["keycenter"]) / 12.0)
-    key = (str(region["path"]), round(ratio, 4), round(seconds, 3))
-    if key in _note_cache:
-        return _note_cache[key]
-    source = load_sample(region["path"])
-    ring = seconds + 0.35
-    n = int(ring * SR)
-    out = [0.0] * n
-    release = 0.22
+    # 層のクロスフェード：音の中央の強さで混ぜる。長い音では
+    # 表情の曲線を音量の膨らみとして別に掛ける
+    dyn_mid = (dyn0 + dyn1) / 2.0
+    pos = layer_pos(dyn_mid)
+    lo = int(pos)
+    frac = pos - lo
+    w_lo = math.cos(frac * math.pi / 2.0)
+    w_hi = math.sin(frac * math.pi / 2.0)
+    wave_lo = waves.get(lo)
+    wave_hi = waves.get(lo + 1)
+    if wave_lo is not None and wave_hi is not None:
+        mixed_wave = [w_lo * a + w_hi * b for a, b in zip(wave_lo, wave_hi)]
+    elif wave_lo is not None:
+        mixed_wave = wave_lo
+    elif wave_hi is not None:
+        mixed_wave = wave_hi
+    else:
+        mixed_wave = [0.0] * n
+    gain = 0.16 + 0.84 * dyn_mid**1.4
+    # 包絡：立ち上がり、短弓の収まり、リリース
+    env = []
     for i in range(n):
-        pos = i * ratio
-        idx = int(pos)
-        if idx + 1 >= len(source):
-            break
-        frac = pos - idx
-        v = source[idx] * (1.0 - frac) + source[idx + 1] * frac
         t = i / SR
-        env = 1.0
-        if t < 0.005:
-            env = t / 0.005
+        e = 1.0
+        if t < attack:
+            e = 0.5 - 0.5 * math.cos(t / attack * math.pi)
         if t > seconds:
-            env *= math.exp(-(t - seconds) / (release / 3.0))
-        out[i] = v * env
-    _note_cache[key] = out
+            e *= math.exp(-(t - seconds) / (tail / 2.6))
+        elif articulation == "staccato" and t > seconds * 0.72:
+            e *= 1.0 - 0.45 * (t - seconds * 0.72) / max(seconds * 0.28, 0.001)
+        if seconds > 0.7 and t <= seconds:
+            # 長い音の膨らみ：頭で少し抑え、中で開き、終わりで収まる
+            e *= 0.88 + 0.24 * math.sin(math.pi * min(1.0, t / seconds)) ** 1.5
+        env.append(e * gain)
+    out = [v * e for v, e in zip(mixed_wave, env)]
+    _segment_cache[key] = out
     return out
 
 
 def synth_note(instrument: str, midi: int, seconds: float):
     key = (instrument, midi, round(seconds, 3))
-    if key in _note_cache:
-        return _note_cache[key]
+    if key in _segment_cache:
+        return _segment_cache[key]
     freq = 440.0 * 2.0 ** ((midi - 69) / 12.0)
     ring = seconds + 1.0
     n = int(ring * SR)
@@ -216,29 +341,37 @@ def synth_note(instrument: str, midi: int, seconds: float):
             out[i] = (
                 attack
                 * env
-                * (
-                    0.85 * math.sin(2 * math.pi * freq * t)
-                    + 0.25 * math.sin(2 * math.pi * freq * 2.0 * t)
-                )
+                * (0.85 * math.sin(2 * math.pi * freq * t) + 0.25 * math.sin(2 * math.pi * freq * 2.0 * t))
                 * 0.6
             )
-    _note_cache[key] = out
+    _segment_cache[key] = out
     return out
 
 
-def reverb(samples):
-    out = [0.0] * len(samples)
-    for delay in (1557, 1617, 1491, 1422):
+def reverb(samples, seed_delays):
+    """ステレオで響きがずれる Schroeder 残響。
+
+    響きは低域が中心なので、ウェット経路は1/4に間引いて
+    計算し、線形補間で戻す。
+    """
+    factor = 4
+    decimated = [
+        (samples[i] + samples[i + 1] + samples[i + 2] + samples[i + 3]) * 0.25
+        for i in range(0, len(samples) - factor + 1, factor)
+    ]
+    out = [0.0] * len(decimated)
+    for delay in seed_delays:
+        delay = max(1, delay // factor)
         buffer = [0.0] * delay
         idx = 0
         lp = 0.0
-        for i, x in enumerate(samples):
+        for i, x in enumerate(decimated):
             delayed = buffer[idx]
-            lp += 0.28 * (delayed - lp)
-            buffer[idx] = x + lp * 0.78
+            lp += 0.24 * (delayed - lp)
+            buffer[idx] = x + lp * 0.74
             out[i] += delayed * 0.25
             idx = (idx + 1) % delay
-    for delay in (225, 556):
+    for delay in (56, 139):
         buffer = [0.0] * delay
         idx = 0
         for i in range(len(out)):
@@ -247,7 +380,55 @@ def reverb(samples):
             buffer[idx] = v
             out[i] = delayed - v * 0.5
             idx = (idx + 1) % delay
-    return out
+    wet = [0.0] * len(samples)
+    last = len(out) - 2
+    for i in range(len(samples)):
+        pos = i / factor
+        idx = min(last, int(pos))
+        frac = pos - idx
+        wet[i] = out[idx] * (1.0 - frac) + out[idx + 1] * frac
+    return wet
+
+
+def shape_dynamics(cello, meters):
+    """フレーズと小節に沿った強さ（0..1）を各音に付ける。"""
+    bar_starts = {round(at, 6) for at, _, _ in meters}
+    # フレーズは休符（間隔）で分ける
+    phrases = []
+    current = []
+    for note in cello:
+        if current and note["start"] - (current[-1]["start"] + current[-1]["dur"]) > 0.25:
+            phrases.append(current)
+            current = []
+        current.append(note)
+    if current:
+        phrases.append(current)
+    for phrase in phrases:
+        total = max(n["start"] + n["dur"] for n in phrase) - phrase[0]["start"]
+        for note in phrase:
+            base = 0.30 + 0.55 * (note["vel"] / 127.0)
+            # フレーズの山：中ほどで少し強く、終わりで少し弱く
+            pos = (note["start"] - phrase[0]["start"]) / max(total, 0.001)
+            arc = 0.07 * math.sin(pos * math.pi) - 0.05 * max(0.0, pos - 0.85) / 0.15
+            # 小節の頭はアクセント、それ以外は少し控える
+            accent = 0.05 if round(note["start"], 6) in bar_starts else -0.015
+            # 同じ音の繰り返しは、繰り返すほど少しずつ強く
+            dyn = max(0.08, min(0.97, base + arc + accent))
+            note["dyn0"] = dyn
+            # 長い音は音の中で膨らんでから収まる
+            if note["dur"] >= 1.0:
+                note["dyn1"] = max(0.08, min(0.97, dyn - 0.10))
+                note["dyn0"] = max(0.08, dyn - 0.06)
+            else:
+                note["dyn1"] = dyn
+    # 拡大拍子の区間は、区間を通してクレッシェンドする
+    for note in cello:
+        if 8 <= note["start"] < 148:
+            note["dyn0"] = min(0.97, note["dyn0"] + 0.10 * (note["start"] - 8) / 140.0)
+            note["dyn1"] = min(0.97, note["dyn1"] + 0.10 * (note["start"] - 8) / 140.0)
+        if 237.5 <= note["start"] < 310:
+            note["dyn0"] = min(0.97, note["dyn0"] + 0.12 * (note["start"] - 237.5) / 72.5)
+            note["dyn1"] = min(0.97, note["dyn1"] + 0.12 * (note["start"] - 237.5) / 72.5)
 
 
 def main() -> int:
@@ -255,65 +436,111 @@ def main() -> int:
         print(__doc__)
         return 2
     song_path, out_path = Path(sys.argv[1]), Path(sys.argv[2])
-    if not SFZ.exists():
+    sus_sfz = PROGRAMS / "vc_arco_sus_map.sfz"
+    stacc_sfz = PROGRAMS / "vc_arco_staccato_map.sfz"
+    if not sus_sfz.exists():
         print(
-            "サンプルがありません。先に "
-            "python3 mooncakes/tools/fetch_samples.py を実行してください",
+            "サンプルがありません。先に python3 mooncakes/tools/fetch_samples.py を実行してください",
             file=sys.stderr,
         )
         return 1
-    bpm, tempos, tracks, notes = parse_song(song_path)
-    regions = parse_sfz(SFZ)
-    end_beat = max(start + dur for _, _, start, dur, _ in notes)
+    bpm, tempos, meters, tracks, notes = parse_song(song_path)
+    sus_regions = parse_sfz(sus_sfz, "sus")
+    stacc_regions = parse_sfz(stacc_sfz, "staccato")
+
+    def layers_for(regions, midi):
+        layers = []
+        for layer in LAYERS:
+            candidates = [
+                r
+                for r in regions
+                if r["layer"] == layer and r["lokey"] <= midi <= r["hikey"]
+            ]
+            if not candidates:
+                pool = [r for r in regions if r["layer"] == layer]
+                if pool:
+                    nearest = min(pool, key=lambda r: abs(r["keycenter"] - midi))
+                    candidates = [r for r in pool if r["keycenter"] == nearest["keycenter"]]
+            candidates.sort(key=lambda r: r["seq"])
+            layers.append(candidates)
+        return layers
+
+    cello = sorted(
+        (n for n in notes if tracks[n["track"]][0] == "cello"),
+        key=lambda n: n["start"],
+    )
+    shape_dynamics(cello, meters)
+    # レガート判定：前のチェロ音とつながっているか
+    for prev, note in zip(cello, cello[1:]):
+        gap = note["start"] - (prev["start"] + prev["dur"])
+        note["legato"] = gap <= 0.01
+    if cello:
+        cello[0]["legato"] = False
+
+    end_beat = max(n["start"] + n["dur"] for n in notes)
     end_seconds = beat_to_seconds(end_beat, bpm, tempos) + 2.5
     frames = int(end_seconds * SR)
     left = [0.0] * frames
     right = [0.0] * frames
+    rng = random.Random(20261217)
     round_robin = {}
-    for midi, track, start, dur, velocity in notes:
-        instrument, pan = tracks[track]
-        start_s = beat_to_seconds(start, bpm, tempos)
-        dur_s = beat_to_seconds(start + dur, bpm, tempos) - start_s
+    for note in notes:
+        instrument, pan = tracks[note["track"]]
+        start_s = beat_to_seconds(note["start"], bpm, tempos)
+        dur_s = beat_to_seconds(note["start"] + note["dur"], bpm, tempos) - start_s
         if instrument == "cello":
-            candidates = [
-                r
-                for r in regions
-                if r["lokey"] <= midi <= r["hikey"]
-                and r["lovel"] <= velocity <= r["hivel"]
-            ]
-            if not candidates:
-                candidates = [
-                    min(regions, key=lambda r: abs(r["keycenter"] - midi))
-                ]
-            rr_key = (candidates[0]["keycenter"], candidates[0]["lovel"])
+            regions = stacc_regions if dur_s <= 0.42 else sus_regions
+            layers = layers_for(regions, note["midi"])
+            rr_key = (note["midi"], "stacc" if dur_s <= 0.42 else "sus")
             turn = round_robin.get(rr_key, 0)
             round_robin[rr_key] = turn + 1
-            region = candidates[turn % len(candidates)]
-            samples = cello_note(region, midi, dur_s)
-            gain = velocity / 127.0 * 0.9
+            legato = note.get("legato", False) and dur_s > 0.42
+            samples = cello_segment(
+                layers,
+                note["midi"],
+                dur_s,
+                legato,
+                note["dyn0"],
+                note["dyn1"],
+                turn,
+            )
+            # ヒューマナイズ：小さなタイミングと強さの揺らぎ
+            jitter = rng.uniform(-0.006, 0.006) * min(1.0, dur_s / 0.17)
+            if legato:
+                jitter *= 0.4
+            start_s += jitter
+            gain = rng.uniform(0.96, 1.04)
+            if legato:
+                start_s -= 0.022  # 前の音とのクロスフェード分
         else:
-            samples = synth_note(instrument, midi, dur_s)
-            gain = velocity / 127.0
+            samples = synth_note(instrument, note["midi"], dur_s)
+            gain = note["vel"] / 127.0 * 0.6
         angle = (max(-1.0, min(1.0, pan)) + 1.0) * math.pi / 4.0
         gl, gr = math.cos(angle), math.sin(angle)
         offset = int(start_s * SR)
-        for i, v in enumerate(samples):
-            pos = offset + i
-            if 0 <= pos < frames:
-                left[pos] += v * gain * gl
-                right[pos] += v * gain * gr
-    wet_l, wet_r = reverb(left), reverb(right)
-    peak = 0.0
-    mixed = []
-    for i in range(frames):
-        for dry, wet in ((left[i], wet_l[i]), (right[i], wet_r[i])):
-            v = (dry + wet * 0.22) * 0.8
-            mixed.append(v)
-            peak = max(peak, abs(v))
+        # モノラル録音にわずかな左右のずれで幅を作る
+        haas = 6 if instrument == "cello" else 0
+        for buffer, g, shift in ((left, gain * gl, 0), (right, gain * gr, haas)):
+            begin = offset + shift
+            end = min(frames, begin + len(samples))
+            if begin < 0:
+                samples_part = samples[-begin : -begin + (end - 0)]
+                begin = 0
+            else:
+                samples_part = samples[: end - begin]
+            if end > begin:
+                buffer[begin:end] = [
+                    a + b * g for a, b in zip(buffer[begin:end], samples_part)
+                ]
+    wet_l = reverb(left, (1557, 1617, 1491, 1422))
+    wet_r = reverb(right, (1619, 1553, 1487, 1447))
+    mixed = [0.0] * (frames * 2)
+    mixed[0::2] = [math.tanh((d + w * 0.16) * 0.8) / 0.8 for d, w in zip(left, wet_l)]
+    mixed[1::2] = [math.tanh((d + w * 0.16) * 0.8) / 0.8 for d, w in zip(right, wet_r)]
+    peak = max(max(mixed), -min(mixed)) if mixed else 0.0
     scale = 0.89 / peak if peak > 0 else 1.0
     pcm = b"".join(
-        struct.pack("<h", int(max(-1.0, min(1.0, v * scale)) * 32767))
-        for v in mixed
+        struct.pack("<h", int(max(-1.0, min(1.0, v * scale)) * 32767)) for v in mixed
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(out_path), "wb") as w:
@@ -322,10 +549,7 @@ def main() -> int:
         w.setframerate(SR)
         w.writeframes(pcm)
     rms = math.sqrt(sum((v * scale) ** 2 for v in mixed) / len(mixed))
-    print(
-        f"{out_path}: {frames / SR:.2f}s peak={peak * scale:.3f} "
-        f"rms={rms:.4f} notes={len(notes)}"
-    )
+    print(f"{out_path}: {frames / SR:.2f}s peak={peak * scale:.3f} rms={rms:.4f} notes={len(notes)}")
     return 0
 
 
