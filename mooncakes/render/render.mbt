@@ -11,6 +11,8 @@
 ///   one-pole lowpass with a long attack.
 /// - bass: sine fundamental plus a quiet octave, short decay.
 /// - flute: sine with breath noise and vibrato that fades in.
+/// - cello: bowed additive harmonics with a bowed attack,
+///   delayed vibrato, bow noise, and a sustained body.
 ///
 /// The mix goes through a Schroeder reverb (four comb filters
 /// into two allpass filters) and a soft limiter. Stereo
@@ -176,6 +178,55 @@ fn flute(freq : Double, seconds : Double, sample_rate : Int32) -> Array[Double] 
 }
 
 ///|
+/// Bowed cello-ish voice: sustained additive harmonics with
+/// a rounded bow attack, vibrato that arrives after the
+/// attack, and a trace of filtered bow noise. The harmonic
+/// weights favour the second to fourth partials, where a
+/// cello body speaks most strongly.
+fn cello(freq : Double, seconds : Double, sample_rate : Int32) -> Array[Double] {
+  let n = (seconds * sample_rate.to_double()).to_int()
+  let out : Array[Double] = Array::make(n, 0.0)
+  let amps = [
+    1.0, 0.72, 0.58, 0.42, 0.30, 0.22, 0.16, 0.12, 0.09, 0.07, 0.05, 0.04,
+  ]
+  let mut seed : UInt32 = 1357911U
+  let mut phase = 0.0
+  let mut bow_noise = 0.0
+  let mut body = 0.0
+  for i in 0..<n {
+    let t = i.to_double() / sample_rate.to_double()
+    seed = seed * 1664525U + 1013904223U
+    let noise = (seed % 2000U).to_double() / 1000.0 - 1.0
+    bow_noise = bow_noise + 0.16 * (noise - bow_noise)
+    let vib_depth = if t < 0.08 {
+      0.0
+    } else if t < 0.28 {
+      0.006 * (t - 0.08) / 0.20
+    } else {
+      0.006
+    }
+    let f = freq * (1.0 + vib_depth * @math.sin(2.0 * @math.PI * 5.5 * t))
+    phase = phase + 2.0 * @math.PI * f / sample_rate.to_double()
+    let mut v = 0.0
+    for k in 0..<amps.length() {
+      v = v + amps[k] * @math.sin((k + 1).to_double() * phase)
+    }
+    // One-pole body resonance smoothing: keeps the bowed
+    // edge without letting the upper partials turn glassy.
+    body = body + 0.62 * (v - body)
+    let bow_attack = if t < 0.045 {
+      let x = t / 0.045
+      x * x * (3.0 - 2.0 * x)
+    } else {
+      1.0
+    }
+    let swell = 0.92 + 0.08 * (1.0 - @math.exp(-t * 8.0))
+    out[i] = bow_attack * swell * (body * 0.30 + bow_noise * 0.018)
+  }
+  out
+}
+
+///|
 pub fn voice(
   instrument : String,
   freq : Double,
@@ -187,6 +238,7 @@ pub fn voice(
     "pad" => pad(freq, seconds, sample_rate)
     "bass" => bass(freq, seconds, sample_rate)
     "flute" => flute(freq, seconds, sample_rate)
+    "cello" => cello(freq, seconds, sample_rate)
     _ => pluck(freq, seconds, sample_rate)
   }
 }
@@ -300,7 +352,12 @@ pub fn render_samples(
         // piano voices, but fade sustained voices at the end
         let t = i.to_double() / config.sample_rate.to_double()
         let mut env = 1.0
-        if (instrument == "pad" || instrument == "flute") && t > note_seconds {
+        if (
+            instrument == "pad" ||
+            instrument == "flute" ||
+            instrument == "cello"
+          ) &&
+          t > note_seconds {
           env = @math.exp(-(t - note_seconds) * 6.0)
         }
         let v = samples[i] * gain * volume * env

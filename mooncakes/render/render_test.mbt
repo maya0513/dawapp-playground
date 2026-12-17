@@ -75,7 +75,8 @@ fn demo() -> @ir.Project {
 
 ///|
 test "voices produce sound" {
-  for instrument in ["koto", "piano", "pad", "bass", "flute", "unknown"] {
+  for
+    instrument in ["koto", "piano", "pad", "bass", "flute", "cello", "unknown"] {
     let samples = @render.voice(instrument, 440.0, 0.5, 44100)
     @debug.assert_eq(samples.length(), 22050)
     @debug.assert_eq(@render.peak(samples) > 0.05, true)
@@ -137,7 +138,7 @@ test "pan is clamped and invalid sample rate is empty" {
           label: "Melody",
           start: @ir.Rational::from_int(0),
           duration: @ir.Rational::from_int(0),
-          attrs: [("instrument", "piano"), ("pan", pan)],
+          attrs: [("instrument", "cello"), ("pan", pan)],
         },
       ],
     }
