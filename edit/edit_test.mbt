@@ -85,10 +85,10 @@ test "more edit branches" {
   @debug.assert_eq(q.notes.length(), p.notes.length())
   let with_link = {
     ..p,
-    links: [{ from_id: "n1", to_id: "n2", kind: "aligns" }],
+    links: [{ from_id: "n1", to_id: "n2", kind: "aligns", }],
     choices: [
-      { id: "c1", options: ["a"], chosen: "" },
-      { id: "c2", options: ["x"], chosen: "" },
+      { id: "c1", options: ["a"], chosen: "", },
+      { id: "c2", options: ["x"], chosen: "", },
     ],
   }
   let split = @edit.split_note(

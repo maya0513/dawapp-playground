@@ -1,0 +1,20 @@
+title First Light
+bpm 96
+track Melody instrument=flute pan=-0.1
+note D5 at=0 dur=2 vel=96 art=legato
+note F#5 at=2 dur=1 vel=92
+note A5 at=3 dur=1 vel=94
+note G5 at=4 dur=2 vel=90 art=legato
+note F#5 at=6 dur=1 vel=88
+note E5 at=7 dur=1 vel=86
+note D5 at=8 dur=2 vel=92 art=legato
+note E5 at=10 dur=1 vel=90
+note F#5 at=11 dur=1 vel=92
+note A5 at=12 dur=2 vel=96 art=legato
+note G5 at=14 dur=1 vel=90
+note F#5 at=15 dur=1 vel=88
+track Bass instrument=bass pan=0.1
+note D3 at=0 dur=4 vel=80
+note B2 at=4 dur=4 vel=78
+note G2 at=8 dur=4 vel=80
+note A2 at=12 dur=4 vel=82

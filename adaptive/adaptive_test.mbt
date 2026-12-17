@@ -120,7 +120,12 @@ test "machine edge cases" {
     @ir.Rational::from_int(4),
   )
   @debug.assert_eq(notes.length(), 1)
-  let broken = { ..machine(), current: "nowhere" }
-  let none = @adaptive.run_machine(broken, thresholds, [], @ir.Rational::from_int(4))
+  let broken = { ..machine(), current: "nowhere", }
+  let none = @adaptive.run_machine(
+    broken,
+    thresholds,
+    [],
+    @ir.Rational::from_int(4),
+  )
   @debug.assert_eq(none.length(), 0)
 }

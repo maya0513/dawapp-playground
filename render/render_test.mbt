@@ -117,7 +117,7 @@ test "more render branches" {
       ),
     )
   }
-  p = { ..p, notes }
+  p = { ..p, notes, }
   let samples = @render.render_samples(p, @render.default_config())
   @debug.assert_eq(@render.peak(samples) <= 1.0, true)
   @debug.assert_eq(@render.peak(samples) > 0.9, true)

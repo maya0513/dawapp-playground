@@ -254,7 +254,7 @@ fn close_note(
     notes.push(
       @ir.Note::new(
         id="m\{seq}",
-        track="Channel \{channel}",
+        track="Channel\{channel}",
         start=@ir.Rational::new(start_tick, ppq),
         duration=@ir.Rational::new(tick - start_tick, ppq),
         spelled=spelled_of_midi(note),

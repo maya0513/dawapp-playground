@@ -1,0 +1,23 @@
+title Sakura Dawn
+bpm 96
+track Melody instrument=koto pan=-0.15
+track Bass instrument=bass pan=0.1
+track Pad instrument=pad pan=0
+note D5 at=0 dur=2 vel=100 art=legato
+note C5 at=2 dur=1 vel=92
+note Bb4 at=3 dur=1 vel=90
+note A4 at=4 dur=2 vel=96 art=legato
+note G4 at=6 dur=1 vel=88
+note A4 at=7 dur=1 vel=90
+note D5 at=8 dur=2 vel=102 art=legato
+note F5 at=10 dur=1 vel=94
+note E5 at=11 dur=1 vel=92
+note D5 at=12 dur=4 vel=98 art=legato
+note D3 at=0 dur=4 vel=80
+note Bb2 at=4 dur=4 vel=78
+note G2 at=8 dur=4 vel=80
+note A2 at=12 dur=4 vel=82
+note D4 at=0 dur=4 vel=60
+note Bb3 at=4 dur=4 vel=58
+note G3 at=8 dur=4 vel=60
+note A3 at=12 dur=4 vel=62
