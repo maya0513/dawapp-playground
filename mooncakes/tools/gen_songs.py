@@ -6,6 +6,7 @@ songs/sakura/source/NGS04-Sakura-Koto.xml (DaisyField, public
 domain transcription by Tom Potter) and cross-checked against
 the matching MIDI file. The other pieces are converted from
 their source MIDI files by the small SMF reader in this file.
+reference performance video, as described in
 Nothing here is reproduced from memory.
 """
 import os, struct
