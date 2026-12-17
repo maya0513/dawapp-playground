@@ -65,7 +65,9 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 `songs/` にはテスト曲がマークアップで置かれ、原典は
 `songs/*/source/` にある。「さくら」はパッド、ベース、
 ピアノで編曲され、他は原典MIDIファイルから
-`mooncakes/tools/gen_songs.py` で変換されている。レンダリングと
+`mooncakes/tools/gen_songs.py` で変換されている。
+冒頭9小節（10/8から18/8まで拍子が増える部分）の
+書き起こしと出典メモだけを置いている。レンダリングと
 書き出しは `outputs/` にWAV、MIDI、MusicXMLで置かれる。
 
 ## 実行
