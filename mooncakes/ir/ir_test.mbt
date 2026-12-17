@@ -15,6 +15,12 @@ test "rational arithmetic is exact" {
     Some(@ir.Rational::from_int(-2)),
   )
   @debug.assert_eq(@ir.rational_of_string("x"), None)
+  @debug.assert_eq(@ir.rational_of_string("x/2"), None)
+  @debug.assert_eq(@ir.rational_of_string("1/x"), None)
+  @debug.assert_eq(@ir.rational_of_string("1.x"), None)
+  @debug.assert_eq(@ir.rational_of_string("x.5"), None)
+  @debug.assert_eq(@ir.Rational::new(0, 5), @ir.Rational::from_int(0))
+  @debug.assert_eq(@ir.Rational::new(1, 0), @ir.Rational::from_int(1))
   @debug.assert_eq(@ir.rational_of_string("1/2/3"), None)
   @debug.assert_eq(@ir.parse_int(""), None)
   @debug.assert_eq(@ir.parse_int("-"), None)

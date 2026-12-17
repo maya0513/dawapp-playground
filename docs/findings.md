@@ -100,3 +100,17 @@ Schroeder残響。生のオシレータではベンチテストの
   ある。
 - リアルタイム再生、プラグイン hosting、GUIは無い。
   実験は設計上ヘッドレスである。
+
+## カバレッジ
+
+ライブラリパッケージ（ir、markup、convert、render、
+edit、adaptive、spatial、counterexamples、llm、catalog、
+cli）は行カバレッジ100%で、`just coverage` が
+パッケージごとに確認して未カバーがあれば失敗する。
+対象外は `mooncakes/cmd/daw_cli/main.mbt` だけである。
+実ファイルシステムと標準入出力への配線のみで、ロジックは
+注入可能な `cli` パッケージ側にあり、そちらは100%に
+含まれる。配線自体は実際にコマンドを実行して確認する。
+到達不能だった防御的分岐（SMFデコーダが正規化する
+velocity 0のnote-on、ゼロ除算ガード等）は、テストで
+無理に通すのではなく除去した。

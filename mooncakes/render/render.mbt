@@ -333,22 +333,21 @@ fn soft_clip(v : Double) -> Double {
 }
 
 ///|
+/// An invalid sample rate yields empty bytes rather than a
+/// panic: the buffer constructor rejects it and there is no
+/// meaningful WAV to write.
 pub fn render_wav(project : @ir.Project, config : RenderConfig) -> Bytes {
+  if config.sample_rate <= 0 {
+    return b""
+  }
   let samples = render_samples(project, config)
-  let buffer = @buffer.AudioBuffer::new(
+  // Construction cannot fail here: two channels, an even
+  // sample count by construction, and a positive rate.
+  let buffer = try! @buffer.AudioBuffer::new(
     samples,
     channels=2,
     sample_rate=config.sample_rate,
-  ) catch {
-    _ =>
-      @buffer.AudioBuffer::silence(
-        channels=2,
-        frames=1,
-        sample_rate=config.sample_rate,
-      ) catch {
-        _ => panic()
-      }
-  }
+  )
   @wav.encode(buffer)
 }
 

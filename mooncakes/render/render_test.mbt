@@ -122,3 +122,33 @@ test "more render branches" {
   @debug.assert_eq(@render.peak(samples) <= 1.0, true)
   @debug.assert_eq(@render.peak(samples) > 0.9, true)
 }
+
+///|
+test "pan is clamped and invalid sample rate is empty" {
+  for pan in ["2", "-2"] {
+    let mut p = demo()
+    p = {
+      ..p,
+      entities: [
+        {
+          id: "track-Melody",
+          plane: @ir.Plane::Sound,
+          kind: "track",
+          label: "Melody",
+          start: @ir.Rational::from_int(0),
+          duration: @ir.Rational::from_int(0),
+          attrs: [("instrument", "piano"), ("pan", pan)],
+        },
+      ],
+    }
+    let samples = @render.render_samples(p, @render.default_config())
+    @debug.assert_eq(@render.peak(samples) <= 1.0, true)
+    @debug.assert_eq(@render.peak(samples) > 0.0, true)
+  }
+  let invalid : @render.RenderConfig = {
+    sample_rate: 0,
+    reverb_mix: 0.22,
+    master_gain: 0.8,
+  }
+  @debug.assert_eq(@render.render_wav(demo(), invalid).length(), 0)
+}

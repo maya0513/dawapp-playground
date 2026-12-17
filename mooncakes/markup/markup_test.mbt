@@ -124,3 +124,12 @@ test "track omission only when unambiguous" {
   @debug.assert_eq(undeclared.diagnostics.length(), 1)
   @debug.assert_eq(undeclared.project.notes[0].track, "Organ")
 }
+
+///|
+test "duplicate track declaration is diagnosed" {
+  let result = @markup.parse(
+    "track Piano instrument=piano\ntrack Piano instrument=piano\nnote C4 at=0 dur=1\n",
+  )
+  @debug.assert_eq(result.project.notes[0].track, "Piano")
+  @debug.assert_eq(result.diagnostics.length(), 1)
+}

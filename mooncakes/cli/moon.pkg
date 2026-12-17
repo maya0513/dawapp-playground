@@ -1,0 +1,13 @@
+import {
+  "maya0513/dawapp-playground/mooncakes/catalog",
+  "maya0513/dawapp-playground/mooncakes/convert",
+  "maya0513/dawapp-playground/mooncakes/counterexamples",
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "maya0513/dawapp-playground/mooncakes/llm",
+  "maya0513/dawapp-playground/mooncakes/markup",
+  "maya0513/dawapp-playground/mooncakes/render",
+}
+
+import {
+  "moonbitlang/core/debug",
+} for "test"

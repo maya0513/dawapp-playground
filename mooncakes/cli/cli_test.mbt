@@ -2,7 +2,7 @@
 fn run_cli(args : Array[String]) -> (Int32, Array[String]) {
   let lines : Array[String] = []
   let piece = "title T\nbpm 120\ntrack Melody instrument=piano\nnote C4 at=0 dur=4\n"
-  let code = @daw_cli.run(
+  let code = @cli.run(
     args,
     read_string=fn(path) {
       if path == "piece.daw" || path == "before.daw" {
@@ -55,7 +55,7 @@ test "cli error branches" {
     @markup.parse("title T\nnote C4 at=0 dur=1\n").project,
   )
   let run_it = fn(args : Array[String]) {
-    @daw_cli.run(
+    @cli.run(
       args,
       read_string=fn(_) { Ok(piece) },
       read_bytes=fn(_) { Ok(midi_bytes) },
@@ -71,4 +71,25 @@ test "cli error branches" {
   @debug.assert_eq(run_it(["export-musicxml", "piece.daw", "out.xml"]), 1)
   @debug.assert_eq(run_it(["import-midi", "x.mid", "out.daw"]), 1)
   @debug.assert_eq(run_it(["score-compose", "piece.daw", "soon"]), 1)
+}
+
+///|
+test "cli import-midi success and score-edit failure" {
+  let lines : Array[String] = []
+  let (midi_bytes, _) = @convert.export_smf(
+    @markup.parse("title T\nnote C4 at=0 dur=1\n").project,
+  )
+  let code = @cli.run(
+    ["import-midi", "in.mid", "out.daw"],
+    read_string=fn(_) { Err("unused") },
+    read_bytes=fn(_) { Ok(midi_bytes) },
+    write_string=fn(_, _) { Ok(()) },
+    write_bytes=fn(_, _) { Ok(()) },
+    out=fn(line) { lines.push(line) },
+    err=fn(line) { lines.push(line) },
+  )
+  @debug.assert_eq(code, 0)
+  // An edit that does not raise the last note fails scoring.
+  @debug.assert_eq(run_cli(["score-edit", "before.daw", "before.daw"]).0, 1)
+  @debug.assert_eq(run_cli(["score-compose", "piece.daw", "8"]).0, 1)
 }

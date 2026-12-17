@@ -117,3 +117,49 @@ test "classify covers every verdict" {
     "opaque",
   )
 }
+
+///|
+test "counts_of counts every verdict" {
+  let outcome : @catalog.Outcome = {
+    built: true,
+    roundtrip: true,
+    edited: true,
+    exported: true,
+    interpreted: true,
+  }
+  let synthetic : Array[@catalog.Result] = [
+    {
+      group: "G",
+      name: "t",
+      repr: @catalog.Representation::TypedRepresentation,
+      outcome,
+      verdict: @catalog.Verdict::Typed,
+    },
+    {
+      group: "G",
+      name: "p",
+      repr: @catalog.Representation::TypedRepresentation,
+      outcome,
+      verdict: @catalog.Verdict::Partial,
+    },
+    {
+      group: "G",
+      name: "k",
+      repr: @catalog.Representation::GenericRepresentation,
+      outcome,
+      verdict: @catalog.Verdict::PreservedOnly,
+    },
+    {
+      group: "G",
+      name: "m",
+      repr: @catalog.Representation::OpaqueRepresentation,
+      outcome,
+      verdict: @catalog.Verdict::Missing,
+    },
+  ]
+  let (typed, partial, preserved, missing) = @catalog.counts_of(synthetic)
+  @debug.assert_eq(typed, 1)
+  @debug.assert_eq(partial, 1)
+  @debug.assert_eq(preserved, 1)
+  @debug.assert_eq(missing, 1)
+}

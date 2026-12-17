@@ -124,3 +124,50 @@ test "more converter branches" {
   @debug.assert_eq(imported.notes.length(), 2)
   @debug.assert_eq(imported.notes[0].midi, 64)
 }
+
+///|
+test "smf note-on velocity zero closes the note" {
+  // Format 0, PPQ 480: note on C4, then note on velocity 0
+  // one beat later instead of a note off.
+  let bytes = Bytes::from_array([
+    b'M', b'T', b'h', b'd', 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xE0, b'M', b'T', b'r',
+    b'k', 0, 0, 0, 13, 0, 0x90, 60, 100, 0x83, 0x60, 0x90, 60, 0, 0, 0xFF, 0x2F,
+    0,
+  ])
+  let (back, _) = @convert.import_smf(bytes)
+  @debug.assert_eq(back.notes.length(), 1)
+  @debug.assert_eq(back.notes[0].midi, 60)
+  @debug.assert_eq(back.notes[0].duration, @ir.Rational::from_int(1))
+}
+
+///|
+test "musicxml defensive branches" {
+  // A spelled pitch with no octave digit exports as octave 4.
+  let mut p = demo()
+  p = {
+    ..p,
+    notes: [
+      @ir.Note::new(
+        id="n1",
+        track="Melody",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(1),
+        spelled="C#",
+        midi=61,
+      ),
+    ],
+  }
+  let (xml, _) = @convert.export_musicxml(p)
+  let (back, _) = @convert.import_musicxml(xml)
+  @debug.assert_eq(back.notes[0].spelled, "C#4")
+  // Steps G, A and B.
+  let (imported, _) = @convert.import_musicxml(
+    "<score-partwise><part><measure><note><pitch><step>G</step><octave>4</octave></pitch><duration>480</duration></note><note><pitch><step>A</step><octave>4</octave></pitch><duration>480</duration></note><note><pitch><step>B</step><octave>4</octave></pitch><duration>480</duration></note></measure></part></score-partwise>",
+  )
+  @debug.assert_eq(imported.notes[0].midi, 67)
+  @debug.assert_eq(imported.notes[1].midi, 69)
+  @debug.assert_eq(imported.notes[2].midi, 71)
+  // A chunk too short to contain a rest tag.
+  let (short, _) = @convert.import_musicxml("<note>x")
+  @debug.assert_eq(short.notes.length(), 1)
+}

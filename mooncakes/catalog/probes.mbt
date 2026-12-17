@@ -75,9 +75,7 @@ fn has_entity(
     if entity.kind == kind && entity.label == label {
       let mut ok = true
       for (key, value) in attrs {
-        if entity.attr(key) != value {
-          ok = false
-        }
+        ok = ok && entity.attr(key) == value
       }
       if ok {
         return true
@@ -298,7 +296,7 @@ fn renders_differ(a : @ir.Project, b : @ir.Project) -> Bool {
   let sb = @render.render_samples(b, render_config())
   // Compare the common prefix only: a longer project is not
   // by itself an audible difference in the feature.
-  let n = if sa.length() < sb.length() { sa.length() } else { sb.length() }
+  let n = sa.length().min(sb.length())
   let mut energy_a = 0.0
   let mut energy_b = 0.0
   let mut peak_a = 0.0

@@ -179,25 +179,7 @@ pub fn results() -> Array[Result] {
 }
 
 ///|
-pub fn counts() -> (Int32, Int32, Int32, Int32) {
-  let mut typed = 0
-  let mut partial = 0
-  let mut preserved = 0
-  let mut missing = 0
-  for result in results() {
-    match result.verdict {
-      Typed => typed = typed + 1
-      Partial => partial = partial + 1
-      PreservedOnly => preserved = preserved + 1
-      Missing => missing = missing + 1
-    }
-  }
-  (typed, partial, preserved, missing)
-}
-
-///|
-pub fn report() -> String {
-  let all = results()
+pub fn counts_of(all : Array[Result]) -> (Int32, Int32, Int32, Int32) {
   let mut typed = 0
   let mut partial = 0
   let mut preserved = 0
@@ -210,6 +192,18 @@ pub fn report() -> String {
       Missing => missing = missing + 1
     }
   }
+  (typed, partial, preserved, missing)
+}
+
+///|
+pub fn counts() -> (Int32, Int32, Int32, Int32) {
+  counts_of(results())
+}
+
+///|
+pub fn report() -> String {
+  let all = results()
+  let (typed, partial, preserved, missing) = counts_of(all)
   let mut out = "catalog: \{all.length()} items, typed=\{typed} partial=\{partial} preserved-only=\{preserved} missing=\{missing}\n"
   for result in all {
     let o = result.outcome

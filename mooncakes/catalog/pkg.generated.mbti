@@ -11,6 +11,8 @@ pub fn classify(Representation, Outcome) -> Verdict
 
 pub fn counts() -> (Int32, Int32, Int32, Int32)
 
+pub fn counts_of(Array[Result]) -> (Int32, Int32, Int32, Int32)
+
 pub fn evaluate(Probe) -> Result
 
 pub fn probes() -> Array[Probe]

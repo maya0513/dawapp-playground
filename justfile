@@ -12,18 +12,27 @@ fmt-check:
 
 # Library tests on every target (the CLI is native-only)
 test:
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog --target native
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog --target wasm
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog --target wasm-gc
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog --target js
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli --target native
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli --target wasm
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli --target wasm-gc
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli --target js
 
 test-native:
     moon test --target native
 
+# From a clean build tree: stale trace sources from moved
+# packages would otherwise pollute the report. The main
+# wiring package (cmd/daw_cli) is not measured; the cli
+# library it wires up is.
 coverage:
-    moon coverage clean
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cmd/daw_cli
-    moon coverage analyze
+    moon clean
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli
+    for p in ir markup convert render edit adaptive spatial counterexamples llm catalog cli; do \
+      echo "coverage mooncakes/$p"; \
+      out=$(moon coverage analyze -p mooncakes/$p); \
+      echo "$out" | grep -E "fully covered|uncovered line" || true; \
+      case "$out" in *"fully covered"*) ;; *) echo "$out"; exit 1;; esac; \
+    done
 
 info:
     moon info

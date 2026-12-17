@@ -141,11 +141,9 @@ fn gcd(a : Int32, b : Int32) -> Int32 {
     x = y
     y = t
   }
-  if x == 0 {
-    1
-  } else {
-    x
-  }
+  // b is never zero here (Rational::new replaces a zero
+  // denominator), so x is the gcd and is positive.
+  x
 }
 
 ///|

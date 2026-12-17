@@ -1,7 +1,7 @@
 ///|
 fn main {
   let args = @env.args()[1:].to_owned()
-  let code = run(
+  let code = @cli.run(
     args,
     read_string=fn(path) {
       Ok(@fs.read_file_to_string(path)) catch {

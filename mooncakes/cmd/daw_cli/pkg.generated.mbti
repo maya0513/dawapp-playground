@@ -2,7 +2,6 @@
 package "maya0513/dawapp-playground/mooncakes/cmd/daw_cli"
 
 // Values
-pub fn run(Array[String], read_string~ : (String) -> Result[String, String], read_bytes~ : (String) -> Result[Bytes, String], write_string~ : (String, String) -> Result[Unit, String], write_bytes~ : (String, Bytes) -> Result[Unit, String], out~ : (String) -> Unit, err~ : (String) -> Unit) -> Int32
 
 // Errors
 

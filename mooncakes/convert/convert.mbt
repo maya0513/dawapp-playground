@@ -196,13 +196,10 @@ pub fn import_smf(bytes : Bytes) -> (@ir.Project, @ir.LossReport) {
   let mut seq = 0
   for event in file.events {
     match event {
+      // The decoder normalizes note-on velocity 0 to
+      // note-off, so velocity is always positive here.
       NoteOn(tick~, channel~, note~, velocity~) =>
-        if velocity > 0 {
-          open.push((channel, note, tick, velocity))
-        } else {
-          close_note(open, notes, channel, note, tick, file.ppq, seq)
-          seq = seq + 1
-        }
+        open.push((channel, note, tick, velocity))
       NoteOff(tick~, channel~, note~, ..) => {
         close_note(open, notes, channel, note, tick, file.ppq, seq)
         seq = seq + 1

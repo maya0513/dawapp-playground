@@ -26,7 +26,8 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 | `mooncakes/spatial` | 音オブジェクト、軌跡、ステレオ描画の手がかり |
 | `mooncakes/counterexamples` | より単純なモデルを崩す19件の事例を、それぞれモデルで構築 |
 | `mooncakes/llm` | 言語モデルが書いたマークアップの機械採点器 |
-| `mooncakes/cmd/daw_cli` | コマンドラインインターフェース |
+| `mooncakes/cli` | 注入可能な入出力を持つコマンドラインインターフェース本体 |
+| `mooncakes/cmd/daw_cli` | 実ファイルシステムへの配線だけのエントリポイント |
 
 ## 構成
 
@@ -46,7 +47,8 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 │   ├── spatial/      空間音声
 │   ├── counterexamples/  反例
 │   ├── llm/          言語モデルの採点器
-│   ├── cmd/daw_cli/  コマンドラインインターフェース
+│   ├── cli/          コマンドラインインターフェース本体
+│   ├── cmd/daw_cli/  エントリポイントの配線
 │   └── tools/        テスト曲の生成スクリプト
 ├── songs/            テスト曲と原典
 ├── outputs/          レンダリングと書き出し
