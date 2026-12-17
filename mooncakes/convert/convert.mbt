@@ -142,6 +142,12 @@ pub fn export_smf(project : @ir.Project) -> (Bytes, @ir.LossReport) {
   if project.registries.length() > 0 {
     dropped.push("registries")
   }
+  if project.automation.length() > 0 {
+    dropped.push("automation")
+  }
+  if project.links.length() > 0 {
+    dropped.push("links")
+  }
   (
     bytes,
     {
@@ -371,6 +377,21 @@ pub fn export_musicxml(project : @ir.Project) -> (String, @ir.LossReport) {
   }
   if project.opaque_items.length() > 0 {
     dropped.push("opaque payloads")
+  }
+  if project.registries.length() > 0 {
+    dropped.push("registries")
+  }
+  if project.automation.length() > 0 {
+    dropped.push("automation")
+  }
+  if project.links.length() > 0 {
+    dropped.push("links")
+  }
+  if project.tempo_map.length() > 0 {
+    dropped.push("tempo map beyond headline bpm")
+  }
+  if project.meter_map.length() > 0 {
+    dropped.push("meter map")
   }
   (
     out,

@@ -16,7 +16,8 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 
 | パッケージ | 何を試すか |
 | --- | --- |
-| `mooncakes/ir` | 11の面のモデル、レジストリ、lint診断、被覆を実測した82項目の表現カタログ |
+| `mooncakes/ir` | 11の面のモデル、レジストリ、lint診断 |
+| `mooncakes/catalog` | 82項目の表現カタログを構築・往復・編集・書き出し・解釈の実測で判定 |
 | `mooncakes/markup` | モデル向けの行ベース記法、そのパーサ、診断、往復変換 |
 | `mooncakes/convert` | 損失レポート付きのSMFとMusicXMLの入出力 |
 | `mooncakes/render` | 綺麗な合成音色（撥弦、ピアノ、パッド、ベース、フルート）、残響、ステレオミックス、WAV書き出し |
@@ -36,6 +37,7 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 .
 ├── mooncakes/        実験パッケージ群
 │   ├── ir/           内部表現
+│   ├── catalog/      82項目カタログの実測
 │   ├── markup/       マークアップ記法
 │   ├── convert/      SMFとMusicXMLの変換器
 │   ├── render/       音色合成とWAV書き出し
@@ -69,7 +71,7 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 ```sh
 just ci          # format, check all targets, tests, interfaces
 just render      # render and export every test piece
-just catalog     # the 82-item catalog with coverage
+just catalog     # 82項目カタログの実測判定
 just counterexamples
 moon run mooncakes/cmd/daw_cli -- lint songs/sakura/sakura.daw
 moon run mooncakes/cmd/daw_cli -- render songs/sakura/sakura.daw out.wav

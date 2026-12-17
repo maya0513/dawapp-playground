@@ -140,12 +140,7 @@ test "lint finds problems" {
 }
 
 ///|
-test "catalog has 82 items" {
-  @debug.assert_eq(@ir.catalog().length(), 82)
-  let (native, partial, opaque_count, missing) = @ir.coverage_counts()
-  @debug.assert_eq(native + partial + opaque_count + missing, 82)
-  @debug.assert_eq(missing, 0)
-  @debug.assert_eq(@ir.catalog_report().length() > 10, true)
+test "loss report and join" {
   let report : @ir.LossReport = {
     format: "SMF",
     preserved: ["notes"],
@@ -155,12 +150,4 @@ test "catalog has 82 items" {
   @debug.assert_eq(report.to_string().length() > 20, true)
   @debug.assert_eq(@ir.join(["a", "b"], ","), "a,b")
   @debug.assert_eq(@ir.join([], ","), "")
-}
-
-///|
-test "coverage names" {
-  @debug.assert_eq(@ir.Coverage::Native.name(), "native")
-  @debug.assert_eq(@ir.Coverage::Partial.name(), "partial")
-  @debug.assert_eq(@ir.Coverage::OpaqueOnly.name(), "opaque-only")
-  @debug.assert_eq(@ir.Coverage::Missing.name(), "missing")
 }

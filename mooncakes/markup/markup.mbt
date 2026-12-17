@@ -11,6 +11,7 @@
 ///   track Melody instrument=koto pan=0
 ///   note D5 at=0 dur=1 vel=96
 ///   note Bb4 at=3 dur=2 art=legato lyric=sa
+///   note D4 at=5 dur=1 midi=60   (written D4, sounding C4)
 ///   entity id=g1 plane=presentation kind=graphic-shape at=0 dur=4 label=arc
 ///   link g1 -> n1 kind=aligns
 ///   choice id=c1 options=a,b chosen=a
@@ -179,12 +180,18 @@ pub fn parse(text : String) -> ParseResult {
         if tokens.length() >= 2 {
           note_seq = note_seq + 1
           let spelled = tokens[1]
-          let midi = match midi_of_spelled(spelled) {
+          let spelled_midi = match midi_of_spelled(spelled) {
             Some(m) => m
             None => {
               diagnostics.push("line \{line_no}: bad pitch \{spelled}")
               60
             }
+          }
+          // midi= carries the sounding pitch when it differs
+          // from the spelling (transposing parts).
+          let midi = match @ir.parse_int(attr_of(tokens, "midi")) {
+            Some(m) => m
+            None => spelled_midi
           }
           let cents = match @ir.parse_double(attr_of(tokens, "cents")) {
             Some(v) => v
@@ -386,6 +393,9 @@ pub fn to_markup(project : @ir.Project) -> String {
   for note in project.notes {
     out = out +
       "note \{note.spelled} id=\{note.id} track=\{note.track} at=\{note.start.to_string()} dur=\{note.duration.to_string()} vel=\{note.velocity}"
+    if midi_of_spelled(note.spelled) != Some(note.midi) {
+      out = out + " midi=\{note.midi}"
+    }
     if note.cents != 0.0 {
       out = out + " cents=\{note.cents}"
     }

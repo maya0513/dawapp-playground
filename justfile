@@ -12,17 +12,17 @@ fmt-check:
 
 # Library tests on every target (the CLI is native-only)
 test:
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm --target native
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm --target wasm
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm --target wasm-gc
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm --target js
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog --target native
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog --target wasm
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog --target wasm-gc
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog --target js
 
 test-native:
     moon test --target native
 
 coverage:
     moon coverage clean
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/cmd/daw_cli
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cmd/daw_cli
     moon coverage analyze
 
 info:

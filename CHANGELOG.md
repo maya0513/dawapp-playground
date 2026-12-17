@@ -1,5 +1,14 @@
 # 変更履歴
 
+## 未リリース
+
+- 82項目カタログを手書きラベルから実測判定に変更
+  （typed 9、partial 29、preserved-only 44、missing 0）。
+  カタログは `mooncakes/catalog` に移動
+- マークアップの往復で発音（`midi=`）が落ちないようにした
+- 損失レポートが automation、links、registries、
+  tempo/meterマップの脱落も名指しするようにした
+
 ## 0.2.0
 
 - レジストリ、型付き選択、不透明ペイロード、正確な

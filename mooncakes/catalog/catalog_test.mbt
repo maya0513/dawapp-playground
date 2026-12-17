@@ -1,0 +1,119 @@
+///|
+test "catalog verdicts are derived from probe outcomes" {
+  let all = @catalog.results()
+  @debug.assert_eq(all.length(), 82)
+  let (typed, partial, preserved, missing) = @catalog.counts()
+  @debug.assert_eq(typed + partial + preserved + missing, 82)
+  // Every item at least constructs and round-trips: the
+  // generic entity and opaque mechanisms preserve anything,
+  // which is exactly why preserved-only is its own verdict.
+  @debug.assert_eq(missing, 0)
+  // The measured split, locked so that an improvement or a
+  // regression has to update the documentation with it.
+  @debug.assert_eq(typed, 9)
+  @debug.assert_eq(partial, 29)
+  @debug.assert_eq(preserved, 44)
+  for result in all {
+    @debug.assert_eq(result.outcome.built, true)
+    @debug.assert_eq(result.outcome.roundtrip, true)
+    @debug.assert_eq(
+      result.verdict,
+      @catalog.classify(result.repr, result.outcome),
+    )
+  }
+  let report = @catalog.report()
+  @debug.assert_eq(report.length() > 1000, true)
+}
+
+///|
+test "typed and preserved-only are separated by handling" {
+  let verdict_of = fn(name : String) {
+    let mut found = @catalog.Verdict::Missing
+    for result in @catalog.results() {
+      if result.name == name {
+        found = result.verdict
+      }
+    }
+    found
+  }
+  // Typed fields that survive edit, export and use.
+  @debug.assert_eq(verdict_of("beat position"), @catalog.Verdict::Typed)
+  @debug.assert_eq(verdict_of("velocity"), @catalog.Verdict::Typed)
+  @debug.assert_eq(verdict_of("lyrics"), @catalog.Verdict::Typed)
+  // Stored, but a step loses or ignores the meaning.
+  @debug.assert_eq(verdict_of("spelled pitch"), @catalog.Verdict::Partial)
+  @debug.assert_eq(verdict_of("meter map"), @catalog.Verdict::Partial)
+  @debug.assert_eq(verdict_of("pedal"), @catalog.Verdict::Partial)
+  // Preserved without interpretation.
+  @debug.assert_eq(verdict_of("plugin state"), @catalog.Verdict::PreservedOnly)
+  @debug.assert_eq(
+    verdict_of("graphic notation"),
+    @catalog.Verdict::PreservedOnly,
+  )
+  @debug.assert_eq(verdict_of("affect tags"), @catalog.Verdict::PreservedOnly)
+}
+
+///|
+test "classify covers every verdict" {
+  let full : @catalog.Outcome = {
+    built: true,
+    roundtrip: true,
+    edited: true,
+    exported: true,
+    interpreted: true,
+  }
+  @debug.assert_eq(
+    @catalog.classify(@catalog.Representation::TypedRepresentation, full),
+    @catalog.Verdict::Typed,
+  )
+  @debug.assert_eq(
+    @catalog.classify(@catalog.Representation::TypedRepresentation, {
+      ..full,
+      exported: false,
+    }),
+    @catalog.Verdict::Partial,
+  )
+  @debug.assert_eq(
+    @catalog.classify(@catalog.Representation::GenericRepresentation, {
+      built: true,
+      roundtrip: true,
+      edited: false,
+      exported: false,
+      interpreted: false,
+    }),
+    @catalog.Verdict::PreservedOnly,
+  )
+  @debug.assert_eq(
+    @catalog.classify(@catalog.Representation::OpaqueRepresentation, {
+      built: false,
+      roundtrip: false,
+      edited: false,
+      exported: false,
+      interpreted: false,
+    }),
+    @catalog.Verdict::Missing,
+  )
+  @debug.assert_eq(
+    @catalog.classify(@catalog.Representation::TypedRepresentation, {
+      built: true,
+      roundtrip: false,
+      edited: false,
+      exported: false,
+      interpreted: false,
+    }),
+    @catalog.Verdict::Missing,
+  )
+  @debug.assert_eq(@catalog.Verdict::Typed.name(), "typed")
+  @debug.assert_eq(@catalog.Verdict::Partial.name(), "partial")
+  @debug.assert_eq(@catalog.Verdict::PreservedOnly.name(), "preserved-only")
+  @debug.assert_eq(@catalog.Verdict::Missing.name(), "missing")
+  @debug.assert_eq(@catalog.Representation::TypedRepresentation.name(), "typed")
+  @debug.assert_eq(
+    @catalog.Representation::GenericRepresentation.name(),
+    "generic",
+  )
+  @debug.assert_eq(
+    @catalog.Representation::OpaqueRepresentation.name(),
+    "opaque",
+  )
+}

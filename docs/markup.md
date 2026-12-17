@@ -29,7 +29,8 @@ automation param=volume at=0 value=0.9 interp=linear
   楽器は `koto`（撥弦）、`piano`、`pad`、`bass`、`flute`。
 - `note Pitch at=beats dur=beats`：音高は綴りで書く
   （`D5`、`Bb4`、`F#4`）。任意で `vel`、`cents`、`art`、
-  `lyric`、`id`、`track`。時間は有理数の拍で、`3`、
+  `lyric`、`id`、`track`。綴りと発音が食い違う場合は
+  `midi=` で発音側のMIDI番号を持つ。時間は有理数の拍で、`3`、
   `3/2`、`1.5` のいずれも使えるため、三連符が正確に保たれる。
 - `entity id=... plane=... kind=... at=... dur=... label=...`：
   どの面の何でもよい。追加の属性はそのまま保持される。

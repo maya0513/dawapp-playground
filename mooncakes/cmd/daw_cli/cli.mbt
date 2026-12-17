@@ -30,10 +30,7 @@ pub fn run(
   }
   match args[0] {
     "catalog" => {
-      out(@ir.catalog_report())
-      for feature in @ir.catalog() {
-        out("\{feature.group} / \{feature.name}: \{feature.coverage.name()}")
-      }
+      out(@catalog.report())
       0
     }
     "counterexamples" => {

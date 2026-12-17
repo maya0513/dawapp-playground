@@ -8,12 +8,6 @@ import {
 // Values
 pub fn all_planes() -> Array[Plane]
 
-pub fn catalog() -> Array[Feature]
-
-pub fn catalog_report() -> String
-
-pub fn coverage_counts() -> (Int32, Int32, Int32, Int32)
-
 pub fn join(Array[String], String) -> String
 
 pub fn parse_double(String) -> Double?
@@ -45,15 +39,6 @@ pub(all) struct Choice {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum Coverage {
-  Native
-  Partial
-  OpaqueOnly
-  Missing
-}
-pub fn Coverage::name(Self) -> String
-
-#derive(Eq, @debug.Debug)
 pub(all) struct Entity {
   id : String
   plane : Plane
@@ -64,13 +49,6 @@ pub(all) struct Entity {
   attrs : Array[(String, String)]
 }
 pub fn Entity::attr(Self, String) -> String
-
-#derive(Eq, @debug.Debug)
-pub(all) struct Feature {
-  group : String
-  name : String
-  coverage : Coverage
-}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Link {

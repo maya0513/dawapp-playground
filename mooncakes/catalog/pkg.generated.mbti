@@ -1,0 +1,82 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/mooncakes/catalog"
+
+import {
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn classify(Representation, Outcome) -> Verdict
+
+pub fn counts() -> (Int32, Int32, Int32, Int32)
+
+pub fn evaluate(Probe) -> Result
+
+pub fn probes() -> Array[Probe]
+
+pub fn report() -> String
+
+pub fn results() -> Array[Result]
+
+// Errors
+
+// Types and methods
+pub(all) struct Exported {
+  smf : Bytes
+  smf_report : @ir.LossReport
+  xml : String
+  xml_report : @ir.LossReport
+  smf_back : @ir.Project
+  xml_back : @ir.Project
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Outcome {
+  built : Bool
+  roundtrip : Bool
+  edited : Bool
+  exported : Bool
+  interpreted : Bool
+}
+
+pub(all) struct Probe {
+  group : String
+  name : String
+  repr : Representation
+  build : () -> @ir.Project
+  check : (@ir.Project) -> Bool
+  edit : (@ir.Project) -> @ir.Project
+  edit_check : (@ir.Project) -> Bool
+  export_check : (Exported) -> Bool
+  interpret : (@ir.Project) -> Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Representation {
+  TypedRepresentation
+  GenericRepresentation
+  OpaqueRepresentation
+}
+pub fn Representation::name(Self) -> String
+
+pub(all) struct Result {
+  group : String
+  name : String
+  repr : Representation
+  outcome : Outcome
+  verdict : Verdict
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Verdict {
+  Typed
+  Partial
+  PreservedOnly
+  Missing
+}
+pub fn Verdict::name(Self) -> String
+
+// Type aliases
+
+// Traits
