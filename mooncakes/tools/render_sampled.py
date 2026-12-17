@@ -23,6 +23,10 @@ https://github.com/sfzinstruments/karoryfer-bigcat.cello ）の
   入れる。乱数はシード固定で決定的
 - リリースと残響：音の終わりは自然に減衰させ、部屋の
   響きをステレオで薄く足す
+- 弓圧と音色：強弱は音量だけでなく、中高域の開き具合
+  （明るさ）と連動させる。参考演奏との帯域比較では、
+  素のサンプルは250Hz〜4kHzが基音に対して約10dB強く
+  明るすぎたため、弱奏ほど暗く、強奏ほど開く形で整える
 
 他のトラック（パッド、ベース）は簡単な合成で控えめに鳴らす。
 
@@ -209,7 +213,52 @@ def cubic(source, pos: float) -> float:
 _segment_cache = {}
 
 
-def cello_segment(layers, midi: int, seconds: float, legato: bool, dyn0: float, dyn1: float, rr: int):
+def biquad(samples, kind, freq, gain_db, q=0.9):
+    """RBJ 形式のピーキング／シェルフを掛ける。"""
+    if abs(gain_db) < 0.05:
+        return samples
+    a_amp = 10.0 ** (gain_db / 40.0)
+    w = 2.0 * math.pi * freq / SR
+    alpha = math.sin(w) / (2.0 * q)
+    cw = math.cos(w)
+    if kind == "peak":
+        b0, b1, b2 = 1 + alpha * a_amp, -2 * cw, 1 - alpha * a_amp
+        a0, a1, a2 = 1 + alpha / a_amp, -2 * cw, 1 - alpha / a_amp
+    else:  # high shelf
+        sq = 2.0 * math.sqrt(a_amp) * alpha
+        b0 = a_amp * ((a_amp + 1) + (a_amp - 1) * cw + sq)
+        b1 = -2 * a_amp * ((a_amp - 1) + (a_amp + 1) * cw)
+        b2 = a_amp * ((a_amp + 1) + (a_amp - 1) * cw - sq)
+        a0 = (a_amp + 1) - (a_amp - 1) * cw + sq
+        a1 = 2 * ((a_amp - 1) - (a_amp + 1) * cw)
+        a2 = (a_amp + 1) - (a_amp - 1) * cw - sq
+    b0, b1, b2, a1, a2 = b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0
+    out = []
+    x1 = x2 = y1 = y2 = 0.0
+    for x in samples:
+        y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        out.append(y)
+        x2, x1, y2, y1 = x1, x, y1, y
+    return out
+
+
+def bow_tone(samples, dyn):
+    """弓圧に相当する明るさの変化。
+
+    参考演奏（チェロ単独の録音）との帯域比較で、素の
+    サンプルは基音（100〜250Hz）に対して250Hz〜4kHzが
+    約10dB強かった。胴の響きを残して中高域を抑え、
+    強く弾くほど少しだけ開くようにする。
+    """
+    open_amount = 0.55 + 0.45 * dyn  # 弱奏で暗く、強奏で開く
+    out = biquad(samples, "peak", 420.0, -5.5 * open_amount, 0.8)
+    out = biquad(out, "peak", 950.0, -7.5 * open_amount, 0.9)
+    out = biquad(out, "peak", 2600.0, -6.5 * open_amount, 1.0)
+    out = biquad(out, "shelf", 5200.0, -4.0 * open_amount, 0.7)
+    return out
+
+
+def cello_segment(layers, midi: int, seconds: float, legato: bool, dyn0: float, dyn1: float, rr: int, interval: int = 0, repeated: bool = False, accent: float = 0.0):
     """1音分の波形を作る。
 
     layers は強弱層ごとのリージョン候補リスト（p/mp/mf/f）。
@@ -220,14 +269,20 @@ def cello_segment(layers, midi: int, seconds: float, legato: bool, dyn0: float, 
     # 強さは粗く量子化して、繰り返し音の波形を使い回す
     dyn0 = round(dyn0 / 0.03) * 0.03
     dyn1 = round(dyn1 / 0.03) * 0.03
-    key = (articulation, midi, round(seconds, 3), legato, round(dyn0, 2), round(dyn1, 2), rr)
+    key = (articulation, midi, round(seconds, 3), legato, round(dyn0, 2), round(dyn1, 2), rr, interval, repeated, round(accent, 2))
     if key in _segment_cache:
         return _segment_cache[key]
 
     tail = 0.09 if legato else (0.14 if articulation == "staccato" else 0.30)
+    if repeated:
+        tail = min(tail, 0.07)  # 弓の返しでは前の音を早く収める
     n = int((seconds + tail) * SR)
-    offset = 0.38 if (articulation == "sus" and legato) else (0.06 if articulation == "sus" else 0.025)
-    attack = 0.045 if legato else (0.012 if articulation == "staccato" else 0.09)
+    # レガートの飛ばし量とつなぎ時間は音程差で変える。
+    # 大きく跳ぶほど左手の移動に時間がかかり、つなぎは長く、
+    # サンプルの胴の部分から入る量も増やす
+    leap = min(abs(interval), 12) / 12.0
+    offset = (0.30 + 0.18 * leap) if (articulation == "sus" and legato) else (0.06 if articulation == "sus" else 0.025)
+    attack = (0.032 + 0.038 * leap) if legato else (0.010 if articulation == "staccato" else 0.075)
 
     def layer_pos(dyn: float) -> float:
         return max(0.0, min(0.999, dyn)) * 3.0
@@ -281,25 +336,28 @@ def cello_segment(layers, midi: int, seconds: float, legato: bool, dyn0: float, 
                 for i in range(n)
             ]
 
-    # 層のクロスフェード：音の中央の強さで混ぜる。長い音では
-    # 表情の曲線を音量の膨らみとして別に掛ける
+    # 層のクロスフェード：強さの曲線 dyn0→dyn1 に沿って
+    # 音の中で混ぜ方を変える。長い音の膨らみは、音量だけで
+    # なく録音された強弱層そのものの移り変わりになる
     dyn_mid = (dyn0 + dyn1) / 2.0
-    pos = layer_pos(dyn_mid)
-    lo = int(pos)
-    frac = pos - lo
-    w_lo = math.cos(frac * math.pi / 2.0)
-    w_hi = math.sin(frac * math.pi / 2.0)
-    wave_lo = waves.get(lo)
-    wave_hi = waves.get(lo + 1)
-    if wave_lo is not None and wave_hi is not None:
-        mixed_wave = [w_lo * a + w_hi * b for a, b in zip(wave_lo, wave_hi)]
-    elif wave_lo is not None:
-        mixed_wave = wave_lo
-    elif wave_hi is not None:
-        mixed_wave = wave_hi
-    else:
-        mixed_wave = [0.0] * n
-    gain = 0.16 + 0.84 * dyn_mid**1.4
+    mixed_wave = [0.0] * n
+    for i in range(n):
+        t = i / SR
+        swell = math.sin(math.pi * min(1.0, t / max(seconds, 0.001))) if seconds > 0.7 else 0.0
+        dyn = dyn0 + (dyn1 - dyn0) * min(1.0, t / max(seconds, 0.001)) + 0.10 * swell
+        pos = layer_pos(max(0.0, min(0.999, dyn)))
+        lo = int(pos)
+        frac = pos - lo
+        total = 0.0
+        weight = 0.0
+        for li, wgt in ((lo, math.cos(frac * math.pi / 2.0)), (lo + 1, math.sin(frac * math.pi / 2.0))):
+            wave = waves.get(li)
+            if wave is not None:
+                total += wgt * wave[i]
+                weight += wgt
+        mixed_wave[i] = total / weight if weight > 0 else 0.0
+    mixed_wave = bow_tone(mixed_wave, dyn_mid)
+    gain = 0.14 + 0.86 * dyn_mid**1.65
     # 包絡：立ち上がり、短弓の収まり、リリース
     env = []
     for i in range(n):
@@ -314,6 +372,11 @@ def cello_segment(layers, midi: int, seconds: float, legato: bool, dyn0: float, 
         if seconds > 0.7 and t <= seconds:
             # 長い音の膨らみ：頭で少し抑え、中で開き、終わりで収まる
             e *= 0.88 + 0.24 * math.sin(math.pi * min(1.0, t / seconds)) ** 1.5
+        if not legato and t < 0.055:
+            # 弓の噛みつき：音の頭だけ短く強くする。
+            # アクセントと繰り返し音の弓の返しではさらに強く
+            bite = 0.38 + 0.75 * accent + (0.28 if repeated else 0.0)
+            e *= 1.0 + bite * math.exp(-t / 0.016)
         env.append(e * gain)
     out = [v * e for v, e in zip(mixed_wave, env)]
     _segment_cache[key] = out
@@ -375,8 +438,8 @@ def reverb(samples, seed_delays):
         lp = 0.0
         for i, x in enumerate(decimated):
             delayed = buffer[idx]
-            lp += 0.24 * (delayed - lp)
-            buffer[idx] = x + lp * 0.74
+            lp += 0.18 * (delayed - lp)
+            buffer[idx] = x + lp * 0.68
             out[i] += delayed * 0.25
             idx = (idx + 1) % delay
     for delay in (56, 139):
@@ -417,9 +480,10 @@ def shape_dynamics(cello, meters):
             base = 0.30 + 0.55 * (note["vel"] / 127.0)
             # フレーズの山：中ほどで少し強く、終わりで少し弱く
             pos = (note["start"] - phrase[0]["start"]) / max(total, 0.001)
-            arc = 0.07 * math.sin(pos * math.pi) - 0.05 * max(0.0, pos - 0.85) / 0.15
+            arc = 0.11 * math.sin(pos * math.pi) - 0.08 * max(0.0, pos - 0.85) / 0.15
             # 小節の頭はアクセント、それ以外は少し控える
-            accent = 0.05 if round(note["start"], 6) in bar_starts else -0.015
+            accent = 0.09 if round(note["start"], 6) in bar_starts else -0.02
+            note["accent"] = 1.0 if round(note["start"], 6) in bar_starts else 0.0
             # 同じ音の繰り返しは、繰り返すほど少しずつ強く
             dyn = max(0.08, min(0.97, base + arc + accent))
             note["dyn0"] = dyn
@@ -432,11 +496,19 @@ def shape_dynamics(cello, meters):
     # 拡大拍子の区間は、区間を通してクレッシェンドする
     for note in cello:
         if 8 <= note["start"] < 148:
-            note["dyn0"] = min(0.97, note["dyn0"] + 0.10 * (note["start"] - 8) / 140.0)
-            note["dyn1"] = min(0.97, note["dyn1"] + 0.10 * (note["start"] - 8) / 140.0)
+            note["dyn0"] = min(0.97, note["dyn0"] + 0.16 * (note["start"] - 8) / 140.0)
+            note["dyn1"] = min(0.97, note["dyn1"] + 0.16 * (note["start"] - 8) / 140.0)
+        if 148 <= note["start"] < 237.5:
+            # 長い音と旋律部分は、参考演奏では拡大拍子より
+            # わずかに弱い程度で、大きく沈まない
+            note["dyn0"] = min(0.97, note["dyn0"] + 0.10)
+            note["dyn1"] = min(0.97, note["dyn1"] + 0.10)
+        if note["start"] >= 310:
+            note["dyn0"] = min(0.97, note["dyn0"] + 0.14)
+            note["dyn1"] = min(0.97, note["dyn1"] + 0.14)
         if 237.5 <= note["start"] < 310:
-            note["dyn0"] = min(0.97, note["dyn0"] + 0.12 * (note["start"] - 237.5) / 72.5)
-            note["dyn1"] = min(0.97, note["dyn1"] + 0.12 * (note["start"] - 237.5) / 72.5)
+            note["dyn0"] = min(0.97, note["dyn0"] + 0.20 * (note["start"] - 237.5) / 72.5)
+            note["dyn1"] = min(0.97, note["dyn1"] + 0.20 * (note["start"] - 237.5) / 72.5)
 
 
 def main() -> int:
@@ -481,7 +553,10 @@ def main() -> int:
     # レガート判定：前のチェロ音とつながっているか
     for prev, note in zip(cello, cello[1:]):
         gap = note["start"] - (prev["start"] + prev["dur"])
-        note["legato"] = gap <= 0.01
+        note["interval"] = note["midi"] - prev["midi"]
+        note["repeated"] = gap <= 0.01 and note["midi"] == prev["midi"]
+        # 同じ音の繰り返しはレガートではなく弓の返し
+        note["legato"] = gap <= 0.01 and not note["repeated"]
     if cello:
         cello[0]["legato"] = False
 
@@ -511,6 +586,9 @@ def main() -> int:
                 note["dyn0"],
                 note["dyn1"],
                 turn,
+                note.get("interval", 0),
+                note.get("repeated", False),
+                note.get("accent", 0.0),
             )
             # ヒューマナイズ：小さなタイミングと強さの揺らぎ
             jitter = rng.uniform(-0.006, 0.006) * min(1.0, dur_s / 0.17)
@@ -519,7 +597,7 @@ def main() -> int:
             start_s += jitter
             gain = rng.uniform(0.96, 1.04)
             if legato:
-                start_s -= 0.022  # 前の音とのクロスフェード分
+                start_s -= 0.016 + 0.020 * min(abs(note.get("interval", 0)), 12) / 12.0  # 前の音とのクロスフェード分
         else:
             samples = synth_note(instrument, note["midi"], dur_s)
             gain = note["vel"] / 127.0 * 0.6
@@ -542,9 +620,31 @@ def main() -> int:
                 ]
     wet_l = reverb(left, (1557, 1617, 1491, 1422))
     wet_r = reverb(right, (1619, 1553, 1487, 1447))
+    # 初期反射：壁からの短い跳ね返りを左右でずらして足す。
+    # 残響を増やさずに部屋の広さだけを作る
+    for buffer, taps in ((left, ((1015, 0.10), (1807, 0.07), (2957, 0.045))),
+                         (right, ((1323, 0.09), (2207, 0.06), (3407, 0.04)))):
+        source = buffer[:]
+        lp = 0.0
+        smoothed = []
+        for v in source:
+            lp += 0.35 * (v - lp)
+            smoothed.append(lp)
+        for delay, amount in taps:
+            for i in range(delay, frames):
+                buffer[i] += smoothed[i - delay] * amount
     mixed = [0.0] * (frames * 2)
-    mixed[0::2] = [math.tanh((d + w * 0.16) * 0.8) / 0.8 for d, w in zip(left, wet_l)]
-    mixed[1::2] = [math.tanh((d + w * 0.16) * 0.8) / 0.8 for d, w in zip(right, wet_r)]
+    # 歪みは倍音を足して明るくするので使わない。ピークは
+    # 最後の正規化だけで収める
+    def limit(v):
+        # 大きなピークだけを丸める。全体に歪みを掛けると
+        # 倍音が増えて明るくなりすぎる
+        if abs(v) <= 0.82:
+            return v
+        return math.copysign(0.82 + 0.18 * math.tanh((abs(v) - 0.82) / 0.18), v)
+
+    mixed[0::2] = [limit(d + w * 0.11) for d, w in zip(left, wet_l)]
+    mixed[1::2] = [limit(d + w * 0.11) for d, w in zip(right, wet_r)]
     peak = max(max(mixed), -min(mixed)) if mixed else 0.0
     scale = 0.89 / peak if peak > 0 else 1.0
     pcm = b"".join(
