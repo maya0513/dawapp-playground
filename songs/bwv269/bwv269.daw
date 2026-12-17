@@ -1,226 +1,226 @@
-# Converted from source/bwv_269.mid by tools/gen_songs.py.
+# Converted from source/bwv_269.mid by mooncakes/tools/gen_songs.py.
 title BWV 269 chorale
 bpm 72.00
 track Piano instrument=piano pan=0
-note G2 at=0 dur=1 vel=90
-note B3 at=0 dur=1 vel=90
-note D4 at=0 dur=1 vel=90
-note G4 at=0 dur=1 vel=90
-note G3 at=1 dur=1 vel=90
-note B3 at=1 dur=1 vel=90
-note D4 at=1 dur=1 vel=90
-note G4 at=1 dur=2 vel=90
-note C4 at=2 dur=1/2 vel=90
-note E3 at=2 dur=1 vel=90
-note E4 at=2 dur=1 vel=90
-note B3 at=5/2 dur=1/2 vel=90
-note F#3 at=3 dur=1 vel=90
-note A3 at=3 dur=1 vel=90
-note D4 at=3 dur=1 vel=90
-note D5 at=3 dur=1 vel=90
-note G3 at=4 dur=1 vel=90
-note B4 at=4 dur=3/2 vel=90
-note D4 at=4 dur=2 vel=90
-note D3 at=5 dur=1 vel=90
-note F#3 at=5 dur=1 vel=90
-note A4 at=11/2 dur=1/2 vel=90
-note E3 at=6 dur=1 vel=90
-note G3 at=6 dur=1 vel=90
-note B3 at=6 dur=1 vel=90
-note G4 at=6 dur=1 vel=90
-note C4 at=7 dur=1/2 vel=90
-note E4 at=7 dur=1/2 vel=90
-note C3 at=7 dur=1 vel=90
-note G4 at=7 dur=3/2 vel=90
-note B3 at=15/2 dur=1/2 vel=90
-note D4 at=15/2 dur=1/2 vel=90
-note B2 at=8 dur=1/2 vel=90
-note E4 at=8 dur=1/2 vel=90
-note C4 at=8 dur=1 vel=90
-note A2 at=17/2 dur=1/2 vel=90
-note F#4 at=17/2 dur=1/2 vel=90
-note A4 at=17/2 dur=1/2 vel=90
-note G2 at=9 dur=1 vel=90
-note D4 at=9 dur=1 vel=90
-note G4 at=9 dur=1 vel=90
-note B4 at=9 dur=1 vel=90
-note D3 at=10 dur=2 vel=90
-note D4 at=10 dur=2 vel=90
-note F#4 at=10 dur=2 vel=90
-note A4 at=10 dur=2 vel=90
-note G2 at=12 dur=1 vel=90
-note D4 at=12 dur=1 vel=90
-note G4 at=12 dur=1 vel=90
-note B4 at=12 dur=1 vel=90
-note F#2 at=13 dur=1 vel=90
-note A3 at=13 dur=1 vel=90
-note D4 at=13 dur=1 vel=90
-note D5 at=13 dur=2 vel=90
-note G2 at=14 dur=1 vel=90
-note B3 at=14 dur=1 vel=90
-note E4 at=14 dur=1 vel=90
-note A2 at=15 dur=1 vel=90
-note C4 at=15 dur=1 vel=90
-note F#4 at=15 dur=1 vel=90
-note C5 at=15 dur=1 vel=90
-note B2 at=16 dur=1 vel=90
-note D4 at=16 dur=1 vel=90
-note B4 at=16 dur=1 vel=90
-note G4 at=16 dur=2 vel=90
-note C3 at=17 dur=1 vel=90
-note E4 at=17 dur=1 vel=90
-note A4 at=17 dur=2 vel=90
-note D4 at=18 dur=1/2 vel=90
-note D3 at=18 dur=1 vel=90
-note F#4 at=18 dur=1 vel=90
-note C4 at=37/2 dur=1/2 vel=90
-note G2 at=19 dur=2 vel=90
-note B3 at=19 dur=2 vel=90
-note D4 at=19 dur=2 vel=90
-note G4 at=19 dur=2 vel=90
-note G2 at=21 dur=1 vel=90
-note D4 at=21 dur=1 vel=90
-note B4 at=21 dur=1 vel=90
-note G4 at=21 dur=3/2 vel=90
-note G2 at=22 dur=1 vel=90
-note D4 at=22 dur=1 vel=90
-note B4 at=22 dur=1 vel=90
-note F#4 at=45/2 dur=1/2 vel=90
-note E4 at=23 dur=1/2 vel=90
-note A2 at=23 dur=1 vel=90
-note C4 at=23 dur=1 vel=90
-note C5 at=23 dur=1 vel=90
-note F#4 at=47/2 dur=1/2 vel=90
-note B3 at=24 dur=1/2 vel=90
-note B2 at=24 dur=1 vel=90
-note D5 at=24 dur=1 vel=90
-note G4 at=24 dur=3/2 vel=90
-note A3 at=49/2 dur=1/2 vel=90
-note B3 at=25 dur=1/2 vel=90
-note B2 at=25 dur=3/2 vel=90
-note D5 at=25 dur=3/2 vel=90
-note C4 at=51/2 dur=1/2 vel=90
-note A4 at=51/2 dur=1/2 vel=90
-note G4 at=26 dur=1/2 vel=90
-note D4 at=26 dur=1 vel=90
-note A2 at=53/2 dur=1/2 vel=90
-note F#4 at=53/2 dur=1/2 vel=90
-note C5 at=53/2 dur=1/2 vel=90
-note G2 at=27 dur=1 vel=90
-note D4 at=27 dur=1 vel=90
-note G4 at=27 dur=1 vel=90
-note B4 at=27 dur=1 vel=90
-note D3 at=28 dur=2 vel=90
-note D4 at=28 dur=2 vel=90
-note F#4 at=28 dur=2 vel=90
-note A4 at=28 dur=2 vel=90
-note B3 at=30 dur=1 vel=90
-note E4 at=30 dur=1 vel=90
-note G4 at=30 dur=1 vel=90
-note E3 at=30 dur=2 vel=90
-note G3 at=31 dur=1 vel=90
-note E4 at=31 dur=1 vel=90
-note B4 at=31 dur=2 vel=90
-note F#4 at=32 dur=1/2 vel=90
-note D3 at=32 dur=1 vel=90
-note A3 at=32 dur=1 vel=90
-note G4 at=65/2 dur=1/2 vel=90
-note C3 at=33 dur=1 vel=90
-note E4 at=33 dur=1 vel=90
-note A4 at=33 dur=1 vel=90
-note C5 at=33 dur=1 vel=90
-note A4 at=34 dur=1 vel=90
-note B2 at=34 dur=3/2 vel=90
-note D4 at=34 dur=2 vel=90
-note D5 at=34 dur=2 vel=90
-note G4 at=35 dur=3/2 vel=90
-note C3 at=71/2 dur=1/2 vel=90
-note D3 at=36 dur=1 vel=90
-note D4 at=36 dur=1 vel=90
-note C5 at=36 dur=1 vel=90
-note F#4 at=73/2 dur=1/2 vel=90
-note G2 at=37 dur=1/2 vel=90
-note G4 at=37 dur=2 vel=90
-note D4 at=37 dur=3 vel=90
-note B4 at=37 dur=3 vel=90
-note A2 at=75/2 dur=1/2 vel=90
-note B2 at=38 dur=1 vel=90
-note G2 at=39 dur=1 vel=90
-note F4 at=39 dur=1 vel=90
-note C3 at=40 dur=2 vel=90
-note C4 at=40 dur=2 vel=90
-note E4 at=40 dur=2 vel=90
-note G4 at=40 dur=2 vel=90
-note G2 at=42 dur=1 vel=90
-note D4 at=42 dur=1 vel=90
-note G4 at=42 dur=1 vel=90
-note B4 at=42 dur=1 vel=90
-note D4 at=43 dur=1/2 vel=90
-note F#2 at=43 dur=1 vel=90
-note A4 at=43 dur=3/2 vel=90
-note D5 at=43 dur=2 vel=90
-note C4 at=87/2 dur=1/2 vel=90
-note G2 at=44 dur=1 vel=90
-note B3 at=44 dur=1 vel=90
-note G4 at=89/2 dur=1/2 vel=90
-note A2 at=45 dur=1 vel=90
-note C4 at=45 dur=1 vel=90
-note F#4 at=45 dur=1 vel=90
-note C5 at=45 dur=1 vel=90
-note B2 at=46 dur=1 vel=90
-note D4 at=46 dur=2 vel=90
-note G4 at=46 dur=2 vel=90
-note B4 at=46 dur=2 vel=90
-note G2 at=47 dur=1 vel=90
-note D4 at=48 dur=1/2 vel=90
-note D3 at=48 dur=1 vel=90
-note A4 at=48 dur=1 vel=90
-note F#4 at=48 dur=3/2 vel=90
-note C4 at=97/2 dur=1/2 vel=90
-note E3 at=49 dur=1/2 vel=90
-note B3 at=49 dur=1 vel=90
-note G4 at=49 dur=3/2 vel=90
-note D3 at=99/2 dur=1/2 vel=90
-note E4 at=99/2 dur=1/2 vel=90
-note C3 at=50 dur=1/2 vel=90
-note E4 at=50 dur=1/2 vel=90
-note C4 at=50 dur=1 vel=90
-note B2 at=101/2 dur=1/2 vel=90
-note F#4 at=101/2 dur=1/2 vel=90
-note A4 at=101/2 dur=1/2 vel=90
-note A2 at=51 dur=1/2 vel=90
-note D4 at=51 dur=1 vel=90
-note G4 at=51 dur=1 vel=90
-note B4 at=51 dur=1 vel=90
-note G2 at=103/2 dur=1/2 vel=90
-note D3 at=52 dur=2 vel=90
-note D4 at=52 dur=2 vel=90
-note F#4 at=52 dur=2 vel=90
-note A4 at=52 dur=2 vel=90
-note D4 at=54 dur=1 vel=90
-note G4 at=54 dur=1 vel=90
-note B4 at=54 dur=1 vel=90
-note G3 at=54 dur=2 vel=90
-note D4 at=55 dur=2 vel=90
-note A4 at=55 dur=2 vel=90
-note D5 at=55 dur=2 vel=90
-note F#3 at=56 dur=1 vel=90
-note G4 at=57 dur=1/2 vel=90
-note E4 at=57 dur=1 vel=90
-note C5 at=57 dur=1 vel=90
-note E3 at=57 dur=3/2 vel=90
-note F#4 at=115/2 dur=1/2 vel=90
-note B4 at=58 dur=1 vel=90
-note E4 at=58 dur=2 vel=90
-note G4 at=58 dur=2 vel=90
-note D3 at=117/2 dur=1/2 vel=90
-note C3 at=59 dur=1 vel=90
-note A4 at=59 dur=2 vel=90
-note D4 at=60 dur=1/2 vel=90
-note D3 at=60 dur=1 vel=90
-note F#4 at=60 dur=1 vel=90
-note C4 at=121/2 dur=1/2 vel=90
-note G2 at=61 dur=2 vel=90
-note B3 at=61 dur=2 vel=90
-note D4 at=61 dur=2 vel=90
-note G4 at=61 dur=2 vel=90
+note G2 track=Piano at=0 dur=1 vel=90
+note B3 track=Piano at=0 dur=1 vel=90
+note D4 track=Piano at=0 dur=1 vel=90
+note G4 track=Piano at=0 dur=1 vel=90
+note G3 track=Piano at=1 dur=1 vel=90
+note B3 track=Piano at=1 dur=1 vel=90
+note D4 track=Piano at=1 dur=1 vel=90
+note G4 track=Piano at=1 dur=2 vel=90
+note C4 track=Piano at=2 dur=1/2 vel=90
+note E3 track=Piano at=2 dur=1 vel=90
+note E4 track=Piano at=2 dur=1 vel=90
+note B3 track=Piano at=5/2 dur=1/2 vel=90
+note F#3 track=Piano at=3 dur=1 vel=90
+note A3 track=Piano at=3 dur=1 vel=90
+note D4 track=Piano at=3 dur=1 vel=90
+note D5 track=Piano at=3 dur=1 vel=90
+note G3 track=Piano at=4 dur=1 vel=90
+note B4 track=Piano at=4 dur=3/2 vel=90
+note D4 track=Piano at=4 dur=2 vel=90
+note D3 track=Piano at=5 dur=1 vel=90
+note F#3 track=Piano at=5 dur=1 vel=90
+note A4 track=Piano at=11/2 dur=1/2 vel=90
+note E3 track=Piano at=6 dur=1 vel=90
+note G3 track=Piano at=6 dur=1 vel=90
+note B3 track=Piano at=6 dur=1 vel=90
+note G4 track=Piano at=6 dur=1 vel=90
+note C4 track=Piano at=7 dur=1/2 vel=90
+note E4 track=Piano at=7 dur=1/2 vel=90
+note C3 track=Piano at=7 dur=1 vel=90
+note G4 track=Piano at=7 dur=3/2 vel=90
+note B3 track=Piano at=15/2 dur=1/2 vel=90
+note D4 track=Piano at=15/2 dur=1/2 vel=90
+note B2 track=Piano at=8 dur=1/2 vel=90
+note E4 track=Piano at=8 dur=1/2 vel=90
+note C4 track=Piano at=8 dur=1 vel=90
+note A2 track=Piano at=17/2 dur=1/2 vel=90
+note F#4 track=Piano at=17/2 dur=1/2 vel=90
+note A4 track=Piano at=17/2 dur=1/2 vel=90
+note G2 track=Piano at=9 dur=1 vel=90
+note D4 track=Piano at=9 dur=1 vel=90
+note G4 track=Piano at=9 dur=1 vel=90
+note B4 track=Piano at=9 dur=1 vel=90
+note D3 track=Piano at=10 dur=2 vel=90
+note D4 track=Piano at=10 dur=2 vel=90
+note F#4 track=Piano at=10 dur=2 vel=90
+note A4 track=Piano at=10 dur=2 vel=90
+note G2 track=Piano at=12 dur=1 vel=90
+note D4 track=Piano at=12 dur=1 vel=90
+note G4 track=Piano at=12 dur=1 vel=90
+note B4 track=Piano at=12 dur=1 vel=90
+note F#2 track=Piano at=13 dur=1 vel=90
+note A3 track=Piano at=13 dur=1 vel=90
+note D4 track=Piano at=13 dur=1 vel=90
+note D5 track=Piano at=13 dur=2 vel=90
+note G2 track=Piano at=14 dur=1 vel=90
+note B3 track=Piano at=14 dur=1 vel=90
+note E4 track=Piano at=14 dur=1 vel=90
+note A2 track=Piano at=15 dur=1 vel=90
+note C4 track=Piano at=15 dur=1 vel=90
+note F#4 track=Piano at=15 dur=1 vel=90
+note C5 track=Piano at=15 dur=1 vel=90
+note B2 track=Piano at=16 dur=1 vel=90
+note D4 track=Piano at=16 dur=1 vel=90
+note B4 track=Piano at=16 dur=1 vel=90
+note G4 track=Piano at=16 dur=2 vel=90
+note C3 track=Piano at=17 dur=1 vel=90
+note E4 track=Piano at=17 dur=1 vel=90
+note A4 track=Piano at=17 dur=2 vel=90
+note D4 track=Piano at=18 dur=1/2 vel=90
+note D3 track=Piano at=18 dur=1 vel=90
+note F#4 track=Piano at=18 dur=1 vel=90
+note C4 track=Piano at=37/2 dur=1/2 vel=90
+note G2 track=Piano at=19 dur=2 vel=90
+note B3 track=Piano at=19 dur=2 vel=90
+note D4 track=Piano at=19 dur=2 vel=90
+note G4 track=Piano at=19 dur=2 vel=90
+note G2 track=Piano at=21 dur=1 vel=90
+note D4 track=Piano at=21 dur=1 vel=90
+note B4 track=Piano at=21 dur=1 vel=90
+note G4 track=Piano at=21 dur=3/2 vel=90
+note G2 track=Piano at=22 dur=1 vel=90
+note D4 track=Piano at=22 dur=1 vel=90
+note B4 track=Piano at=22 dur=1 vel=90
+note F#4 track=Piano at=45/2 dur=1/2 vel=90
+note E4 track=Piano at=23 dur=1/2 vel=90
+note A2 track=Piano at=23 dur=1 vel=90
+note C4 track=Piano at=23 dur=1 vel=90
+note C5 track=Piano at=23 dur=1 vel=90
+note F#4 track=Piano at=47/2 dur=1/2 vel=90
+note B3 track=Piano at=24 dur=1/2 vel=90
+note B2 track=Piano at=24 dur=1 vel=90
+note D5 track=Piano at=24 dur=1 vel=90
+note G4 track=Piano at=24 dur=3/2 vel=90
+note A3 track=Piano at=49/2 dur=1/2 vel=90
+note B3 track=Piano at=25 dur=1/2 vel=90
+note B2 track=Piano at=25 dur=3/2 vel=90
+note D5 track=Piano at=25 dur=3/2 vel=90
+note C4 track=Piano at=51/2 dur=1/2 vel=90
+note A4 track=Piano at=51/2 dur=1/2 vel=90
+note G4 track=Piano at=26 dur=1/2 vel=90
+note D4 track=Piano at=26 dur=1 vel=90
+note A2 track=Piano at=53/2 dur=1/2 vel=90
+note F#4 track=Piano at=53/2 dur=1/2 vel=90
+note C5 track=Piano at=53/2 dur=1/2 vel=90
+note G2 track=Piano at=27 dur=1 vel=90
+note D4 track=Piano at=27 dur=1 vel=90
+note G4 track=Piano at=27 dur=1 vel=90
+note B4 track=Piano at=27 dur=1 vel=90
+note D3 track=Piano at=28 dur=2 vel=90
+note D4 track=Piano at=28 dur=2 vel=90
+note F#4 track=Piano at=28 dur=2 vel=90
+note A4 track=Piano at=28 dur=2 vel=90
+note B3 track=Piano at=30 dur=1 vel=90
+note E4 track=Piano at=30 dur=1 vel=90
+note G4 track=Piano at=30 dur=1 vel=90
+note E3 track=Piano at=30 dur=2 vel=90
+note G3 track=Piano at=31 dur=1 vel=90
+note E4 track=Piano at=31 dur=1 vel=90
+note B4 track=Piano at=31 dur=2 vel=90
+note F#4 track=Piano at=32 dur=1/2 vel=90
+note D3 track=Piano at=32 dur=1 vel=90
+note A3 track=Piano at=32 dur=1 vel=90
+note G4 track=Piano at=65/2 dur=1/2 vel=90
+note C3 track=Piano at=33 dur=1 vel=90
+note E4 track=Piano at=33 dur=1 vel=90
+note A4 track=Piano at=33 dur=1 vel=90
+note C5 track=Piano at=33 dur=1 vel=90
+note A4 track=Piano at=34 dur=1 vel=90
+note B2 track=Piano at=34 dur=3/2 vel=90
+note D4 track=Piano at=34 dur=2 vel=90
+note D5 track=Piano at=34 dur=2 vel=90
+note G4 track=Piano at=35 dur=3/2 vel=90
+note C3 track=Piano at=71/2 dur=1/2 vel=90
+note D3 track=Piano at=36 dur=1 vel=90
+note D4 track=Piano at=36 dur=1 vel=90
+note C5 track=Piano at=36 dur=1 vel=90
+note F#4 track=Piano at=73/2 dur=1/2 vel=90
+note G2 track=Piano at=37 dur=1/2 vel=90
+note G4 track=Piano at=37 dur=2 vel=90
+note D4 track=Piano at=37 dur=3 vel=90
+note B4 track=Piano at=37 dur=3 vel=90
+note A2 track=Piano at=75/2 dur=1/2 vel=90
+note B2 track=Piano at=38 dur=1 vel=90
+note G2 track=Piano at=39 dur=1 vel=90
+note F4 track=Piano at=39 dur=1 vel=90
+note C3 track=Piano at=40 dur=2 vel=90
+note C4 track=Piano at=40 dur=2 vel=90
+note E4 track=Piano at=40 dur=2 vel=90
+note G4 track=Piano at=40 dur=2 vel=90
+note G2 track=Piano at=42 dur=1 vel=90
+note D4 track=Piano at=42 dur=1 vel=90
+note G4 track=Piano at=42 dur=1 vel=90
+note B4 track=Piano at=42 dur=1 vel=90
+note D4 track=Piano at=43 dur=1/2 vel=90
+note F#2 track=Piano at=43 dur=1 vel=90
+note A4 track=Piano at=43 dur=3/2 vel=90
+note D5 track=Piano at=43 dur=2 vel=90
+note C4 track=Piano at=87/2 dur=1/2 vel=90
+note G2 track=Piano at=44 dur=1 vel=90
+note B3 track=Piano at=44 dur=1 vel=90
+note G4 track=Piano at=89/2 dur=1/2 vel=90
+note A2 track=Piano at=45 dur=1 vel=90
+note C4 track=Piano at=45 dur=1 vel=90
+note F#4 track=Piano at=45 dur=1 vel=90
+note C5 track=Piano at=45 dur=1 vel=90
+note B2 track=Piano at=46 dur=1 vel=90
+note D4 track=Piano at=46 dur=2 vel=90
+note G4 track=Piano at=46 dur=2 vel=90
+note B4 track=Piano at=46 dur=2 vel=90
+note G2 track=Piano at=47 dur=1 vel=90
+note D4 track=Piano at=48 dur=1/2 vel=90
+note D3 track=Piano at=48 dur=1 vel=90
+note A4 track=Piano at=48 dur=1 vel=90
+note F#4 track=Piano at=48 dur=3/2 vel=90
+note C4 track=Piano at=97/2 dur=1/2 vel=90
+note E3 track=Piano at=49 dur=1/2 vel=90
+note B3 track=Piano at=49 dur=1 vel=90
+note G4 track=Piano at=49 dur=3/2 vel=90
+note D3 track=Piano at=99/2 dur=1/2 vel=90
+note E4 track=Piano at=99/2 dur=1/2 vel=90
+note C3 track=Piano at=50 dur=1/2 vel=90
+note E4 track=Piano at=50 dur=1/2 vel=90
+note C4 track=Piano at=50 dur=1 vel=90
+note B2 track=Piano at=101/2 dur=1/2 vel=90
+note F#4 track=Piano at=101/2 dur=1/2 vel=90
+note A4 track=Piano at=101/2 dur=1/2 vel=90
+note A2 track=Piano at=51 dur=1/2 vel=90
+note D4 track=Piano at=51 dur=1 vel=90
+note G4 track=Piano at=51 dur=1 vel=90
+note B4 track=Piano at=51 dur=1 vel=90
+note G2 track=Piano at=103/2 dur=1/2 vel=90
+note D3 track=Piano at=52 dur=2 vel=90
+note D4 track=Piano at=52 dur=2 vel=90
+note F#4 track=Piano at=52 dur=2 vel=90
+note A4 track=Piano at=52 dur=2 vel=90
+note D4 track=Piano at=54 dur=1 vel=90
+note G4 track=Piano at=54 dur=1 vel=90
+note B4 track=Piano at=54 dur=1 vel=90
+note G3 track=Piano at=54 dur=2 vel=90
+note D4 track=Piano at=55 dur=2 vel=90
+note A4 track=Piano at=55 dur=2 vel=90
+note D5 track=Piano at=55 dur=2 vel=90
+note F#3 track=Piano at=56 dur=1 vel=90
+note G4 track=Piano at=57 dur=1/2 vel=90
+note E4 track=Piano at=57 dur=1 vel=90
+note C5 track=Piano at=57 dur=1 vel=90
+note E3 track=Piano at=57 dur=3/2 vel=90
+note F#4 track=Piano at=115/2 dur=1/2 vel=90
+note B4 track=Piano at=58 dur=1 vel=90
+note E4 track=Piano at=58 dur=2 vel=90
+note G4 track=Piano at=58 dur=2 vel=90
+note D3 track=Piano at=117/2 dur=1/2 vel=90
+note C3 track=Piano at=59 dur=1 vel=90
+note A4 track=Piano at=59 dur=2 vel=90
+note D4 track=Piano at=60 dur=1/2 vel=90
+note D3 track=Piano at=60 dur=1 vel=90
+note F#4 track=Piano at=60 dur=1 vel=90
+note C4 track=Piano at=121/2 dur=1/2 vel=90
+note G2 track=Piano at=61 dur=2 vel=90
+note B3 track=Piano at=61 dur=2 vel=90
+note D4 track=Piano at=61 dur=2 vel=90
+note G4 track=Piano at=61 dur=2 vel=90

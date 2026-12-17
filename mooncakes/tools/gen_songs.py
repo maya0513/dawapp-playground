@@ -11,7 +11,7 @@ Nothing here is reproduced from memory.
 import os, struct
 from fractions import Fraction
 
-ROOT = os.path.join(os.path.dirname(__file__), "..")
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 
@@ -67,7 +67,7 @@ def gen_sakura():
         for start, note, dur in bar:
             at = Fraction(bi * BAR + start, Q)
             lines.append(
-                f"note {note_name(note)} at={at} dur={Fraction(dur, Q)} vel=100"
+                f"note {note_name(note)} track=Melody at={at} dur={Fraction(dur, Q)} vel=100"
             )
     # pad chords: Dm, Dm, Bb, F, Dm, A7-ish colour, following the melody
     chords = [
@@ -79,15 +79,15 @@ def gen_sakura():
     lines.append("track Pad instrument=pad pan=0.2")
     for at, chord in chords:
         for name in chord:
-            lines.append(f"note {name} at={at} dur=8 vel=52")
+            lines.append(f"note {name} track=Pad at={at} dur=8 vel=52")
     lines.append("track Bass instrument=bass pan=0")
     roots = ["D2"] * 4 + ["A1"] * 2 + ["D2"] * 2 + ["A1"] * 2 + ["D2"] * 2 + ["G2", "D2"]
     for i, root in enumerate(roots):
-        lines.append(f"note {root} at={i * 4} dur=4 vel=78")
+        lines.append(f"note {root} track=Bass at={i * 4} dur=4 vel=78")
     lines.append("track Piano instrument=piano pan=0.35")
     for bi in range(14):
         for step, name in [(0, "D4"), (1, "F4"), (2, "A4"), (3, "F4")]:
-            lines.append(f"note {name} at={bi * 4 + step} dur=1 vel=44")
+            lines.append(f"note {name} track=Piano at={bi * 4 + step} dur=1 vel=44")
     lines += [
         "entity id=form1 plane=structure kind=section at=0 dur=56 label=whole",
         "entity id=room plane=spatial kind=environment at=0 dur=56 label=hall reverb=soft",
@@ -179,7 +179,7 @@ def gen_piece(slug, source, title):
         if dur <= 0:
             dur = ppq // 4
         lines.append(
-            f"note {spelled(pitch)} at={frac(start, ppq)} dur={frac(dur, ppq)} vel={vel}"
+            f"note {spelled(pitch)} track=Piano at={frac(start, ppq)} dur={frac(dur, ppq)} vel={vel}"
         )
     out = os.path.join(ROOT, "songs", slug, slug + ".daw")
     open(out, "w").write("\n".join(lines) + "\n")

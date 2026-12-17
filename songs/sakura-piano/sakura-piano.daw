@@ -1,279 +1,279 @@
-# Converted from source/NGS04-Sakura-Piano.mid by tools/gen_songs.py.
+# Converted from source/NGS04-Sakura-Piano.mid by mooncakes/tools/gen_songs.py.
 title Sakura piano arrangement
 bpm 92.00
 track Piano instrument=piano pan=0
-note A3 at=0 dur=1181/1024 vel=38
-note A#2 at=5/512 dur=1083/512 vel=64
-note D4 at=49/512 dur=1083/1024 vel=38
-note D2 at=33/256 dur=1049/1024 vel=27
-note A2 at=33/256 dur=1049/1024 vel=43
-note F4 at=99/512 dur=983/1024 vel=23
-note A4 at=149/512 dur=747/1024 vel=37
-note A4 at=1047/1024 dur=1149/1024 vel=27
-note D5 at=287/256 dur=131/128 vel=27
-note A3 at=591/512 dur=507/512 vel=33
-note D4 at=591/512 dur=507/512 vel=33
-note F4 at=591/512 dur=507/512 vel=47
-note F5 at=1249/1024 dur=947/1024 vel=27
-note A5 at=675/512 dur=423/512 vel=41
-note A#2 at=2 dur=17/8 vel=45
-note A3 at=2061/1024 dur=575/512 vel=31
-note D4 at=2163/1024 dur=131/128 vel=31
-note D2 at=2197/1024 dur=507/512 vel=35
-note A2 at=2197/1024 dur=507/512 vel=50
-note F4 at=2265/1024 dur=473/512 vel=31
-note A4 at=2367/1024 dur=715/1024 vel=45
-note A4 at=771/256 dur=1139/1024 vel=35
-note D5 at=795/256 dur=1043/1024 vel=35
-note A3 at=803/256 dur=1011/1024 vel=41
-note D4 at=803/256 dur=1011/1024 vel=41
-note F4 at=803/256 dur=1011/1024 vel=55
-note F5 at=819/256 dur=947/1024 vel=35
-note A5 at=843/256 dur=851/1024 vel=49
-note A#2 at=4 dur=11389/512 vel=51
-note A3 at=4099/1024 dur=315/512 vel=38
-note D4 at=1049/256 dur=533/1024 vel=38
-note D2 at=1057/256 dur=1049/1024 vel=42
-note A2 at=1057/256 dur=1049/1024 vel=57
-note F4 at=4293/1024 dur=109/256 vel=38
-note A4 at=2195/512 dur=339/1024 vel=52
-note A3 at=2385/512 dur=467/1024 vel=46
-note A4 at=2385/512 dur=467/1024 vel=60
-note A3 at=2639/512 dur=29/64 vel=60
-note D4 at=2639/512 dur=29/64 vel=60
-note F4 at=2639/512 dur=29/64 vel=74
-note A4 at=2639/512 dur=245/512 vel=60
-note A5 at=2639/512 dur=245/512 vel=74
-note F4 at=5783/1024 dur=495/1024 vel=59
-note F5 at=5783/1024 dur=495/1024 vel=73
-note F2 at=6293/1024 dur=507/512 vel=75
-note D3 at=6293/1024 dur=507/512 vel=91
-note E5 at=6293/1024 dur=507/512 vel=103
-note E4 at=6293/1024 dur=1065/1024 vel=89
-note A4 at=6293/1024 dur=1013/512 vel=85
-note F3 at=1827/256 dur=1011/1024 vel=67
-note A3 at=1827/256 dur=1011/1024 vel=81
-note D4 at=1827/256 dur=1011/1024 vel=62
-note D5 at=1827/256 dur=1011/1024 vel=76
-note G2 at=2081/256 dur=1049/1024 vel=72
-note D3 at=2081/256 dur=1049/1024 vel=86
-note E4 at=2081/256 dur=1049/1024 vel=91
-note A#4 at=2081/256 dur=1049/1024 vel=91
-note E5 at=2081/256 dur=1049/1024 vel=105
-note E4 at=4687/512 dur=29/64 vel=67
-note E5 at=4687/512 dur=29/64 vel=81
-note G3 at=4687/512 dur=507/512 vel=67
-note A#3 at=4687/512 dur=507/512 vel=81
-note D4 at=9879/1024 dur=469/1024 vel=61
-note D5 at=9879/1024 dur=469/1024 vel=75
-note A#3 at=10389/1024 dur=1013/512 vel=54
-note A#4 at=10389/1024 dur=1013/512 vel=68
-note G2 at=2851/256 dur=1011/1024 vel=68
-note E3 at=2851/256 dur=1011/1024 vel=82
-note D4 at=2851/256 dur=1011/1024 vel=41
-note E4 at=2851/256 dur=1011/1024 vel=55
-note A2 at=3105/256 dur=3079/1024 vel=28
-note E3 at=3105/256 dur=3079/1024 vel=42
-note A3 at=3105/256 dur=3079/1024 vel=28
-note C#4 at=3105/256 dur=3079/1024 vel=28
-note E4 at=3105/256 dur=3079/1024 vel=28
-note A4 at=3105/256 dur=3079/1024 vel=42
-note D2 at=4129/256 dur=1049/1024 vel=44
-note A2 at=4129/256 dur=1049/1024 vel=46
-note F3 at=4129/256 dur=1049/1024 vel=60
-note D4 at=4129/256 dur=1049/1024 vel=46
-note D5 at=4129/256 dur=1049/1024 vel=60
-note A3 at=8783/512 dur=507/512 vel=41
-note D4 at=8783/512 dur=507/512 vel=41
-note F4 at=8783/512 dur=507/512 vel=55
-note D5 at=8783/512 dur=507/512 vel=55
-note G2 at=18581/1024 dur=507/512 vel=45
-note D3 at=18581/1024 dur=507/512 vel=45
-note A#3 at=18581/1024 dur=507/512 vel=59
-note E4 at=18581/1024 dur=1013/512 vel=45
-note E5 at=18581/1024 dur=1013/512 vel=59
-note D4 at=4899/256 dur=1011/1024 vel=49
-note A#4 at=4899/256 dur=1011/1024 vel=63
-note F2 at=5153/256 dur=1049/1024 vel=58
-note D3 at=5153/256 dur=1049/1024 vel=59
-note A3 at=5153/256 dur=1049/1024 vel=73
-note D4 at=5153/256 dur=1049/1024 vel=59
-note D5 at=5153/256 dur=1049/1024 vel=73
-note A3 at=10831/512 dur=507/512 vel=56
-note D4 at=10831/512 dur=507/512 vel=56
-note A4 at=10831/512 dur=507/512 vel=70
-note D5 at=10831/512 dur=507/512 vel=70
-note A2 at=22677/1024 dur=507/512 vel=62
-note A3 at=22677/1024 dur=507/512 vel=77
-note E4 at=22677/1024 dur=1013/512 vel=63
-note E5 at=22677/1024 dur=1013/512 vel=77
-note G3 at=5923/256 dur=1011/1024 vel=70
-note C#4 at=5923/256 dur=1011/1024 vel=84
-note F3 at=6177/256 dur=275/256 vel=62
-note D4 at=6177/256 dur=275/256 vel=54
-note D5 at=6177/256 dur=129/64 vel=62
-note A#2 at=6177/256 dur=10307/1024 vel=62
-note E5 at=12879/512 dur=507/512 vel=74
-note G3 at=12879/512 dur=1065/1024 vel=68
-note E4 at=12879/512 dur=1065/1024 vel=60
-note F5 at=26773/1024 dur=507/512 vel=81
-note A2 at=26773/1024 dur=1065/1024 vel=75
-note F4 at=26773/1024 dur=1065/1024 vel=67
-note C#5 at=26773/1024 dur=1013/512 vel=78
-note A3 at=26773/1024 dur=3131/1024 vel=75
-note E5 at=6947/256 dur=1011/1024 vel=81
-note G2 at=6947/256 dur=531/512 vel=75
-note E4 at=6947/256 dur=531/512 vel=67
-note D5 at=7201/256 dur=1049/1024 vel=81
-note F2 at=7201/256 dur=275/256 vel=74
-note D4 at=7201/256 dur=275/256 vel=67
-note A4 at=7201/256 dur=129/64 vel=75
-note C#4 at=14927/512 dur=565/1024 vel=81
-note E5 at=14927/512 dur=565/1024 vel=81
-note F3 at=14927/512 dur=1065/1024 vel=81
-note D4 at=30359/1024 dur=209/512 vel=80
-note D5 at=30359/1024 dur=285/512 vel=85
-note G3 at=30869/1024 dur=1065/1024 vel=97
-note G4 at=30869/1024 dur=1479/1024 vel=97
-note A#4 at=30869/1024 dur=1013/512 vel=92
-note E4 at=7971/256 dur=29/64 vel=76
-note G2 at=7971/256 dur=1011/1024 vel=78
-note D4 at=32389/1024 dur=233/512 vel=70
-note F4 at=32389/1024 dur=233/512 vel=84
-note A4 at=8225/256 dur=1049/1024 vel=68
-note A2 at=8225/256 dur=275/256 vel=62
-note C#4 at=8225/256 dur=275/256 vel=54
-note E4 at=8225/256 dur=275/256 vel=54
-note F4 at=16975/512 dur=507/512 vel=70
-note D4 at=16975/512 dur=1065/1024 vel=56
-note A#2 at=16975/512 dur=4869/256 vel=61
-note A4 at=34965/1024 dur=507/512 vel=75
-note A2 at=34965/1024 dur=1065/1024 vel=64
-note C4 at=34965/1024 dur=1065/1024 vel=61
-note E4 at=34965/1024 dur=1065/1024 vel=61
-note D4 at=8995/256 dur=29/64 vel=73
-note A#4 at=8995/256 dur=1011/1024 vel=79
-note G2 at=8995/256 dur=531/512 vel=68
-note A#3 at=8995/256 dur=531/512 vel=65
-note E4 at=36485/1024 dur=233/512 vel=76
-note A4 at=9249/256 dur=1049/1024 vel=100
-note D2 at=9249/256 dur=275/256 vel=91
-note F4 at=9249/256 dur=275/256 vel=86
-note A3 at=9249/256 dur=1615/1024 vel=86
-note D4 at=19023/512 dur=63/128 vel=75
-note A4 at=19023/512 dur=63/128 vel=89
-note F2 at=19023/512 dur=565/1024 vel=81
-note F4 at=38551/1024 dur=509/1024 vel=84
-note G2 at=38551/1024 dur=285/512 vel=77
-note B3 at=38551/1024 dur=285/512 vel=70
-note D4 at=38551/1024 dur=285/512 vel=70
-note A2 at=39061/1024 dur=1065/1024 vel=71
-note C#4 at=39061/1024 dur=1013/512 vel=59
-note E4 at=39061/1024 dur=1013/512 vel=73
-note A3 at=10019/256 dur=565/1024 vel=62
-note G3 at=40581/1024 dur=415/1024 vel=53
-note F3 at=10273/256 dur=275/256 vel=36
-note D5 at=10273/256 dur=275/256 vel=36
-note D4 at=20817/512 dur=467/1024 vel=35
-note A4 at=20817/512 dur=467/1024 vel=30
-note A3 at=21071/512 dur=1065/1024 vel=40
-note E5 at=21071/512 dur=1065/1024 vel=36
-note E4 at=42647/1024 dur=469/1024 vel=43
-note A4 at=42647/1024 dur=469/1024 vel=38
-note D4 at=43157/1024 dur=1065/1024 vel=48
-note F5 at=43157/1024 dur=1065/1024 vel=44
-note F4 at=43667/1024 dur=29/64 vel=53
-note A4 at=43667/1024 dur=29/64 vel=48
-note C4 at=11043/256 dur=531/512 vel=50
-note E5 at=11043/256 dur=531/512 vel=50
-note F4 at=44677/1024 dur=233/512 vel=42
-note A4 at=44677/1024 dur=233/512 vel=56
-note D5 at=11297/256 dur=275/256 vel=50
-note A#3 at=11297/256 dur=1083/512 vel=50
-note F4 at=22865/512 dur=467/1024 vel=42
-note A#4 at=22865/512 dur=467/1024 vel=56
-note E5 at=23119/512 dur=565/1024 vel=50
-note F4 at=46743/1024 dur=469/1024 vel=42
-note A#4 at=46743/1024 dur=469/1024 vel=56
-note D5 at=46743/1024 dur=285/512 vel=50
-note A3 at=47253/1024 dur=1065/1024 vel=50
-note A#4 at=47253/1024 dur=1013/512 vel=45
-note D4 at=47763/1024 dur=29/64 vel=38
-note F4 at=47763/1024 dur=29/64 vel=52
-note G3 at=12067/256 dur=1011/1024 vel=37
-note C#4 at=48773/1024 dur=233/512 vel=41
-note F4 at=48773/1024 dur=233/512 vel=36
-note A4 at=12321/256 dur=275/256 vel=36
-note C3 at=12321/256 dur=101/32 vel=36
-note C4 at=24913/512 dur=467/1024 vel=30
-note F4 at=24913/512 dur=467/1024 vel=44
-note F4 at=25167/512 dur=1065/1024 vel=41
-note A3 at=50839/1024 dur=469/1024 vel=36
-note C4 at=50839/1024 dur=469/1024 vel=50
-note A4 at=51349/1024 dur=1065/1024 vel=46
-note C4 at=51859/1024 dur=29/64 vel=41
-note F4 at=51859/1024 dur=29/64 vel=55
-note A#4 at=13091/256 dur=531/512 vel=52
-note A#2 at=13091/256 dur=14353/1024 vel=51
-note C#4 at=52869/1024 dur=233/512 vel=46
-note E4 at=52869/1024 dur=233/512 vel=60
-note A4 at=13345/256 dur=1049/1024 vel=56
-note F2 at=13345/256 dur=275/256 vel=54
-note A3 at=26961/512 dur=467/1024 vel=48
-note D4 at=26961/512 dur=467/1024 vel=62
-note E2 at=27215/512 dur=565/1024 vel=54
-note A4 at=27215/512 dur=565/1024 vel=76
-note G#3 at=54935/1024 dur=469/1024 vel=64
-note B3 at=54935/1024 dur=469/1024 vel=78
-note D2 at=54935/1024 dur=285/512 vel=49
-note F4 at=54935/1024 dur=285/512 vel=72
-note A2 at=55445/1024 dur=1013/512 vel=42
-note E4 at=55445/1024 dur=1013/512 vel=64
-note A3 at=55955/1024 dur=1009/1024 vel=57
-note C#4 at=55955/1024 dur=1009/1024 vel=71
-note A3 at=56965/1024 dur=233/512 vel=51
-note C#4 at=56965/1024 dur=233/512 vel=61
-note F3 at=14369/256 dur=541/1024 vel=81
-note D2 at=14369/256 dur=301/512 vel=65
-note A2 at=14369/256 dur=301/512 vel=67
-note D4 at=14369/256 dur=275/256 vel=72
-note D5 at=14369/256 dur=275/256 vel=82
-note A4 at=14369/256 dur=129/64 vel=80
-note D3 at=29009/512 dur=71/128 vel=75
-note A3 at=29263/512 dur=565/1024 vel=77
-note D4 at=29263/512 dur=1065/1024 vel=69
-note D5 at=29263/512 dur=1065/1024 vel=79
-note F4 at=59031/1024 dur=209/512 vel=75
-note A#3 at=59541/1024 dur=285/512 vel=83
-note G4 at=59541/1024 dur=285/512 vel=83
-note D4 at=59541/1024 dur=1013/512 vel=94
-note E4 at=59541/1024 dur=1013/512 vel=108
-note E5 at=59541/1024 dur=1013/512 vel=102
-note A3 at=60051/1024 dur=565/1024 vel=86
-note A4 at=60051/1024 dur=565/1024 vel=86
-note G3 at=15139/256 dur=565/1024 vel=89
-note A#4 at=15139/256 dur=565/1024 vel=89
-note A#3 at=61061/1024 dur=415/1024 vel=87
-note G4 at=61061/1024 dur=415/1024 vel=87
-note F3 at=15393/256 dur=541/1024 vel=81
-note D2 at=15393/256 dur=301/512 vel=65
-note A2 at=15393/256 dur=301/512 vel=67
-note D4 at=15393/256 dur=275/256 vel=67
-note D5 at=15393/256 dur=275/256 vel=77
-note A4 at=15393/256 dur=4091/1024 vel=75
-note D3 at=31057/512 dur=71/128 vel=76
-note A3 at=31311/512 dur=565/1024 vel=78
-note D4 at=31311/512 dur=1065/1024 vel=70
-note D5 at=31311/512 dur=1065/1024 vel=84
-note F4 at=63127/1024 dur=209/512 vel=74
-note E4 at=63637/1024 dur=509/1024 vel=73
-note A3 at=63637/1024 dur=285/512 vel=73
-note E4 at=63637/1024 dur=1013/512 vel=87
-note C5 at=63637/1024 dur=1013/512 vel=92
-note E5 at=63637/1024 dur=1013/512 vel=106
-note C4 at=64147/1024 dur=63/128 vel=89
-note E3 at=64147/1024 dur=565/1024 vel=75
-note A3 at=16163/256 dur=63/128 vel=90
-note C3 at=16163/256 dur=565/1024 vel=75
-note A2 at=65157/1024 dur=415/1024 vel=73
-note E3 at=65157/1024 dur=415/1024 vel=87
+note A3 track=Piano at=0 dur=1181/1024 vel=38
+note A#2 track=Piano at=5/512 dur=1083/512 vel=64
+note D4 track=Piano at=49/512 dur=1083/1024 vel=38
+note D2 track=Piano at=33/256 dur=1049/1024 vel=27
+note A2 track=Piano at=33/256 dur=1049/1024 vel=43
+note F4 track=Piano at=99/512 dur=983/1024 vel=23
+note A4 track=Piano at=149/512 dur=747/1024 vel=37
+note A4 track=Piano at=1047/1024 dur=1149/1024 vel=27
+note D5 track=Piano at=287/256 dur=131/128 vel=27
+note A3 track=Piano at=591/512 dur=507/512 vel=33
+note D4 track=Piano at=591/512 dur=507/512 vel=33
+note F4 track=Piano at=591/512 dur=507/512 vel=47
+note F5 track=Piano at=1249/1024 dur=947/1024 vel=27
+note A5 track=Piano at=675/512 dur=423/512 vel=41
+note A#2 track=Piano at=2 dur=17/8 vel=45
+note A3 track=Piano at=2061/1024 dur=575/512 vel=31
+note D4 track=Piano at=2163/1024 dur=131/128 vel=31
+note D2 track=Piano at=2197/1024 dur=507/512 vel=35
+note A2 track=Piano at=2197/1024 dur=507/512 vel=50
+note F4 track=Piano at=2265/1024 dur=473/512 vel=31
+note A4 track=Piano at=2367/1024 dur=715/1024 vel=45
+note A4 track=Piano at=771/256 dur=1139/1024 vel=35
+note D5 track=Piano at=795/256 dur=1043/1024 vel=35
+note A3 track=Piano at=803/256 dur=1011/1024 vel=41
+note D4 track=Piano at=803/256 dur=1011/1024 vel=41
+note F4 track=Piano at=803/256 dur=1011/1024 vel=55
+note F5 track=Piano at=819/256 dur=947/1024 vel=35
+note A5 track=Piano at=843/256 dur=851/1024 vel=49
+note A#2 track=Piano at=4 dur=11389/512 vel=51
+note A3 track=Piano at=4099/1024 dur=315/512 vel=38
+note D4 track=Piano at=1049/256 dur=533/1024 vel=38
+note D2 track=Piano at=1057/256 dur=1049/1024 vel=42
+note A2 track=Piano at=1057/256 dur=1049/1024 vel=57
+note F4 track=Piano at=4293/1024 dur=109/256 vel=38
+note A4 track=Piano at=2195/512 dur=339/1024 vel=52
+note A3 track=Piano at=2385/512 dur=467/1024 vel=46
+note A4 track=Piano at=2385/512 dur=467/1024 vel=60
+note A3 track=Piano at=2639/512 dur=29/64 vel=60
+note D4 track=Piano at=2639/512 dur=29/64 vel=60
+note F4 track=Piano at=2639/512 dur=29/64 vel=74
+note A4 track=Piano at=2639/512 dur=245/512 vel=60
+note A5 track=Piano at=2639/512 dur=245/512 vel=74
+note F4 track=Piano at=5783/1024 dur=495/1024 vel=59
+note F5 track=Piano at=5783/1024 dur=495/1024 vel=73
+note F2 track=Piano at=6293/1024 dur=507/512 vel=75
+note D3 track=Piano at=6293/1024 dur=507/512 vel=91
+note E5 track=Piano at=6293/1024 dur=507/512 vel=103
+note E4 track=Piano at=6293/1024 dur=1065/1024 vel=89
+note A4 track=Piano at=6293/1024 dur=1013/512 vel=85
+note F3 track=Piano at=1827/256 dur=1011/1024 vel=67
+note A3 track=Piano at=1827/256 dur=1011/1024 vel=81
+note D4 track=Piano at=1827/256 dur=1011/1024 vel=62
+note D5 track=Piano at=1827/256 dur=1011/1024 vel=76
+note G2 track=Piano at=2081/256 dur=1049/1024 vel=72
+note D3 track=Piano at=2081/256 dur=1049/1024 vel=86
+note E4 track=Piano at=2081/256 dur=1049/1024 vel=91
+note A#4 track=Piano at=2081/256 dur=1049/1024 vel=91
+note E5 track=Piano at=2081/256 dur=1049/1024 vel=105
+note E4 track=Piano at=4687/512 dur=29/64 vel=67
+note E5 track=Piano at=4687/512 dur=29/64 vel=81
+note G3 track=Piano at=4687/512 dur=507/512 vel=67
+note A#3 track=Piano at=4687/512 dur=507/512 vel=81
+note D4 track=Piano at=9879/1024 dur=469/1024 vel=61
+note D5 track=Piano at=9879/1024 dur=469/1024 vel=75
+note A#3 track=Piano at=10389/1024 dur=1013/512 vel=54
+note A#4 track=Piano at=10389/1024 dur=1013/512 vel=68
+note G2 track=Piano at=2851/256 dur=1011/1024 vel=68
+note E3 track=Piano at=2851/256 dur=1011/1024 vel=82
+note D4 track=Piano at=2851/256 dur=1011/1024 vel=41
+note E4 track=Piano at=2851/256 dur=1011/1024 vel=55
+note A2 track=Piano at=3105/256 dur=3079/1024 vel=28
+note E3 track=Piano at=3105/256 dur=3079/1024 vel=42
+note A3 track=Piano at=3105/256 dur=3079/1024 vel=28
+note C#4 track=Piano at=3105/256 dur=3079/1024 vel=28
+note E4 track=Piano at=3105/256 dur=3079/1024 vel=28
+note A4 track=Piano at=3105/256 dur=3079/1024 vel=42
+note D2 track=Piano at=4129/256 dur=1049/1024 vel=44
+note A2 track=Piano at=4129/256 dur=1049/1024 vel=46
+note F3 track=Piano at=4129/256 dur=1049/1024 vel=60
+note D4 track=Piano at=4129/256 dur=1049/1024 vel=46
+note D5 track=Piano at=4129/256 dur=1049/1024 vel=60
+note A3 track=Piano at=8783/512 dur=507/512 vel=41
+note D4 track=Piano at=8783/512 dur=507/512 vel=41
+note F4 track=Piano at=8783/512 dur=507/512 vel=55
+note D5 track=Piano at=8783/512 dur=507/512 vel=55
+note G2 track=Piano at=18581/1024 dur=507/512 vel=45
+note D3 track=Piano at=18581/1024 dur=507/512 vel=45
+note A#3 track=Piano at=18581/1024 dur=507/512 vel=59
+note E4 track=Piano at=18581/1024 dur=1013/512 vel=45
+note E5 track=Piano at=18581/1024 dur=1013/512 vel=59
+note D4 track=Piano at=4899/256 dur=1011/1024 vel=49
+note A#4 track=Piano at=4899/256 dur=1011/1024 vel=63
+note F2 track=Piano at=5153/256 dur=1049/1024 vel=58
+note D3 track=Piano at=5153/256 dur=1049/1024 vel=59
+note A3 track=Piano at=5153/256 dur=1049/1024 vel=73
+note D4 track=Piano at=5153/256 dur=1049/1024 vel=59
+note D5 track=Piano at=5153/256 dur=1049/1024 vel=73
+note A3 track=Piano at=10831/512 dur=507/512 vel=56
+note D4 track=Piano at=10831/512 dur=507/512 vel=56
+note A4 track=Piano at=10831/512 dur=507/512 vel=70
+note D5 track=Piano at=10831/512 dur=507/512 vel=70
+note A2 track=Piano at=22677/1024 dur=507/512 vel=62
+note A3 track=Piano at=22677/1024 dur=507/512 vel=77
+note E4 track=Piano at=22677/1024 dur=1013/512 vel=63
+note E5 track=Piano at=22677/1024 dur=1013/512 vel=77
+note G3 track=Piano at=5923/256 dur=1011/1024 vel=70
+note C#4 track=Piano at=5923/256 dur=1011/1024 vel=84
+note F3 track=Piano at=6177/256 dur=275/256 vel=62
+note D4 track=Piano at=6177/256 dur=275/256 vel=54
+note D5 track=Piano at=6177/256 dur=129/64 vel=62
+note A#2 track=Piano at=6177/256 dur=10307/1024 vel=62
+note E5 track=Piano at=12879/512 dur=507/512 vel=74
+note G3 track=Piano at=12879/512 dur=1065/1024 vel=68
+note E4 track=Piano at=12879/512 dur=1065/1024 vel=60
+note F5 track=Piano at=26773/1024 dur=507/512 vel=81
+note A2 track=Piano at=26773/1024 dur=1065/1024 vel=75
+note F4 track=Piano at=26773/1024 dur=1065/1024 vel=67
+note C#5 track=Piano at=26773/1024 dur=1013/512 vel=78
+note A3 track=Piano at=26773/1024 dur=3131/1024 vel=75
+note E5 track=Piano at=6947/256 dur=1011/1024 vel=81
+note G2 track=Piano at=6947/256 dur=531/512 vel=75
+note E4 track=Piano at=6947/256 dur=531/512 vel=67
+note D5 track=Piano at=7201/256 dur=1049/1024 vel=81
+note F2 track=Piano at=7201/256 dur=275/256 vel=74
+note D4 track=Piano at=7201/256 dur=275/256 vel=67
+note A4 track=Piano at=7201/256 dur=129/64 vel=75
+note C#4 track=Piano at=14927/512 dur=565/1024 vel=81
+note E5 track=Piano at=14927/512 dur=565/1024 vel=81
+note F3 track=Piano at=14927/512 dur=1065/1024 vel=81
+note D4 track=Piano at=30359/1024 dur=209/512 vel=80
+note D5 track=Piano at=30359/1024 dur=285/512 vel=85
+note G3 track=Piano at=30869/1024 dur=1065/1024 vel=97
+note G4 track=Piano at=30869/1024 dur=1479/1024 vel=97
+note A#4 track=Piano at=30869/1024 dur=1013/512 vel=92
+note E4 track=Piano at=7971/256 dur=29/64 vel=76
+note G2 track=Piano at=7971/256 dur=1011/1024 vel=78
+note D4 track=Piano at=32389/1024 dur=233/512 vel=70
+note F4 track=Piano at=32389/1024 dur=233/512 vel=84
+note A4 track=Piano at=8225/256 dur=1049/1024 vel=68
+note A2 track=Piano at=8225/256 dur=275/256 vel=62
+note C#4 track=Piano at=8225/256 dur=275/256 vel=54
+note E4 track=Piano at=8225/256 dur=275/256 vel=54
+note F4 track=Piano at=16975/512 dur=507/512 vel=70
+note D4 track=Piano at=16975/512 dur=1065/1024 vel=56
+note A#2 track=Piano at=16975/512 dur=4869/256 vel=61
+note A4 track=Piano at=34965/1024 dur=507/512 vel=75
+note A2 track=Piano at=34965/1024 dur=1065/1024 vel=64
+note C4 track=Piano at=34965/1024 dur=1065/1024 vel=61
+note E4 track=Piano at=34965/1024 dur=1065/1024 vel=61
+note D4 track=Piano at=8995/256 dur=29/64 vel=73
+note A#4 track=Piano at=8995/256 dur=1011/1024 vel=79
+note G2 track=Piano at=8995/256 dur=531/512 vel=68
+note A#3 track=Piano at=8995/256 dur=531/512 vel=65
+note E4 track=Piano at=36485/1024 dur=233/512 vel=76
+note A4 track=Piano at=9249/256 dur=1049/1024 vel=100
+note D2 track=Piano at=9249/256 dur=275/256 vel=91
+note F4 track=Piano at=9249/256 dur=275/256 vel=86
+note A3 track=Piano at=9249/256 dur=1615/1024 vel=86
+note D4 track=Piano at=19023/512 dur=63/128 vel=75
+note A4 track=Piano at=19023/512 dur=63/128 vel=89
+note F2 track=Piano at=19023/512 dur=565/1024 vel=81
+note F4 track=Piano at=38551/1024 dur=509/1024 vel=84
+note G2 track=Piano at=38551/1024 dur=285/512 vel=77
+note B3 track=Piano at=38551/1024 dur=285/512 vel=70
+note D4 track=Piano at=38551/1024 dur=285/512 vel=70
+note A2 track=Piano at=39061/1024 dur=1065/1024 vel=71
+note C#4 track=Piano at=39061/1024 dur=1013/512 vel=59
+note E4 track=Piano at=39061/1024 dur=1013/512 vel=73
+note A3 track=Piano at=10019/256 dur=565/1024 vel=62
+note G3 track=Piano at=40581/1024 dur=415/1024 vel=53
+note F3 track=Piano at=10273/256 dur=275/256 vel=36
+note D5 track=Piano at=10273/256 dur=275/256 vel=36
+note D4 track=Piano at=20817/512 dur=467/1024 vel=35
+note A4 track=Piano at=20817/512 dur=467/1024 vel=30
+note A3 track=Piano at=21071/512 dur=1065/1024 vel=40
+note E5 track=Piano at=21071/512 dur=1065/1024 vel=36
+note E4 track=Piano at=42647/1024 dur=469/1024 vel=43
+note A4 track=Piano at=42647/1024 dur=469/1024 vel=38
+note D4 track=Piano at=43157/1024 dur=1065/1024 vel=48
+note F5 track=Piano at=43157/1024 dur=1065/1024 vel=44
+note F4 track=Piano at=43667/1024 dur=29/64 vel=53
+note A4 track=Piano at=43667/1024 dur=29/64 vel=48
+note C4 track=Piano at=11043/256 dur=531/512 vel=50
+note E5 track=Piano at=11043/256 dur=531/512 vel=50
+note F4 track=Piano at=44677/1024 dur=233/512 vel=42
+note A4 track=Piano at=44677/1024 dur=233/512 vel=56
+note D5 track=Piano at=11297/256 dur=275/256 vel=50
+note A#3 track=Piano at=11297/256 dur=1083/512 vel=50
+note F4 track=Piano at=22865/512 dur=467/1024 vel=42
+note A#4 track=Piano at=22865/512 dur=467/1024 vel=56
+note E5 track=Piano at=23119/512 dur=565/1024 vel=50
+note F4 track=Piano at=46743/1024 dur=469/1024 vel=42
+note A#4 track=Piano at=46743/1024 dur=469/1024 vel=56
+note D5 track=Piano at=46743/1024 dur=285/512 vel=50
+note A3 track=Piano at=47253/1024 dur=1065/1024 vel=50
+note A#4 track=Piano at=47253/1024 dur=1013/512 vel=45
+note D4 track=Piano at=47763/1024 dur=29/64 vel=38
+note F4 track=Piano at=47763/1024 dur=29/64 vel=52
+note G3 track=Piano at=12067/256 dur=1011/1024 vel=37
+note C#4 track=Piano at=48773/1024 dur=233/512 vel=41
+note F4 track=Piano at=48773/1024 dur=233/512 vel=36
+note A4 track=Piano at=12321/256 dur=275/256 vel=36
+note C3 track=Piano at=12321/256 dur=101/32 vel=36
+note C4 track=Piano at=24913/512 dur=467/1024 vel=30
+note F4 track=Piano at=24913/512 dur=467/1024 vel=44
+note F4 track=Piano at=25167/512 dur=1065/1024 vel=41
+note A3 track=Piano at=50839/1024 dur=469/1024 vel=36
+note C4 track=Piano at=50839/1024 dur=469/1024 vel=50
+note A4 track=Piano at=51349/1024 dur=1065/1024 vel=46
+note C4 track=Piano at=51859/1024 dur=29/64 vel=41
+note F4 track=Piano at=51859/1024 dur=29/64 vel=55
+note A#4 track=Piano at=13091/256 dur=531/512 vel=52
+note A#2 track=Piano at=13091/256 dur=14353/1024 vel=51
+note C#4 track=Piano at=52869/1024 dur=233/512 vel=46
+note E4 track=Piano at=52869/1024 dur=233/512 vel=60
+note A4 track=Piano at=13345/256 dur=1049/1024 vel=56
+note F2 track=Piano at=13345/256 dur=275/256 vel=54
+note A3 track=Piano at=26961/512 dur=467/1024 vel=48
+note D4 track=Piano at=26961/512 dur=467/1024 vel=62
+note E2 track=Piano at=27215/512 dur=565/1024 vel=54
+note A4 track=Piano at=27215/512 dur=565/1024 vel=76
+note G#3 track=Piano at=54935/1024 dur=469/1024 vel=64
+note B3 track=Piano at=54935/1024 dur=469/1024 vel=78
+note D2 track=Piano at=54935/1024 dur=285/512 vel=49
+note F4 track=Piano at=54935/1024 dur=285/512 vel=72
+note A2 track=Piano at=55445/1024 dur=1013/512 vel=42
+note E4 track=Piano at=55445/1024 dur=1013/512 vel=64
+note A3 track=Piano at=55955/1024 dur=1009/1024 vel=57
+note C#4 track=Piano at=55955/1024 dur=1009/1024 vel=71
+note A3 track=Piano at=56965/1024 dur=233/512 vel=51
+note C#4 track=Piano at=56965/1024 dur=233/512 vel=61
+note F3 track=Piano at=14369/256 dur=541/1024 vel=81
+note D2 track=Piano at=14369/256 dur=301/512 vel=65
+note A2 track=Piano at=14369/256 dur=301/512 vel=67
+note D4 track=Piano at=14369/256 dur=275/256 vel=72
+note D5 track=Piano at=14369/256 dur=275/256 vel=82
+note A4 track=Piano at=14369/256 dur=129/64 vel=80
+note D3 track=Piano at=29009/512 dur=71/128 vel=75
+note A3 track=Piano at=29263/512 dur=565/1024 vel=77
+note D4 track=Piano at=29263/512 dur=1065/1024 vel=69
+note D5 track=Piano at=29263/512 dur=1065/1024 vel=79
+note F4 track=Piano at=59031/1024 dur=209/512 vel=75
+note A#3 track=Piano at=59541/1024 dur=285/512 vel=83
+note G4 track=Piano at=59541/1024 dur=285/512 vel=83
+note D4 track=Piano at=59541/1024 dur=1013/512 vel=94
+note E4 track=Piano at=59541/1024 dur=1013/512 vel=108
+note E5 track=Piano at=59541/1024 dur=1013/512 vel=102
+note A3 track=Piano at=60051/1024 dur=565/1024 vel=86
+note A4 track=Piano at=60051/1024 dur=565/1024 vel=86
+note G3 track=Piano at=15139/256 dur=565/1024 vel=89
+note A#4 track=Piano at=15139/256 dur=565/1024 vel=89
+note A#3 track=Piano at=61061/1024 dur=415/1024 vel=87
+note G4 track=Piano at=61061/1024 dur=415/1024 vel=87
+note F3 track=Piano at=15393/256 dur=541/1024 vel=81
+note D2 track=Piano at=15393/256 dur=301/512 vel=65
+note A2 track=Piano at=15393/256 dur=301/512 vel=67
+note D4 track=Piano at=15393/256 dur=275/256 vel=67
+note D5 track=Piano at=15393/256 dur=275/256 vel=77
+note A4 track=Piano at=15393/256 dur=4091/1024 vel=75
+note D3 track=Piano at=31057/512 dur=71/128 vel=76
+note A3 track=Piano at=31311/512 dur=565/1024 vel=78
+note D4 track=Piano at=31311/512 dur=1065/1024 vel=70
+note D5 track=Piano at=31311/512 dur=1065/1024 vel=84
+note F4 track=Piano at=63127/1024 dur=209/512 vel=74
+note E4 track=Piano at=63637/1024 dur=509/1024 vel=73
+note A3 track=Piano at=63637/1024 dur=285/512 vel=73
+note E4 track=Piano at=63637/1024 dur=1013/512 vel=87
+note C5 track=Piano at=63637/1024 dur=1013/512 vel=92
+note E5 track=Piano at=63637/1024 dur=1013/512 vel=106
+note C4 track=Piano at=64147/1024 dur=63/128 vel=89
+note E3 track=Piano at=64147/1024 dur=565/1024 vel=75
+note A3 track=Piano at=16163/256 dur=63/128 vel=90
+note C3 track=Piano at=16163/256 dur=565/1024 vel=75
+note A2 track=Piano at=65157/1024 dur=415/1024 vel=73
+note E3 track=Piano at=65157/1024 dur=415/1024 vel=87

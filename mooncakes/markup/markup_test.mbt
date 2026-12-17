@@ -71,3 +71,56 @@ test "more markup branches" {
   @debug.assert_eq(result.project.meter_map[0].beats, 4)
   @debug.assert_eq(result.diagnostics.length() >= 1, true)
 }
+
+///|
+test "track declaration is not modal" {
+  // Every track declared first, notes grouped by part and
+  // naming their track: the pattern that used to collapse
+  // into the last declared track.
+  let result = @markup.parse(
+    "title T\n" +
+    "track Melody instrument=koto\n" +
+    "track Bass instrument=bass\n" +
+    "track Pad instrument=pad\n" +
+    "note D5 track=Melody at=0 dur=2\n" +
+    "note C5 track=Melody at=2 dur=1\n" +
+    "note D3 track=Bass at=0 dur=4\n" +
+    "note D4 track=Pad at=0 dur=4\n",
+  )
+  @debug.assert_eq(result.diagnostics.length(), 0)
+  @debug.assert_eq(result.project.notes[0].track, "Melody")
+  @debug.assert_eq(result.project.notes[1].track, "Melody")
+  @debug.assert_eq(result.project.notes[2].track, "Bass")
+  @debug.assert_eq(result.project.notes[3].track, "Pad")
+  // The same shape without track= is diagnosed per note
+  // instead of silently landing on Pad.
+  let ambiguous = @markup.parse(
+    "track Melody instrument=koto\n" +
+    "track Bass instrument=bass\n" +
+    "track Pad instrument=pad\n" +
+    "note D5 at=0 dur=2\n" +
+    "note D3 at=0 dur=4\n",
+  )
+  @debug.assert_eq(ambiguous.diagnostics.length(), 2)
+  @debug.assert_eq(ambiguous.project.notes[0].track, "")
+  @debug.assert_eq(ambiguous.project.notes[1].track, "")
+}
+
+///|
+test "track omission only when unambiguous" {
+  // One declared track: omission means that track, wherever
+  // the declaration stands.
+  let sole = @markup.parse("note C4 at=0 dur=1\ntrack Piano instrument=piano\n")
+  @debug.assert_eq(sole.diagnostics.length(), 0)
+  @debug.assert_eq(sole.project.notes[0].track, "Piano")
+  // No declared track: Main, as before.
+  let none = @markup.parse("note C4 at=0 dur=1\n")
+  @debug.assert_eq(none.diagnostics.length(), 0)
+  @debug.assert_eq(none.project.notes[0].track, "Main")
+  // Naming an undeclared track is a diagnostic.
+  let undeclared = @markup.parse(
+    "track Piano instrument=piano\nnote C4 track=Organ at=0 dur=1\n",
+  )
+  @debug.assert_eq(undeclared.diagnostics.length(), 1)
+  @debug.assert_eq(undeclared.project.notes[0].track, "Organ")
+}

@@ -9,8 +9,17 @@
 ///   title Sakura
 ///   bpm 112
 ///   track Melody instrument=koto pan=0
-///   note D5 at=0 dur=1 vel=96
-///   note Bb4 at=3 dur=2 art=legato lyric=sa
+///   track Bass instrument=bass pan=0
+///   note D5 track=Melody at=0 dur=1 vel=96
+///   note Bb4 track=Melody at=3 dur=2 art=legato lyric=sa
+///   note D3 track=Bass at=0 dur=4
+///
+/// A track statement only declares a track; it does not
+/// select one. A note names its track with track=, which
+/// may be omitted only when exactly one track is declared
+/// (or none, meaning Main). With several tracks declared,
+/// a note without track= is a diagnostic, never a silent
+/// assignment to the last declaration.
 ///   note D4 at=5 dur=1 midi=60   (written D4, sounding C4)
 ///   entity id=g1 plane=presentation kind=graphic-shape at=0 dur=4 label=arc
 ///   link g1 -> n1 kind=aligns
@@ -112,7 +121,8 @@ pub fn parse(text : String) -> ParseResult {
   let tempo_map : Array[@ir.TempoPoint] = []
   let meter_map : Array[@ir.MeterPoint] = []
   let automation : Array[@ir.AutomationPoint] = []
-  let mut current_track = "Main"
+  let declared_tracks : Array[String] = []
+  let note_lines : Array[Int32] = []
   let mut note_seq = 0
   let mut line_no = 0
   for raw_line in text.split("\n") {
@@ -155,7 +165,16 @@ pub fn parse(text : String) -> ParseResult {
         }
       "track" =>
         if tokens.length() >= 2 {
-          current_track = tokens[1]
+          let track_name = tokens[1]
+          let mut already = false
+          for declared in declared_tracks {
+            if declared == track_name {
+              already = true
+            }
+          }
+          if !already {
+            declared_tracks.push(track_name)
+          }
           let attrs : Array[(String, String)] = []
           for i in 2..<tokens.length() {
             let kv : Array[String] = []
@@ -167,10 +186,10 @@ pub fn parse(text : String) -> ParseResult {
             }
           }
           entities.push({
-            id: "track-" + current_track,
+            id: "track-" + track_name,
             plane: @ir.Plane::Sound,
             kind: "track",
-            label: current_track,
+            label: track_name,
             start: @ir.Rational::from_int(0),
             duration: @ir.Rational::from_int(0),
             attrs,
@@ -202,10 +221,11 @@ pub fn parse(text : String) -> ParseResult {
             None => 96
           }
           let id_attr = attr_of(tokens, "id")
+          note_lines.push(line_no)
           notes.push(
             @ir.Note::new(
               id=if id_attr == "" { "n\{note_seq}" } else { id_attr },
-              track=attr_or(attr_of(tokens, "track"), current_track),
+              track=attr_of(tokens, "track"),
               start=rational_attr(tokens, "at", @ir.Rational::from_int(0)),
               duration=rational_attr(tokens, "dur", @ir.Rational::from_int(1)),
               spelled~,
@@ -334,9 +354,38 @@ pub fn parse(text : String) -> ParseResult {
       other => diagnostics.push("line \{line_no}: unknown statement \{other}")
     }
   }
+  // Resolve note tracks now that every declaration is
+  // known, so declaration order cannot change meaning.
+  let resolved_notes : Array[@ir.Note] = []
+  for i in 0..<notes.length() {
+    let note = notes[i]
+    if note.track != "" {
+      let mut declared = false
+      for track_name in declared_tracks {
+        if track_name == note.track {
+          declared = true
+        }
+      }
+      if declared_tracks.length() > 0 && !declared {
+        diagnostics.push(
+          "line \{note_lines[i]}: note refers to undeclared track \{note.track}",
+        )
+      }
+      resolved_notes.push(note)
+    } else if declared_tracks.length() == 1 {
+      resolved_notes.push({ ..note, track: declared_tracks[0], })
+    } else if declared_tracks.length() == 0 {
+      resolved_notes.push({ ..note, track: "Main", })
+    } else {
+      diagnostics.push(
+        "line \{note_lines[i]}: note has no track= but \{declared_tracks.length()} tracks are declared",
+      )
+      resolved_notes.push(note)
+    }
+  }
   project = {
     ..project,
-    notes,
+    notes: resolved_notes,
     entities,
     links,
     registries,

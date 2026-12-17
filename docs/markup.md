@@ -11,8 +11,10 @@ registry instrument koto name=Koto
 registry tuning equal name=EqualTemperament
 meter at=0 beats=4 unit=4
 track Melody instrument=koto pan=-0.15
-note D5 at=0 dur=1 vel=100 lyric=sa
-note Bb4 at=3 dur=2 art=legato cents=25
+track Bass instrument=bass pan=0
+note D5 track=Melody at=0 dur=1 vel=100 lyric=sa
+note Bb4 track=Melody at=3 dur=2 art=legato cents=25
+note D3 track=Bass at=0 dur=4
 entity id=g1 plane=presentation kind=graphic-shape at=0 dur=4 label=arc
 link g1 -> n1 kind=aligns
 choice id=c1 options=a,b chosen=b
@@ -24,12 +26,17 @@ automation param=volume at=0 value=0.9 interp=linear
 文：
 
 - `title`、`bpm`：プロジェクトの題名と代表テンポ。
-- `track Name instrument=... pan=...`：次の `track` 行まで、
-  後続の音符はこのトラックに属する。レンダラが知る
-  楽器は `koto`（撥弦）、`piano`、`pad`、`bass`、`flute`。
-- `note Pitch at=beats dur=beats`：音高は綴りで書く
-  （`D5`、`Bb4`、`F#4`）。任意で `vel`、`cents`、`art`、
-  `lyric`、`id`、`track`。綴りと発音が食い違う場合は
+- `track Name instrument=... pan=...`：トラックの宣言。
+  宣言は選択ではないので、宣言の順序や位置で音符の
+  所属は変わらない。レンダラが知る楽器は `koto`（撥弦）、
+  `piano`、`pad`、`bass`、`flute`。
+- `note Pitch track=Name at=beats dur=beats`：音高は綴りで
+  書く（`D5`、`Bb4`、`F#4`）。所属トラックは `track=` で
+  名指しする。省略できるのは宣言されたトラックが1つだけの
+  とき（そのトラック）と、1つも無いとき（`Main`）だけで、
+  複数宣言されているのに省略すると診断になる。宣言されて
+  いないトラック名も診断になる。任意で `vel`、`cents`、
+  `art`、`lyric`、`id`。綴りと発音が食い違う場合は
   `midi=` で発音側のMIDI番号を持つ。時間は有理数の拍で、`3`、
   `3/2`、`1.5` のいずれも使えるため、三連符が正確に保たれる。
 - `entity id=... plane=... kind=... at=... dur=... label=...`：
