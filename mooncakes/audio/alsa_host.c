@@ -3,10 +3,11 @@
  * at run time
  * (libasound.so.2 is part of the base system; its headers
  * are not installed) and the entry points used here are
- * declared from the ALSA API documentation. The default
- * device on this machine is PipeWire through the ALSA
+ * declared from the ALSA API documentation. On a typical
+ * desktop the default device is PipeWire through the ALSA
  * plugin, so "default" reaches the desktop audio server
- * and "null" discards samples without pacing.
+ * and "null" discards playback samples and returns capture
+ * silence, both without pacing.
  *
  * Threading: the audio loop runs on the calling thread and
  * is paced by the blocking device write (or by absolute
