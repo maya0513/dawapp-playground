@@ -512,18 +512,21 @@ DAWproject書き出し317/655ms・読み込み346/914ms
 
 ## カバレッジ
 
-ライブラリパッケージ（ir、markup、convert、render、
+ライブラリパッケージ13件（ir、markup、convert、render、
 edit、adaptive、spatial、counterexamples、llm、catalog、
 cli、plugin、realtime）は行カバレッジ100%で、
 `just coverage` がパッケージごとに確認して未カバーが
-あれば失敗する。対象外は配線の
-`mooncakes/cmd/daw_cli/main.mbt`、
-`mooncakes/cmd/plugin_cli/main.mbt`、
-`mooncakes/cmd/realtime_cli`、およびC境界の裏のFFIグルーで
-ある `mooncakes/clap`、`mooncakes/vst3`、`mooncakes/audio`
-である。これらは実プラグインと実デバイスに対する
-`just clap-verify`、`just vst3-verify`、`just rt-verify` で
-確認する。
+あれば失敗する。全ライブラリパッケージを対象に実行し、
+107件のテストが通り、13件すべてで未カバー行0であることを
+確認した。対象外は配線の
+`mooncakes/cmd/daw_cli`、`mooncakes/cmd/plugin_cli`、
+`mooncakes/cmd/realtime_cli`、`mooncakes/cmd/bench_cli`、
+およびC境界の裏のFFIグルーである `mooncakes/clap`、
+`mooncakes/vst3`、`mooncakes/audio` である。
+`mooncakes/tools` はPythonスクリプトであり、MoonBitの
+パッケージではない。対象外の部分は実プラグインと
+実デバイスに対する `just clap-verify`、`just vst3-verify`、
+`just rt-verify` で確認する。
 実ファイルシステムと標準入出力への配線のみで、ロジックは
 注入可能な `cli` パッケージ側にあり、そちらは100%に
 含まれる。配線自体は実際にコマンドを実行して確認する。

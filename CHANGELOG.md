@@ -2,6 +2,16 @@
 
 ## 未リリース
 
+- 全ライブラリパッケージのカバレッジを実測した。
+  `just coverage` で13件（ir、markup、convert、render、
+  edit、adaptive、spatial、counterexamples、llm、catalog、
+  cli、plugin、realtime）すべてが未カバー行0であり、
+  107件のテストが通る。対象外は `mooncakes/cmd` 配下の
+  配線4件と、C境界の裏のFFIグルーである
+  `mooncakes/clap`、`mooncakes/vst3`、`mooncakes/audio` で、
+  理由を justfile と docs/findings.md に明記した。
+  `mooncakes/tools` はPythonスクリプトである
+
 - 64,000音符を超える規模の性能を測った。
   `just bench large`で長さ方向の128,000音符と
   256,000音符、レンダリングの4000トラックと

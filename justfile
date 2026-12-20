@@ -21,12 +21,17 @@ test-native:
     moon test --target native
 
 # From a clean build tree: stale trace sources from moved
-# packages would otherwise pollute the report. The main
-# wiring packages (cmd/daw_cli, cmd/plugin_cli) are not
-# measured; the cli and plugin libraries they wire up are.
-# mooncakes/clap and mooncakes/vst3 are native FFI glue
-# over C and C++ and are verified against real plug-ins by
-# clap-verify and vst3-verify instead.
+# packages would otherwise pollute the report. Every
+# library package is measured: ir, markup, convert, render,
+# edit, adaptive, spatial, counterexamples, llm, catalog,
+# cli, plugin and realtime. The wiring packages under
+# mooncakes/cmd (daw_cli, plugin_cli, realtime_cli and
+# bench_cli) are not measured; the libraries they wire up
+# are. mooncakes/clap, mooncakes/vst3 and mooncakes/audio
+# are native FFI glue over C and C++ and are verified
+# against real plug-ins and devices by clap-verify,
+# vst3-verify and rt-verify instead. mooncakes/tools holds
+# Python scripts, not a MoonBit package.
 coverage:
     moon clean
     moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin mooncakes/realtime
