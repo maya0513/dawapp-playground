@@ -1,0 +1,14 @@
+import {
+  "maya0513/dawapp-playground/mooncakes/clap",
+  "maya0513/dawapp-playground/mooncakes/convert",
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "maya0513/dawapp-playground/mooncakes/markup",
+  "maya0513/dawapp-playground/mooncakes/plugin",
+  "maya0513/dawapp-playground/mooncakes/render",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

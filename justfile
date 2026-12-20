@@ -12,22 +12,24 @@ fmt-check:
 
 # Library tests on every target (the CLI is native-only)
 test:
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli --target native
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli --target wasm
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli --target wasm-gc
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli --target js
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin --target native
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin --target wasm
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin --target wasm-gc
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin --target js
 
 test-native:
     moon test --target native
 
 # From a clean build tree: stale trace sources from moved
 # packages would otherwise pollute the report. The main
-# wiring package (cmd/daw_cli) is not measured; the cli
-# library it wires up is.
+# wiring packages (cmd/daw_cli, cmd/clap_cli) are not
+# measured; the cli and plugin libraries they wire up are.
+# mooncakes/clap is native FFI glue over C and is verified
+# against real plug-ins by clap-verify instead.
 coverage:
     moon clean
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli
-    for p in ir markup convert render edit adaptive spatial counterexamples llm catalog cli; do \
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin
+    for p in ir markup convert render edit adaptive spatial counterexamples llm catalog cli plugin; do \
       echo "coverage mooncakes/$p"; \
       out=$(moon coverage analyze -p mooncakes/$p); \
       echo "$out" | grep -E "fully covered|uncovered line" || true; \
@@ -47,6 +49,18 @@ songs:
 # Fetch free sample libraries (not committed; see .gitignore)
 fetch-samples:
     python3 mooncakes/tools/fetch_samples.py
+
+# Fetch CLAP plug-ins (not committed; see .gitignore)
+fetch-plugin:
+    python3 mooncakes/tools/fetch_plugin.py
+
+# Verify the CLAP host against real plug-ins: Nekobi
+# (instrument) plays the test piece, Dragonfly Hall
+# Reverb (effect) proves the state round trip.
+clap-verify: fetch-plugin
+    DAW_CLAP_TEST_PLUGIN=.plugins/usr/lib/clap/DragonflyHallReverb.clap moon test mooncakes/clap --target native
+    moon run mooncakes/cmd/clap_cli -- verify .plugins/usr/lib/clap/Nekobi.clap songs/sakura/sakura.daw Melody outputs/sakura/sakura-nekobi.wav
+    moon run mooncakes/cmd/clap_cli -- verify .plugins/usr/lib/clap/DragonflyHallReverb.clap songs/sakura/sakura.daw Melody outputs/sakura/sakura-dragonfly.wav
 
 # sampled cello when the samples have been fetched.
 render:

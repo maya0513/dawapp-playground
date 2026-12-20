@@ -1,0 +1,109 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/mooncakes/plugin"
+
+import {
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn attach(@ir.Project, Attached) -> @ir.Project
+
+pub fn attached_plugins(@ir.Project) -> Array[Attached]
+
+pub fn automation_name(String, UInt32) -> String
+
+pub fn base64_decode(String) -> Bytes?
+
+pub fn base64_encode(Bytes) -> String
+
+pub fn decode_f32_stereo(Bytes) -> Array[Double]
+
+pub fn difference_rms(Array[Double], Array[Double]) -> Double
+
+pub fn encode_events(Array[Event]) -> Bytes
+
+pub fn encode_f32_stereo(Array[Double]) -> Bytes
+
+pub fn escape_attr(String) -> String
+
+pub fn format_of_name(String) -> Format?
+
+pub fn parse_automation_name(String) -> (String, UInt32)?
+
+pub fn parse_value(String) -> Double?
+
+pub fn plan_events(@ir.Project, track~ : String, instance_id~ : String, sample_rate~ : Int32, tail_seconds~ : Double) -> (Array[Event], Int32)
+
+pub fn unescape_attr(String) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Attached {
+  instance_id : String
+  track : String
+  descriptor : Descriptor
+  state : Bytes
+  parameters : Array[ParameterValue]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Descriptor {
+  format : Format
+  id : String
+  name : String
+  vendor : String
+  version : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Event {
+  sample : Int32
+  kind : EventKind
+  key : Int32
+  param_id : UInt32
+  value : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EventKind {
+  NoteOn
+  NoteOff
+  ParamValue
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Format {
+  Clap
+  Vst3
+}
+pub fn Format::name(Self) -> String
+pub fn Format::state_format(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Parameter {
+  id : UInt32
+  name : String
+  module_path : String
+  min_value : Double
+  max_value : Double
+  default_value : Double
+  flags : UInt32
+}
+pub fn Parameter::clamp(Self, Double) -> Double
+pub fn Parameter::from_normalized(Self, Double) -> Double
+pub fn Parameter::is_automatable(Self) -> Bool
+pub fn Parameter::is_stepped(Self) -> Bool
+pub fn Parameter::to_normalized(Self, Double) -> Double
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ParameterValue {
+  parameter : Parameter
+  value : Double
+}
+
+// Type aliases
+
+// Traits

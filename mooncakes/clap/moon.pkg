@@ -1,0 +1,16 @@
+import {
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "maya0513/dawapp-playground/mooncakes/plugin",
+  "moonbitlang/core/encoding/utf8",
+}
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/env",
+} for "test"
+
+options(
+  "native-stub": [ "clap_host.c" ],
+)
+
+supported_targets = "native"

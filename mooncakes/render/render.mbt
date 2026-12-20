@@ -397,14 +397,19 @@ pub fn render_wav(project : @ir.Project, config : RenderConfig) -> Bytes {
   if config.sample_rate <= 0 {
     return b""
   }
-  let samples = render_samples(project, config)
+  wav_of_samples(render_samples(project, config), config.sample_rate)
+}
+
+///|
+/// WAV bytes for interleaved stereo samples from any
+/// source, such as a plug-in render.
+pub fn wav_of_samples(samples : Array[Double], sample_rate : Int32) -> Bytes {
+  if sample_rate <= 0 {
+    return b""
+  }
   // Construction cannot fail here: two channels, an even
   // sample count by construction, and a positive rate.
-  let buffer = try! @buffer.AudioBuffer::new(
-    samples,
-    channels=2,
-    sample_rate=config.sample_rate,
-  )
+  let buffer = try! @buffer.AudioBuffer::new(samples, channels=2, sample_rate~)
   @wav.encode(buffer)
 }
 

@@ -2,6 +2,22 @@
 
 ## 未リリース
 
+- CLAPプラグイン hosting の最小試作を追加した。形式中立な
+  抽象（`mooncakes/plugin`：記述子、同定されたパラメータ、
+  不透明な状態）と、そのCLAPバックエンド
+  （`mooncakes/clap`：パス指定で1個を読み込み、オフライン
+  処理、パラメータ読み書き、状態の保存・復元、GUIなし）。
+  対象は apt パッケージをバージョン固定で展開する Nekobi
+  （GPL-2+）と Dragonfly Hall Reverb（GPL-3+）で、本体は
+  リポジトリに含めない。DAWproject変換器はデバイス、
+  パラメータ（名前・値・範囲）、デバイスに紐付いた状態
+  ファイルを運ぶようになり、82項目カタログの実測は
+  typed 12、partial 30、preserved-only 40、missing 0 に
+  なった（synthesis parameters が保持のみから部分対応へ）。
+  Nekobi は状態を読み込むとパラメータ値は戻るが音が完全には
+  一致しないことを実測し、Dragonfly では状態往復の
+  レンダリングがサンプル単位で一致した
+
 - DAWproject変換器を追加した。プロジェクト交換の形式
   （ZIPコンテナにproject.xmlとmetadata.xml）で、トラック、
   音符、テンポと拍子のマップ、音量・パン・ピッチベンドの

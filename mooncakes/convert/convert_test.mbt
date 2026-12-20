@@ -499,8 +499,9 @@ test "dawproject import of another DAW's shape" {
   @debug.assert_eq(saw_section, true)
   @debug.assert_eq(saw_audio, true)
   @debug.assert_eq(saw_track, true)
-  // plug-in parameters, warping and scenes drop by name
-  @debug.assert_eq(report.dropped.length(), 3)
+  // warping and scenes drop by name; plug-in parameters
+  // are carried by name and value
+  @debug.assert_eq(report.dropped.length(), 2)
 }
 
 ///|
@@ -670,4 +671,191 @@ test "xml escaping keeps astral characters and entities" {
   )
   @debug.assert_eq(odd.entities[0].label, "a &zz; b")
   @debug.assert_eq(odd.entities[1].label, "it's")
+}
+
+///|
+test "dawproject carries an attached plug-in" {
+  let mut project = demo()
+  project = @plugin.attach(project, {
+    instance_id: "nekobi1",
+    track: "Bass",
+    descriptor: {
+      format: @plugin.Format::Clap,
+      id: "studio.kx.distrho.Nekobi",
+      name: "Nekobi",
+      vendor: "Sean Bolton, falkTX",
+      version: "",
+    },
+    state: b"\x00\x01state\xff",
+    parameters: [
+      {
+        parameter: {
+          id: 2U,
+          name: "Cutoff",
+          module_path: "cutoff",
+          min_value: 0.0,
+          max_value: 100.0,
+          default_value: 25.0,
+          flags: 32U,
+        },
+        value: 62.5,
+      },
+    ],
+  })
+  project = {
+    ..project,
+    automation: project.automation +
+    [
+      {
+        at: @ir.Rational::from_int(0),
+        param: "plugin/nekobi1/2",
+        value: 80.0,
+        interp: "linear",
+      },
+      {
+        at: @ir.Rational::from_int(0),
+        param: "mystery",
+        value: 1.0,
+        interp: "linear",
+      },
+    ],
+  }
+  let (xml, report) = @convert.export_dawproject_xml(project)
+  let mut saw_device = false
+  let mut saw_parameter = false
+  let mut saw_state = false
+  for i in 0..<(xml.length() - 10) {
+    if xml[i:i + 11] == "<ClapPlugin" {
+      saw_device = true
+    }
+    if xml[i:i + 10] == "<RealParam" {
+      saw_parameter = true
+    }
+    if xml[i:i + 6] == "<State" {
+      saw_state = true
+    }
+  }
+  @debug.assert_eq(saw_device, true)
+  @debug.assert_eq(saw_parameter, true)
+  @debug.assert_eq(saw_state, true)
+  let mut transformed_text = ""
+  for item in report.transformed {
+    transformed_text = transformed_text + item + ";"
+  }
+  @debug.assert_eq(transformed_text.length() > 0, true)
+  let mut dropped_text = ""
+  for item in report.dropped {
+    dropped_text = dropped_text + item + ";"
+  }
+  // Plug-in automation and unknown automation drop by name.
+  @debug.assert_eq(dropped_text.length() > 0, true)
+  let (bytes, _) = @convert.export_dawproject(project)
+  let (back, import_report) = @convert.import_dawproject(bytes)
+  let attached = @plugin.attached_plugins(back)
+  @debug.assert_eq(attached.length(), 1)
+  @debug.assert_eq(attached[0].descriptor.id, "studio.kx.distrho.Nekobi")
+  @debug.assert_eq(attached[0].descriptor.name, "Nekobi")
+  @debug.assert_eq(attached[0].state, b"\x00\x01state\xff")
+  @debug.assert_eq(attached[0].parameters.length(), 1)
+  @debug.assert_eq(attached[0].parameters[0].parameter.name, "Cutoff")
+  @debug.assert_eq(attached[0].parameters[0].value, 62.5)
+  @debug.assert_eq(attached[0].parameters[0].parameter.max_value, 100.0)
+  @debug.assert_eq(import_report.transformed.length() >= 5, true)
+}
+
+///|
+test "dawproject vst3 device and foreign state file" {
+  let xml = "<Project version=\"1.0\"><Structure>" +
+    "<Track contentType=\"notes\" loaded=\"true\" id=\"id2\" name=\"Bass\">" +
+    "<Channel audioChannels=\"2\" destination=\"id15\" role=\"regular\" solo=\"false\" id=\"id3\">" +
+    "<Devices><Vst3Plugin deviceID=\"ABC123\" deviceName=\"Synth\" deviceRole=\"instrument\" loaded=\"true\" id=\"id7\" name=\"Synth\">" +
+    "<Parameters><RealParameter value=\"0.5\" min=\"0\" max=\"1\" id=\"id40\" name=\"Cutoff\"/></Parameters>" +
+    "<State path=\"plugins/synth.vst3preset\"/></Vst3Plugin>" +
+    "<AuPlugin deviceID=\"au1\" deviceName=\"AU\" deviceRole=\"instrument\" loaded=\"true\" id=\"id8\" name=\"AU\"></AuPlugin>" +
+    "</Devices><Mute value=\"false\" id=\"id6\" name=\"Mute\"/>" +
+    "<Pan value=\"0.5\" id=\"id5\" name=\"Pan\"/>" +
+    "<Volume value=\"1\" id=\"id4\" name=\"Volume\"/></Channel></Track>" +
+    "<Track contentType=\"audio notes\" loaded=\"true\" id=\"id14\" name=\"Master\">" +
+    "<Channel audioChannels=\"2\" role=\"master\" solo=\"false\" id=\"id15\">" +
+    "<Pan value=\"0.5\" id=\"id17\" name=\"Pan\"/>" +
+    "<Volume value=\"1\" id=\"id16\" name=\"Volume\"/></Channel></Track>" +
+    "</Structure><Arrangement id=\"id19\"><Lanes timeUnit=\"beats\" id=\"id20\"/></Arrangement></Project>"
+  let (back, _) = @convert.import_dawproject_xml(xml)
+  let attached = @plugin.attached_plugins(back)
+  @debug.assert_eq(attached.length(), 1)
+  @debug.assert_eq(attached[0].descriptor.format, @plugin.Format::Vst3)
+  @debug.assert_eq(attached[0].parameters[0].value, 0.5)
+  @debug.assert_eq(back.registries.length(), 2)
+}
+
+///|
+test "dawproject vst3 export and unclosed device" {
+  let project = @plugin.attach(demo(), {
+    instance_id: "synth1",
+    track: "Bass",
+    descriptor: {
+      format: @plugin.Format::Vst3,
+      id: "ABC123",
+      name: "Synth",
+      vendor: "",
+      version: "",
+    },
+    state: b"state",
+    parameters: [],
+  })
+  let (xml, _) = @convert.export_dawproject_xml(project)
+  let mut saw_vst3 = false
+  for i in 0..<(xml.length() - 11) {
+    if xml[i:i + 11] == "<Vst3Plugin" {
+      saw_vst3 = true
+    }
+  }
+  @debug.assert_eq(saw_vst3, true)
+  // A device element with no closing tag still imports.
+  let (back, _) = @convert.import_dawproject_xml(
+    "<Project><Structure><Track name=\"Bass\" id=\"id2\">" +
+    "<Channel role=\"regular\" id=\"id3\"><Devices>" +
+    "<ClapPlugin deviceID=\"x.y\" deviceName=\"Y\" id=\"id7\" name=\"Y\">" +
+    "</Devices></Channel></Track></Structure></Project>",
+  )
+  @debug.assert_eq(back.registries.length(), 1)
+}
+
+///|
+test "dawproject foreign state extensions" {
+  // Rename the state entry extension in place (same length)
+  // to a foreign preset extension and to an unknown one.
+  let (bytes, _) = @convert.export_dawproject(rich_demo())
+  let rename = fn(replacement : Array[Byte]) {
+    let copy : Array[Byte] = []
+    for i in 0..<bytes.length() {
+      copy.push(bytes[i])
+    }
+    let mut at = find_bytes(bytes, [
+      b'v', b's', b't', b'3', b'-', b's', b't', b'a', b't', b'e',
+    ])
+    while at >= 0 {
+      for k in 0..<10 {
+        copy[at + k] = replacement[k]
+      }
+      let rest = Bytes::from_array(copy[at + 10:])
+      let next = find_bytes(rest, [
+        b'v', b's', b't', b'3', b'-', b's', b't', b'a', b't', b'e',
+      ])
+      at = if next < 0 { -1 } else { at + 10 + next }
+    }
+    Bytes::from_array(copy)
+  }
+  let (clap_back, _) = @convert.import_dawproject(
+    rename([b'c', b'l', b'a', b'p', b'-', b'p', b'r', b'e', b's', b'e']),
+  )
+  @debug.assert_eq(clap_back.opaque_items[0].format, "clap-state")
+  let (other_back, _) = @convert.import_dawproject(
+    rename([b'z', b'z', b'z', b'z', b'-', b's', b't', b'a', b't', b'e']),
+  )
+  @debug.assert_eq(other_back.opaque_items[0].format, "zzzz-state")
+  let (vst3_back, _) = @convert.import_dawproject(
+    rename([b'v', b's', b't', b'3', b'-', b'p', b'r', b'e', b's', b'e']),
+  )
+  @debug.assert_eq(vst3_back.opaque_items[0].format, "vst3-state")
 }

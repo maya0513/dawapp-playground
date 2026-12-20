@@ -26,8 +26,11 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 | `mooncakes/spatial` | 音オブジェクト、軌跡、ステレオ描画の手がかり |
 | `mooncakes/counterexamples` | より単純なモデルを崩す19件の事例を、それぞれモデルで構築 |
 | `mooncakes/llm` | 言語モデルが書いたマークアップの機械採点器 |
+| `mooncakes/plugin` | プラグイン hosting の形式中立な抽象（記述子、パラメータ、不透明な状態） |
+| `mooncakes/clap` | CLAP プラグインを読み込む最小ホスト（native、C境界の裏） |
 | `mooncakes/cli` | 注入可能な入出力を持つコマンドラインインターフェース本体 |
 | `mooncakes/cmd/daw_cli` | 実ファイルシステムへの配線だけのエントリポイント |
+| `mooncakes/cmd/clap_cli` | CLAP ホストの info / render / verify |
 
 ## 構成
 
@@ -47,8 +50,11 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 │   ├── spatial/      空間音声
 │   ├── counterexamples/  反例
 │   ├── llm/          言語モデルの採点器
+│   ├── plugin/       プラグイン抽象
+│   ├── clap/         CLAP ホスト（native）
 │   ├── cli/          コマンドラインインターフェース本体
 │   ├── cmd/daw_cli/  エントリポイントの配線
+│   ├── cmd/clap_cli/ CLAP ホストの配線
 │   └── tools/        テスト曲の生成スクリプト
 ├── songs/            テスト曲と原典
 ├── outputs/          曲ごとのレンダリングと書き出し
@@ -81,10 +87,20 @@ moon run mooncakes/cmd/daw_cli -- lint songs/sakura/sakura.daw
 moon run mooncakes/cmd/daw_cli -- render songs/sakura/sakura.daw out.wav
 moon run mooncakes/cmd/daw_cli -- export-dawproject songs/sakura/sakura.daw out.dawproject
 moon run mooncakes/cmd/daw_cli -- import-dawproject out.dawproject back.daw
+just fetch-plugin   # CLAP プラグインを apt から取得（.plugins/、未コミット）
+just clap-verify    # 実プラグインでホストを検証
+moon run mooncakes/cmd/clap_cli -- info .plugins/usr/lib/clap/Nekobi.clap
+moon run mooncakes/cmd/clap_cli -- render .plugins/usr/lib/clap/Nekobi.clap songs/sakura/sakura.daw Melody out.wav 2=80
 ```
 
 依存は `moonbitlang/x`、`maya0513/audio`、`maya0513/music`。
-ライブラリは全ターゲットでビルドでき、CLIはnative。
+ライブラリは全ターゲットでビルドでき、CLIとCLAPホストは
+native。プラグインは既存の生態系に向き合うためのもので、
+内部表現は記述子・同定されたパラメータ・不透明な状態
+として受け取る。対象プラグインは apt パッケージを
+バージョン固定で展開して使う（Nekobi は GPL-2+、
+Dragonfly Hall Reverb は GPL-3+）。本体はリポジトリに
+含めない。
 ffmpegは `share` レシピでのみ使う。
 
 ## 方針

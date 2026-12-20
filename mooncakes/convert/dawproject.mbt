@@ -8,8 +8,9 @@
 /// This is the project-exchange boundary, wider than SMF:
 /// tracks with volume and pan, note clips, tempo and meter
 /// maps, volume/pan/pitch-bend automation, markers, audio
-/// clip references and embedded plug-in state files all
-/// cross it. Spelling, lyrics, articulation, choices,
+/// clip references and plug-in devices with their
+/// parameters and attached state files all cross it.
+/// Spelling, lyrics, articulation, choices,
 /// links and the non-performance planes do not; the loss
 /// report names them.
 ///
@@ -18,10 +19,14 @@
 /// directory and reads stored entries; deflated entries
 /// (what other DAWs usually write) are named in the loss
 /// report instead of being silently skipped. Plug-in state
-/// payloads are embedded as files under plugins/; when the
-/// model has no device identity for them, that limitation
-/// is recorded as a transformation, because another DAW
-/// will not load a state file it cannot attribute.
+/// payloads are embedded as files under plugins/ and
+/// referenced from the device element when the project
+/// knows which device they belong to; an unattributed
+/// state file is recorded as a transformation, because
+/// another DAW will not load a state file it cannot
+/// attribute. Plug-in parameters cross by name, value and
+/// range; DAWproject carries no stable parameter id, so
+/// that identity is named as transformed.
 
 ///|
 fn fmt_double(value : Double) -> String {
@@ -204,6 +209,8 @@ fn track_names(project : @ir.Project) -> Array[String] {
       add(entity.label)
     } else if entity.kind == "audio-clip" {
       add(entity.label)
+    } else if entity.kind == "plugin" {
+      add(@plugin.unescape_attr(entity.attr("track")))
     }
   }
   names
@@ -253,6 +260,7 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
   out = out +
     "<TimeSignature denominator=\"\{first_meter_unit}\" numerator=\"\{first_meter_beats}\" id=\"id1\"/>"
   out = out + "</Transport>\n<Structure>\n"
+  let mut device_seq = 0
   for i in 0..<tracks.length() {
     let base = 10 + i * 10
     let mut volume = 1.0
@@ -281,17 +289,55 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
       "<Track contentType=\"\{content}\" loaded=\"true\" id=\"id\{base}\" name=\"\{xml_attr_escape(tracks[i])}\">"
     out = out +
       "<Channel audioChannels=\"2\" destination=\"id10001\" role=\"regular\" solo=\"false\" id=\"id\{base + 1}\">"
-    // Device registry entries cross as CLAP devices whose
-    // state field holds the device id. They sit on the
-    // first track; the model does not record which track a
-    // device belongs to, and the report says so.
-    if i == 0 {
+    // Attached plug-ins cross as devices on their track,
+    // with parameters and a state file reference. Device
+    // registry entries with no attached plug-in cross as
+    // bare CLAP devices on the first track.
+    {
       let devices : Array[String] = []
-      for entry in project.registries {
-        if entry.kind == @ir.RegistryKind::Device {
+      for attached in @plugin.attached_plugins(project) {
+        let mut track_known = false
+        for name in tracks {
+          if name == attached.track {
+            track_known = true
+          }
+        }
+        if attached.track == tracks[i] || (i == 0 && !track_known) {
+          let tag = match attached.descriptor.format {
+            @plugin.Format::Clap => "ClapPlugin"
+            @plugin.Format::Vst3 => "Vst3Plugin"
+          }
+          let mut parameters = "<Parameters>"
+          let mut param_index = 0
+          for pv in attached.parameters {
+            parameters = parameters +
+              "<RealParameter value=\"\{fmt_double(pv.value)}\" min=\"\{fmt_double(pv.parameter.min_value)}\" max=\"\{fmt_double(pv.parameter.max_value)}\" id=\"id\{7000 + device_seq * 1000 + param_index}\" name=\"\{xml_attr_escape(pv.parameter.name)}\"/>"
+            param_index = param_index + 1
+          }
+          parameters = parameters + "</Parameters>"
           devices.push(
-            "<ClapPlugin deviceID=\"\{xml_attr_escape(entry.state)}\" deviceName=\"\{xml_attr_escape(entry.name)}\" deviceRole=\"instrument\" loaded=\"true\" id=\"id\{5000 + devices.length()}\" name=\"\{xml_attr_escape(entry.name)}\"><Parameters/><Enabled value=\"true\" id=\"id\{6000 + devices.length()}\" name=\"On/Off\"/></ClapPlugin>",
+            "<\{tag} deviceID=\"\{xml_attr_escape(attached.descriptor.id)}\" deviceName=\"\{xml_attr_escape(attached.descriptor.name)}\" deviceRole=\"instrument\" loaded=\"true\" id=\"id\{5000 + device_seq}\" name=\"\{xml_attr_escape(attached.descriptor.name)}\">\{parameters}<Enabled value=\"true\" id=\"id\{6000 + device_seq}\" name=\"On/Off\"/><State path=\"plugins/\{attached.instance_id}-state.\{attached.descriptor.format.state_format()}\"/></\{tag}>",
           )
+          device_seq = device_seq + 1
+        }
+      }
+      if i == 0 {
+        for entry in project.registries {
+          if entry.kind == @ir.RegistryKind::Device {
+            let mut attached_known = false
+            for attached in @plugin.attached_plugins(project) {
+              if attached.instance_id == entry.id {
+                attached_known = true
+              }
+            }
+            if !attached_known {
+              let name = @plugin.unescape_attr(entry.name)
+              devices.push(
+                "<ClapPlugin deviceID=\"\{xml_attr_escape(entry.state)}\" deviceName=\"\{xml_attr_escape(name)}\" deviceRole=\"instrument\" loaded=\"true\" id=\"id\{5000 + device_seq}\" name=\"\{xml_attr_escape(name)}\"><Parameters/><Enabled value=\"true\" id=\"id\{6000 + device_seq}\" name=\"On/Off\"/></ClapPlugin>",
+              )
+              device_seq = device_seq + 1
+            }
+          }
         }
       }
       if devices.length() > 0 {
@@ -451,7 +497,7 @@ fn dawproject_export_report(project : @ir.Project) -> @ir.LossReport {
       "track" => if entity.attr("instrument") != "" { instrument = true }
       "section" | "marker" => section = true
       "audio-clip" => audio = true
-      "pedal" => ()
+      "pedal" | "plugin" | "plugin-parameter" => ()
       _ => other_entities = true
     }
   }
@@ -465,7 +511,9 @@ fn dawproject_export_report(project : @ir.Project) -> @ir.LossReport {
     dropped.push("instrument identity")
   }
   if other_entities {
-    dropped.push("entities other than track, section, audio clip and pedal")
+    dropped.push(
+      "entities other than track, section, audio clip, pedal and plug-in",
+    )
   }
   if project.choices.length() > 0 {
     dropped.push("choices")
@@ -482,7 +530,13 @@ fn dawproject_export_report(project : @ir.Project) -> @ir.LossReport {
       other_registries = true
     }
   }
-  if devices {
+  let attached = @plugin.attached_plugins(project)
+  if attached.length() > 0 {
+    transformed.push(
+      "plug-in parameters by name and value (stable parameter id not carried)",
+    )
+    transformed.push("plug-in state attached to its device")
+  } else if devices {
     transformed.push("device registry to CLAP device on first track")
   }
   if other_registries {
@@ -497,19 +551,26 @@ fn dawproject_export_report(project : @ir.Project) -> @ir.LossReport {
       other_opaque = true
     }
   }
-  if plugin_state {
+  if plugin_state && attached.length() == 0 {
     transformed.push("plug-in state embedded as file without device identity")
   }
   if other_opaque {
     dropped.push("opaque payloads other than plug-in state")
   }
   let mut unknown_automation = false
+  let mut plugin_automation = false
   for point in project.automation {
     if point.param != "volume" &&
       point.param != "pan" &&
       point.param != "pitch-bend" {
-      unknown_automation = true
+      match @plugin.parse_automation_name(point.param) {
+        Some(_) => plugin_automation = true
+        None => unknown_automation = true
+      }
     }
+  }
+  if plugin_automation {
+    dropped.push("plug-in parameter automation")
   }
   if unknown_automation {
     dropped.push("automation for parameters other than volume, pan, pitch-bend")
@@ -931,10 +992,19 @@ pub fn import_dawproject_xml(text : String) -> (@ir.Project, @ir.LossReport) {
     }
     search = at + 1
   }
-  // Plug-in devices become device registry entries; their
-  // state files are restored by the container reader.
+  // Plug-in devices become device registry entries plus a
+  // plugin entity and parameter entities, so the attached
+  // plug-in can be reconstructed; state files are restored
+  // by the container reader. DAWproject parameters carry
+  // name, value and range but no stable parameter id.
+  let mut plugin_parameters = false
   for
-    device_tag in ["<ClapPlugin ", "<Vst3Plugin ", "<Vst2Plugin ", "<AuPlugin "] {
+    (device_tag, format) in [
+      ("<ClapPlugin ", "clap"),
+      ("<Vst3Plugin ", "vst3"),
+      ("<Vst2Plugin ", "vst2"),
+      ("<AuPlugin ", "au"),
+    ] {
     let mut device_search = 0
     while true {
       let at = find_sub(text, device_tag, device_search)
@@ -942,18 +1012,102 @@ pub fn import_dawproject_xml(text : String) -> (@ir.Project, @ir.LossReport) {
         break
       }
       let tag = tag_at(text, at)
+      let device_id = attr_of(tag, "id")
+      let device_name = attr_of(tag, "deviceName")
       registries.push({
-        id: attr_of(tag, "id"),
+        id: device_id,
         kind: @ir.RegistryKind::Device,
-        name: attr_of(tag, "deviceName"),
+        name: device_name,
         state: attr_of(tag, "deviceID"),
       })
+      // The device element runs to its closing tag; state
+      // path and parameters live inside it.
+      let close_tag = "</" +
+        device_tag[1:device_tag.length() - 1].to_owned() +
+        ">"
+      let close_at = find_sub(text, close_tag, at)
+      let chunk_end = if close_at < 0 { text.length() } else { close_at }
+      let chunk = text[at:chunk_end].to_owned()
+      let mut state_ref = device_id + "-state"
+      let state_at = find_sub(chunk, "<State ", 0)
+      if state_at >= 0 {
+        let path = attr_of(tag_at(chunk, state_at), "path")
+        let mut file = path
+        let mut slash = -1
+        for i in 0..<path.length() {
+          if path[i:i + 1] == "/" {
+            slash = i
+          }
+        }
+        if slash >= 0 {
+          file = path[slash + 1:].to_owned()
+        }
+        let mut dot = -1
+        for i in 0..<file.length() {
+          if file[i:i + 1] == "." {
+            dot = i
+          }
+        }
+        if dot > 0 {
+          state_ref = file[0:dot].to_owned()
+        }
+      }
+      let instance_id = if state_ref.length() > 6 &&
+        state_ref[state_ref.length() - 6:] == "-state" {
+        state_ref[0:state_ref.length() - 6].to_owned()
+      } else {
+        device_id
+      }
+      if format == "clap" || format == "vst3" {
+        entities.push({
+          id: instance_id + "-plugin",
+          plane: @ir.Plane::Sound,
+          kind: "plugin",
+          label: @plugin.escape_attr(device_name),
+          start: @ir.Rational::from_int(0),
+          duration: @ir.Rational::from_int(0),
+          attrs: [
+            ("format", format),
+            ("plugin-id", @plugin.escape_attr(attr_of(tag, "deviceID"))),
+            ("vendor", ""),
+            ("version", ""),
+            ("track", ""),
+            ("state", state_ref),
+          ],
+        })
+        let mut param_search = 0
+        let mut param_seq = 0
+        while true {
+          let param_at = find_sub(chunk, "<RealParameter ", param_search)
+          if param_at < 0 {
+            break
+          }
+          let param_tag = tag_at(chunk, param_at)
+          param_seq = param_seq + 1
+          plugin_parameters = true
+          entities.push({
+            id: instance_id + "-param-" + param_seq.to_string(),
+            plane: @ir.Plane::Sound,
+            kind: "plugin-parameter",
+            label: @plugin.escape_attr(attr_of(param_tag, "name")),
+            start: @ir.Rational::from_int(0),
+            duration: @ir.Rational::from_int(0),
+            attrs: [
+              ("plugin", instance_id),
+              ("param-id", ""),
+              ("module", ""),
+              ("min", fmt_double(attr_double(param_tag, "min", 0.0))),
+              ("max", fmt_double(attr_double(param_tag, "max", 1.0))),
+              ("default", fmt_double(attr_double(param_tag, "value", 0.0))),
+              ("flags", "32"),
+              ("value", fmt_double(attr_double(param_tag, "value", 0.0))),
+            ],
+          })
+          param_search = param_at + 1
+        }
+      }
       device_search = at + 1
     }
-  }
-  if find_sub(text, "<Parameters>", 0) >= 0 &&
-    find_sub(text, "<RealParameter ", 0) >= 0 {
-    dropped.push("plug-in parameters")
   }
   // Arrangement lanes: notes and audio clips per track.
   let notes : Array[@ir.Note] = []
@@ -1186,6 +1340,15 @@ pub fn import_dawproject_xml(text : String) -> (@ir.Project, @ir.LossReport) {
     meter_map,
     automation,
   }
+  let transformed = [
+    "midi key to invented spelling", "normalized velocity to 1..127", "decimal beats to rational",
+    "marker to section",
+  ]
+  if plugin_parameters {
+    transformed.push(
+      "plug-in parameters by name and value (stable parameter id not carried)",
+    )
+  }
   (
     project,
     {
@@ -1194,10 +1357,7 @@ pub fn import_dawproject_xml(text : String) -> (@ir.Project, @ir.LossReport) {
         "tracks", "notes", "tempo map", "meter map", "volume and pan", "automation",
         "markers",
       ],
-      transformed: [
-        "midi key to invented spelling", "normalized velocity to 1..127", "decimal beats to rational",
-        "marker to section",
-      ],
+      transformed,
       dropped,
     },
   )
@@ -1237,11 +1397,20 @@ pub fn import_dawproject(bytes : Bytes) -> (@ir.Project, @ir.LossReport) {
         }
       }
       if dot > 0 {
-        opaque_items.push({
-          id: rest[0:dot].to_owned(),
-          format: rest[dot + 1:].to_owned(),
-          payload: utf8_decode(data),
-        })
+        let extension = rest[dot + 1:].to_owned()
+        // Our own entries carry base64 text; a foreign
+        // state file is binary and is base64-encoded here
+        // so it survives markup byte-for-byte.
+        let (format, payload) = if is_plugin_state_format(extension) {
+          (extension, utf8_decode(data))
+        } else if find_sub(extension, "clap", 0) >= 0 {
+          ("clap-state", @plugin.base64_encode(Bytes::from_array(data)))
+        } else if find_sub(extension, "vst3", 0) >= 0 {
+          ("vst3-state", @plugin.base64_encode(Bytes::from_array(data)))
+        } else {
+          (extension, @plugin.base64_encode(Bytes::from_array(data)))
+        }
+        opaque_items.push({ id: rest[0:dot].to_owned(), format, payload, })
       }
     }
   }

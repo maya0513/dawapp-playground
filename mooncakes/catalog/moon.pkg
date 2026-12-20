@@ -3,6 +3,7 @@ import {
   "maya0513/dawapp-playground/mooncakes/edit",
   "maya0513/dawapp-playground/mooncakes/ir",
   "maya0513/dawapp-playground/mooncakes/markup",
+  "maya0513/dawapp-playground/mooncakes/plugin",
   "maya0513/dawapp-playground/mooncakes/render",
   "maya0513/dawapp-playground/mooncakes/spatial",
 }

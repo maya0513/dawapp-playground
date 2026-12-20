@@ -152,4 +152,9 @@ test "pan is clamped and invalid sample rate is empty" {
     master_gain: 0.8,
   }
   @debug.assert_eq(@render.render_wav(demo(), invalid).length(), 0)
+  @debug.assert_eq(
+    @render.wav_of_samples([0.5, -0.5], 44100).length() > 44,
+    true,
+  )
+  @debug.assert_eq(@render.wav_of_samples([0.5, -0.5], 0).length(), 0)
 }

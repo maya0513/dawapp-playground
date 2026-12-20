@@ -11,8 +11,8 @@ test "catalog verdicts are derived from probe outcomes" {
   // The measured split, locked so that an improvement or a
   // regression has to update the documentation with it.
   @debug.assert_eq(typed, 12)
-  @debug.assert_eq(partial, 29)
-  @debug.assert_eq(preserved, 41)
+  @debug.assert_eq(partial, 30)
+  @debug.assert_eq(preserved, 40)
   for result in all {
     @debug.assert_eq(result.outcome.built, true)
     @debug.assert_eq(result.outcome.roundtrip, true)
@@ -51,6 +51,13 @@ test "typed and preserved-only are separated by handling" {
   @debug.assert_eq(verdict_of("hairpins"), @catalog.Verdict::Typed)
   @debug.assert_eq(verdict_of("microtiming"), @catalog.Verdict::Typed)
   @debug.assert_eq(verdict_of("plugin state"), @catalog.Verdict::Partial)
+  // CLAP hosting moved synthesis parameters from storage
+  // to handling: identified parameters with values cross
+  // DAWproject and become timed host events.
+  @debug.assert_eq(
+    verdict_of("synthesis parameters"),
+    @catalog.Verdict::Partial,
+  )
   @debug.assert_eq(verdict_of("sections and form"), @catalog.Verdict::Partial)
   @debug.assert_eq(verdict_of("audio clips"), @catalog.Verdict::Partial)
   @debug.assert_eq(verdict_of("dynamics marks"), @catalog.Verdict::Partial)

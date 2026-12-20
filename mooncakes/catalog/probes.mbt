@@ -86,6 +86,36 @@ fn has_entity(
 }
 
 ///|
+fn probe_attached() -> @plugin.Attached {
+  {
+    instance_id: "probe1",
+    track: "Bass",
+    descriptor: {
+      format: @plugin.Format::Clap,
+      id: "studio.kx.distrho.Nekobi",
+      name: "Nekobi",
+      vendor: "Sean Bolton, falkTX",
+      version: "",
+    },
+    state: b"\x00\x01state\xff",
+    parameters: [
+      {
+        parameter: {
+          id: 2U,
+          name: "Cutoff",
+          module_path: "cutoff",
+          min_value: 0.0,
+          max_value: 100.0,
+          default_value: 25.0,
+          flags: 32U,
+        },
+        value: 62.5,
+      },
+    ],
+  }
+}
+
+///|
 /// A generic-entity item: preserved by construction, and
 /// nothing more is claimed unless checks are supplied.
 fn entity_probe(
@@ -972,13 +1002,73 @@ pub fn probes() -> Array[Probe] {
         renders_differ(p, koto)
       },
     ),
-    entity_probe(
+    make_probe(
       "Timbre and audio",
       "synthesis parameters",
-      @ir.Plane::Sound,
-      "synth",
-      "patch",
-      [("waveform", "saw"), ("cutoff-hz", "800"), ("resonance", "0.4")],
+      GenericRepresentation,
+      fn() {
+        let project = @plugin.attach(
+          note_project(
+            @ir.Note::new(
+              id="n1",
+              track="Bass",
+              start=@ir.Rational::from_int(0),
+              duration=@ir.Rational::from_int(1),
+              spelled="C3",
+              midi=48,
+            ),
+          ),
+          probe_attached(),
+        )
+        {
+          ..project,
+          automation: [
+            {
+              at: @ir.Rational::from_int(0),
+              param: @plugin.automation_name("probe1", 2U),
+              value: 80.0,
+              interp: "linear",
+            },
+          ],
+        }
+      },
+      fn(p) {
+        let attached = @plugin.attached_plugins(p)
+        attached.length() == 1 &&
+        attached[0].parameters.length() == 1 &&
+        attached[0].parameters[0].parameter.name == "Cutoff" &&
+        attached[0].parameters[0].value == 62.5
+      },
+      edit_survives=true,
+      // DAWproject carries the parameter by name, value and
+      // range; the stable parameter id does not cross.
+      export_check=fn(e) {
+        let attached = @plugin.attached_plugins(e.dawproject_back)
+        attached.length() == 1 &&
+        attached[0].parameters.length() == 1 &&
+        attached[0].parameters[0].parameter.name == "Cutoff" &&
+        attached[0].parameters[0].value == 62.5
+      },
+      // Parameter automation becomes a timed event for the
+      // host; the native CLAP backend applies it in process.
+      interpret=fn(p) {
+        let (events, _) = @plugin.plan_events(
+          p,
+          track="Bass",
+          instance_id="probe1",
+          sample_rate=44100,
+          tail_seconds=0.0,
+        )
+        let mut found = false
+        for event in events {
+          if event.kind == @plugin.EventKind::ParamValue &&
+            event.param_id == 2U &&
+            event.value == 80.0 {
+            found = true
+          }
+        }
+        found
+      },
     ),
     make_probe(
       "Timbre and audio",
@@ -1059,25 +1149,28 @@ pub fn probes() -> Array[Probe] {
       "Timbre and audio",
       "plugin state",
       OpaqueRepresentation,
-      fn() {
-        {
-          ..@ir.Project::empty("Probe"),
-          opaque_items: [
-            { id: "o1", format: "vst3-state", payload: "aGVsbG8=", },
-          ],
-        }
-      },
+      fn() { @plugin.attach(@ir.Project::empty("Probe"), probe_attached()) },
       fn(p) {
-        p.opaque_items.length() == 1 &&
-        p.opaque_items[0].format == "vst3-state" &&
-        p.opaque_items[0].payload == "aGVsbG8="
+        let attached = @plugin.attached_plugins(p)
+        attached.length() == 1 &&
+        attached[0].descriptor.id == "studio.kx.distrho.Nekobi" &&
+        attached[0].state == b"\x00\x01state\xff"
       },
-      // DAWproject embeds the state file and it restores
-      // byte-for-byte, but without device identity another
-      // DAW cannot load it, and nothing here interprets it.
+      edit_survives=true,
+      // DAWproject embeds the state file attached to its
+      // device and it restores byte-for-byte. The blob
+      // itself stays opaque: only the plug-in interprets
+      // it, which the native CLAP backend verifies against
+      // a real plug-in outside this catalog.
       export_check=fn(e) {
-        e.dawproject_back.opaque_items.length() == 1 &&
-        e.dawproject_back.opaque_items[0].payload == "aGVsbG8="
+        let attached = @plugin.attached_plugins(e.dawproject_back)
+        attached.length() == 1 &&
+        attached[0].descriptor.id == "studio.kx.distrho.Nekobi" &&
+        attached[0].state == b"\x00\x01state\xff"
+      },
+      interpret=fn(p) {
+        let attached = @plugin.attached_plugins(p)
+        attached.length() == 1 && attached[0].state.length() == 8
       },
     ),
     // Space and environment
