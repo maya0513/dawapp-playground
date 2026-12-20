@@ -1,7 +1,8 @@
 ///|
-/// Real-time audio output backend. Native only: ALSA (the
-/// default device is PipeWire on this machine), the
-/// monotonic clock and the lock-free edit queue are C
+/// Real-time audio output and capture backend. Native
+/// only: ALSA (the default device is PipeWire on a
+/// typical desktop), the monotonic clock and the
+/// lock-free edit queue are C
 /// (alsa_host.c) behind the narrow boundary in
 /// daw_audio.h, and this file is the MoonBit wrapper.
 ///
@@ -36,6 +37,16 @@ extern "C" fn open_ffi(
 ) -> DeviceHandle = "daw_audio_open"
 
 ///|
+#borrow(name)
+extern "C" fn open_capture_ffi(
+  name : Bytes,
+  sample_rate : Int32,
+  channels : Int32,
+  period_frames : Int32,
+  periods : Int32,
+) -> DeviceHandle = "daw_audio_open_capture"
+
+///|
 extern "C" fn close_ffi(handle : DeviceHandle) -> Unit = "daw_audio_close"
 
 ///|
@@ -63,6 +74,9 @@ extern "C" fn write_ffi(
   samples : Bytes,
   frames : Int32,
 ) -> Int32 = "daw_audio_write"
+
+///|
+extern "C" fn read_ffi(handle : DeviceHandle, frames : Int32) -> BufferHandle = "daw_audio_read"
 
 ///|
 extern "C" fn xruns_ffi(handle : DeviceHandle) -> Int32 = "daw_audio_xruns"
@@ -148,8 +162,9 @@ fn c_string(text : String) -> Bytes {
 }
 
 ///|
-/// One opened ALSA playback device with its negotiated
-/// parameters.
+/// One opened ALSA device with its negotiated parameters.
+/// Capture is true for a recording device opened with
+/// open_capture, false for playback.
 pub struct Device {
   handle : DeviceHandle
   name : String
@@ -157,6 +172,7 @@ pub struct Device {
   channels : Int32
   period_frames : Int32
   buffer_frames : Int32
+  capture : Bool
 }
 
 ///|
@@ -187,22 +203,25 @@ fn field_int(fields : Array[(String, String)], key : String) -> Int32 {
 }
 
 ///|
-/// Open a playback device by ALSA name: "default" reaches
-/// PipeWire on this machine, "null" discards samples.
-pub fn open(
+fn open_common(
   name : String,
-  sample_rate~ : Int32 = 48000,
-  channels~ : Int32 = 2,
-  period_frames~ : Int32 = 512,
-  periods~ : Int32 = 4,
+  capture : Bool,
+  sample_rate : Int32,
+  channels : Int32,
+  period_frames : Int32,
+  periods : Int32,
 ) -> Result[Device, String] {
-  let handle = open_ffi(
-    c_string(name),
-    sample_rate,
-    channels,
-    period_frames,
-    periods,
-  )
+  let handle = if capture {
+    open_capture_ffi(
+      c_string(name),
+      sample_rate,
+      channels,
+      period_frames,
+      periods,
+    )
+  } else {
+    open_ffi(c_string(name), sample_rate, channels, period_frames, periods)
+  }
   if is_null_ffi(handle) != 0 {
     return Err(last_error())
   }
@@ -224,7 +243,37 @@ pub fn open(
     channels: field_int(fields, "channels"),
     period_frames: field_int(fields, "period_frames"),
     buffer_frames: field_int(fields, "buffer_frames"),
+    capture: field(fields, "capture") == "1",
   })
+}
+
+///|
+/// Open a playback device by ALSA name: "default" reaches
+/// PipeWire on a typical desktop, "null" discards samples.
+pub fn open(
+  name : String,
+  sample_rate~ : Int32 = 48000,
+  channels~ : Int32 = 2,
+  period_frames~ : Int32 = 512,
+  periods~ : Int32 = 4,
+) -> Result[Device, String] {
+  open_common(name, false, sample_rate, channels, period_frames, periods)
+}
+
+///|
+/// Open a capture device by ALSA name, for recording.
+/// "default" opens the microphone through PipeWire;
+/// "null" produces silence without pacing, which is what
+/// the verify path measures. Nothing opens the microphone
+/// unless the caller asks for it by name.
+pub fn open_capture(
+  name : String,
+  sample_rate~ : Int32 = 48000,
+  channels~ : Int32 = 2,
+  period_frames~ : Int32 = 512,
+  periods~ : Int32 = 4,
+) -> Result[Device, String] {
+  open_common(name, true, sample_rate, channels, period_frames, periods)
 }
 
 ///|
@@ -240,6 +289,32 @@ pub fn Device::write(
     Err(last_error())
   } else {
     Ok(written)
+  }
+}
+
+///|
+/// Read interleaved samples from a capture device.
+/// Blocking: on a real device this paces the caller, the
+/// mirror image of Device::write.
+pub fn Device::read(
+  self : Device,
+  frames : Int32,
+) -> Result[Array[Double], String] {
+  match take_buffer(read_ffi(self.handle, frames)) {
+    Some(bytes) => {
+      let out : Array[Double] = []
+      let mut i = 0
+      while i + 4 <= bytes.length() {
+        let bits = bytes[i].to_int() |
+          (bytes[i + 1].to_int() << 8) |
+          (bytes[i + 2].to_int() << 16) |
+          (bytes[i + 3].to_int() << 24)
+        out.push(Float::reinterpret_from_int(bits).to_double())
+        i = i + 4
+      }
+      Ok(out)
+    }
+    None => Err(last_error())
   }
 }
 

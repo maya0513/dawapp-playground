@@ -158,3 +158,69 @@ test "pan is clamped and invalid sample rate is empty" {
   )
   @debug.assert_eq(@render.wav_of_samples([0.5, -0.5], 0).length(), 0)
 }
+
+///|
+fn reverb_input(frames : Int32) -> Array[Double] {
+  let out : Array[Double] = []
+  let mut seed : UInt32 = 424242U
+  for i in 0..<frames {
+    seed = seed * 1664525U + 1013904223U
+    let noise = (seed % 2000U).to_double() / 1000.0 - 1.0
+    let decay = if i < 11025 { 1.0 } else { 0.0 }
+    out.push(noise * 0.5 * decay)
+    out.push(noise * 0.3 * decay)
+  }
+  out
+}
+
+///|
+test "streaming reverb matches the offline reverb" {
+  let input = reverb_input(44100)
+  let offline = @render.reverb_samples(input, 48000, 0.22)
+  for block in [512, 64, 1, 1024, 333] {
+    let stream = @render.new_reverb_stream(48000, 0.22)
+    let joined : Array[Double] = []
+    let mut start = 0
+    while start < input.length() {
+      let end = if start + block * 2 <= input.length() {
+        start + block * 2
+      } else {
+        input.length()
+      }
+      let chunk = stream.process_block(input[start:end].to_owned())
+      for sample in chunk {
+        joined.push(sample)
+      }
+      start = end
+    }
+    @debug.assert_eq(joined.length(), offline.length())
+    let mut max_diff = 0.0
+    for i in 0..<offline.length() {
+      let diff = joined[i] - offline[i]
+      let magnitude = if diff < 0.0 { -diff } else { diff }
+      if magnitude > max_diff {
+        max_diff = magnitude
+      }
+    }
+    @debug.assert_eq(max_diff < 0.000000001, true)
+  }
+  // The wet tail is audible after the input burst ends,
+  // and a fresh stream fed silence stays silent.
+  let tail = offline[11025 * 2:22050 * 2]
+  @debug.assert_eq(@render.rms(tail.to_owned()) > 0.001, true)
+  let silent = @render.new_reverb_stream(48000, 0.22).process_block(
+    Array::make(1024, 0.0),
+  )
+  @debug.assert_eq(@render.peak(silent), 0.0)
+  // Mix zero is the dry signal; an odd trailing sample is
+  // dropped; a very low sample rate still processes.
+  let dry = @render.new_reverb_stream(48000, 0.0).process_block([
+    0.5, -0.5, 0.25,
+  ])
+  @debug.assert_eq(dry, [0.5, -0.5])
+  let low = @render.new_reverb_stream(100, 0.22).process_block(
+    reverb_input(200),
+  )
+  @debug.assert_eq(low.length(), 400)
+  @debug.assert_eq(@render.reverb_samples([], 48000, 0.22).length(), 0)
+}

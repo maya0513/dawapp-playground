@@ -12,6 +12,8 @@ pub fn now_ns() -> Int64
 
 pub fn open(String, sample_rate? : Int32, channels? : Int32, period_frames? : Int32, periods? : Int32) -> Result[Device, String]
 
+pub fn open_capture(String, sample_rate? : Int32, channels? : Int32, period_frames? : Int32, periods? : Int32) -> Result[Device, String]
+
 pub fn sleep_until_ns(Int64) -> Unit
 
 pub fn start_editor(EditQueue, Array[(Int64, QueuedEdit)]) -> Result[Editor, String]
@@ -26,10 +28,12 @@ pub struct Device {
   channels : Int32
   period_frames : Int32
   buffer_frames : Int32
+  capture : Bool
 }
 pub fn Device::close(Self) -> Unit
 pub fn Device::delay_frames(Self) -> Int32
 pub fn Device::drain(Self) -> Unit
+pub fn Device::read(Self, Int32) -> Result[Array[Double], String]
 pub fn Device::write(Self, Bytes, Int32) -> Result[Int32, String]
 pub fn Device::xruns(Self) -> Int32
 

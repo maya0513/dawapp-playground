@@ -114,7 +114,9 @@ share: render
     done
 
 # Verify real-time playback: device probe (silence only on
-# the default device), delay compensation, scheduled and
+# the default device), streaming reverb against the offline
+# reverb, capture on the null device (the microphone is
+# never opened), delay compensation, scheduled and
 # threaded edits while playing paced on the null device,
 # paced CLAP/VST3 streaming, and block-time measurement
 # across block sizes.

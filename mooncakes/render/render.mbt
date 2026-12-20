@@ -244,37 +244,152 @@ pub fn voice(
 }
 
 ///|
-/// Schroeder reverb on one channel.
-fn reverb_channel(input : Array[Double], sample_rate : Int32) -> Array[Double] {
-  let n = input.length()
-  let out : Array[Double] = Array::make(n, 0.0)
-  let comb_delays = [1557, 1617, 1491, 1422]
-  let scale = sample_rate.to_double() / 44100.0
-  for c in 0..<comb_delays.length() {
-    let delay = (comb_delays[c].to_double() * scale).to_int()
-    let buffer : Array[Double] = Array::make(delay, 0.0)
-    let mut idx = 0
-    let mut lp = 0.0
-    for i in 0..<n {
-      let delayed = buffer[idx]
-      lp = lp + 0.28 * (delayed - lp)
-      buffer[idx] = input[i] + lp * 0.78
-      out[i] = out[i] + delayed * 0.25
-      idx = (idx + 1) % delay
-    }
+/// One channel of the Schroeder reverb as running state:
+/// four comb filters in parallel into two allpass filters
+/// in series. The buffers and indices are mutated in
+/// place, so a block costs no allocation beyond its
+/// output. The offline reverb and the streaming reverb
+/// share this state machine sample by sample, which is
+/// why their outputs agree exactly.
+struct ReverbChannel {
+  comb_buffers : Array[Array[Double]]
+  comb_index : Array[Int32]
+  comb_lp : Array[Double]
+  allpass_buffers : Array[Array[Double]]
+  allpass_index : Array[Int32]
+}
+
+///|
+fn reverb_delay(base : Int32, sample_rate : Int32) -> Int32 {
+  let delay = (base.to_double() * sample_rate.to_double() / 44100.0).to_int()
+  if delay < 1 {
+    1
+  } else {
+    delay
   }
-  let allpass_delays = [225, 556]
-  for c in 0..<allpass_delays.length() {
-    let delay = (allpass_delays[c].to_double() * scale).to_int()
-    let buffer : Array[Double] = Array::make(delay, 0.0)
-    let mut idx = 0
-    for i in 0..<n {
-      let delayed = buffer[idx]
-      let v = out[i] + delayed * 0.5
-      buffer[idx] = v
-      out[i] = delayed - v * 0.5
-      idx = (idx + 1) % delay
-    }
+}
+
+///|
+fn new_reverb_channel(sample_rate : Int32) -> ReverbChannel {
+  let comb_buffers : Array[Array[Double]] = []
+  for base in [1557, 1617, 1491, 1422] {
+    comb_buffers.push(Array::make(reverb_delay(base, sample_rate), 0.0))
+  }
+  let allpass_buffers : Array[Array[Double]] = []
+  for base in [225, 556] {
+    allpass_buffers.push(Array::make(reverb_delay(base, sample_rate), 0.0))
+  }
+  {
+    comb_buffers,
+    comb_index: [0, 0, 0, 0],
+    comb_lp: [0.0, 0.0, 0.0, 0.0],
+    allpass_buffers,
+    allpass_index: [0, 0],
+  }
+}
+
+///|
+/// The wet sample for one input sample, advancing the
+/// channel state by one frame.
+fn reverb_channel_next(channel : ReverbChannel, input : Double) -> Double {
+  let mut wet = 0.0
+  for c in 0..<channel.comb_buffers.length() {
+    let buffer = channel.comb_buffers[c]
+    let idx = channel.comb_index[c]
+    let delayed = buffer[idx]
+    let lp = channel.comb_lp[c] + 0.28 * (delayed - channel.comb_lp[c])
+    channel.comb_lp[c] = lp
+    buffer[idx] = input + lp * 0.78
+    wet = wet + delayed * 0.25
+    channel.comb_index[c] = (idx + 1) % buffer.length()
+  }
+  for c in 0..<channel.allpass_buffers.length() {
+    let buffer = channel.allpass_buffers[c]
+    let idx = channel.allpass_index[c]
+    let delayed = buffer[idx]
+    let v = wet + delayed * 0.5
+    buffer[idx] = v
+    wet = delayed - v * 0.5
+    channel.allpass_index[c] = (idx + 1) % buffer.length()
+  }
+  wet
+}
+
+///|
+/// Schroeder reverb on one channel, whole input at once.
+fn reverb_channel(input : Array[Double], sample_rate : Int32) -> Array[Double] {
+  let channel = new_reverb_channel(sample_rate)
+  let out : Array[Double] = Array::make(input.length(), 0.0)
+  for i in 0..<input.length() {
+    out[i] = reverb_channel_next(channel, input[i])
+  }
+  out
+}
+
+///|
+/// The streaming form of the Schroeder reverb, for the
+/// real-time synth path: feed interleaved stereo blocks
+/// of any size and get dry plus wet at the given mix,
+/// with the tail carried across blocks in the state.
+/// Concatenating the blocks gives the same samples as
+/// reverb_samples on the whole input.
+pub struct ReverbStream {
+  sample_rate : Int32
+  mix : Double
+  left : ReverbChannel
+  right : ReverbChannel
+}
+
+///|
+pub fn new_reverb_stream(sample_rate : Int32, mix : Double) -> ReverbStream {
+  {
+    sample_rate,
+    mix,
+    left: new_reverb_channel(sample_rate),
+    right: new_reverb_channel(sample_rate),
+  }
+}
+
+///|
+/// Process one interleaved stereo block. A trailing odd
+/// sample has no pair and is dropped.
+pub fn ReverbStream::process_block(
+  self : ReverbStream,
+  input : Array[Double],
+) -> Array[Double] {
+  let frames = input.length() / 2
+  let out : Array[Double] = Array::make(frames * 2, 0.0)
+  for i in 0..<frames {
+    let dry_l = input[i * 2]
+    let dry_r = input[i * 2 + 1]
+    out[i * 2] = dry_l + reverb_channel_next(self.left, dry_l) * self.mix
+    out[i * 2 + 1] = dry_r + reverb_channel_next(self.right, dry_r) * self.mix
+  }
+  out
+}
+
+///|
+/// Dry plus wet at the given mix for a whole interleaved
+/// stereo input: the offline form of the streaming
+/// reverb, and the reference it is measured against.
+pub fn reverb_samples(
+  input : Array[Double],
+  sample_rate : Int32,
+  mix : Double,
+) -> Array[Double] {
+  let frames = input.length() / 2
+  let left : Array[Double] = Array::make(frames, 0.0)
+  let right : Array[Double] = Array::make(frames, 0.0)
+  for i in 0..<frames {
+    left[i] = input[i * 2]
+    right[i] = input[i * 2 + 1]
+  }
+  let wet_l = reverb_channel(left, sample_rate)
+  let wet_r = reverb_channel(right, sample_rate)
+  let out : Array[Double] = Array::make(frames * 2, 0.0)
+  for i in 0..<frames {
+    out[i * 2] = left[i] + wet_l[i] * mix
+    out[i * 2 + 1] = right[i] + wet_r[i] * mix
   }
   out
 }

@@ -8,11 +8,15 @@ import {
 // Values
 pub fn default_config() -> RenderConfig
 
+pub fn new_reverb_stream(Int32, Double) -> ReverbStream
+
 pub fn peak(Array[Double]) -> Double
 
 pub fn render_samples(@ir.Project, RenderConfig) -> Array[Double]
 
 pub fn render_wav(@ir.Project, RenderConfig) -> Bytes
+
+pub fn reverb_samples(Array[Double], Int32, Double) -> Array[Double]
 
 pub fn rms(Array[Double]) -> Double
 
@@ -28,6 +32,16 @@ pub(all) struct RenderConfig {
   reverb_mix : Double
   master_gain : Double
 }
+
+type ReverbChannel
+
+pub struct ReverbStream {
+  sample_rate : Int32
+  mix : Double
+  left : ReverbChannel
+  right : ReverbChannel
+}
+pub fn ReverbStream::process_block(Self, Array[Double]) -> Array[Double]
 
 // Type aliases
 

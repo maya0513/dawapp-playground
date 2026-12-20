@@ -1,5 +1,6 @@
-/* Real-time audio output through ALSA, plus the clock and
- * the lock-free edit queue. ALSA is loaded at run time
+/* Real-time audio output and capture through ALSA, plus
+ * the clock and the lock-free edit queue. ALSA is loaded
+ * at run time
  * (libasound.so.2 is part of the base system; its headers
  * are not installed) and the entry points used here are
  * declared from the ALSA API documentation. The default
@@ -112,6 +113,7 @@ void daw_sleep_ns(int64_t duration_ns) {
  * stream is 0. */
 enum {
   DAW_PCM_STREAM_PLAYBACK = 0,
+  DAW_PCM_STREAM_CAPTURE = 1,
   DAW_PCM_FORMAT_S16_LE = 2,
   DAW_PCM_ACCESS_RW_INTERLEAVED = 3
 };
@@ -129,6 +131,7 @@ typedef struct {
   int (*pcm_drain)(snd_pcm_t *);
   snd_pcm_sframes_t (*pcm_writei)(snd_pcm_t *, const void *,
                                   snd_pcm_uframes_t);
+  snd_pcm_sframes_t (*pcm_readi)(snd_pcm_t *, void *, snd_pcm_uframes_t);
   int (*pcm_delay)(snd_pcm_t *, snd_pcm_sframes_t *);
   int (*pcm_recover)(snd_pcm_t *, int, int);
   const char *(*strerror)(int);
@@ -179,6 +182,7 @@ static bool load_alsa(void) {
   LOAD(pcm_prepare, "snd_pcm_prepare");
   LOAD(pcm_drain, "snd_pcm_drain");
   LOAD(pcm_writei, "snd_pcm_writei");
+  LOAD(pcm_readi, "snd_pcm_readi");
   LOAD(pcm_delay, "snd_pcm_delay");
   LOAD(pcm_recover, "snd_pcm_recover");
   LOAD(strerror, "snd_strerror");
@@ -201,6 +205,7 @@ static bool load_alsa(void) {
 
 struct daw_audio_device {
   snd_pcm_t *pcm;
+  int32_t capture;
   char name[128];
   int32_t sample_rate;
   int32_t channels;
@@ -211,9 +216,9 @@ struct daw_audio_device {
   int32_t converted_capacity; /* frames */
 };
 
-daw_audio_device *daw_audio_open(const uint8_t *name, int32_t sample_rate,
-                                 int32_t channels, int32_t period_frames,
-                                 int32_t periods) {
+static daw_audio_device *open_device(const uint8_t *name, int32_t sample_rate,
+                                     int32_t channels, int32_t period_frames,
+                                     int32_t periods, int32_t capture) {
   last_error[0] = '\0';
   if (!load_alsa()) return NULL;
   daw_audio_device *device = calloc(1, sizeof(*device));
@@ -222,8 +227,10 @@ daw_audio_device *daw_audio_open(const uint8_t *name, int32_t sample_rate,
     return NULL;
   }
   snprintf(device->name, sizeof(device->name), "%s", (const char *)name);
-  int err = alsa.pcm_open(&device->pcm, device->name,
-                          DAW_PCM_STREAM_PLAYBACK, 0);
+  device->capture = capture;
+  int err = alsa.pcm_open(
+      &device->pcm, device->name,
+      capture ? DAW_PCM_STREAM_CAPTURE : DAW_PCM_STREAM_PLAYBACK, 0);
   if (err < 0) {
     set_error(alsa.strerror(err));
     free(device);
@@ -284,6 +291,20 @@ daw_audio_device *daw_audio_open(const uint8_t *name, int32_t sample_rate,
   return device;
 }
 
+daw_audio_device *daw_audio_open(const uint8_t *name, int32_t sample_rate,
+                                 int32_t channels, int32_t period_frames,
+                                 int32_t periods) {
+  return open_device(name, sample_rate, channels, period_frames, periods, 0);
+}
+
+daw_audio_device *daw_audio_open_capture(const uint8_t *name,
+                                         int32_t sample_rate,
+                                         int32_t channels,
+                                         int32_t period_frames,
+                                         int32_t periods) {
+  return open_device(name, sample_rate, channels, period_frames, periods, 1);
+}
+
 daw_audio_buffer *daw_audio_info(daw_audio_device *device) {
   char text[512];
   snprintf(text, sizeof(text),
@@ -291,9 +312,10 @@ daw_audio_buffer *daw_audio_info(daw_audio_device *device) {
            "sample_rate\t%d\n"
            "channels\t%d\n"
            "period_frames\t%d\n"
-           "buffer_frames\t%d\n",
+           "buffer_frames\t%d\n"
+           "capture\t%d\n",
            device->name, device->sample_rate, device->channels,
-           device->period_frames, device->buffer_frames);
+           device->period_frames, device->buffer_frames, device->capture);
   return buffer_of_text(text);
 }
 
@@ -333,6 +355,63 @@ int32_t daw_audio_write(daw_audio_device *device, const uint8_t *samples,
     written += (int32_t)result;
   }
   return written;
+}
+
+daw_audio_buffer *daw_audio_read(daw_audio_device *device, int32_t frames) {
+  if (frames < 0) {
+    set_error("negative frame count");
+    return NULL;
+  }
+  if (frames > device->converted_capacity) {
+    int16_t *grown = realloc(
+        device->converted, (size_t)frames * (size_t)device->channels * 2);
+    if (!grown) {
+      set_error("out of memory");
+      return NULL;
+    }
+    device->converted = grown;
+    device->converted_capacity = frames;
+  }
+  /* Zero the region first: the null capture device
+   * reports frames read without writing samples, so an
+   * untouched region would otherwise hand back whatever
+   * the conversion buffer held before. Silence is the
+   * honest value for frames no device filled. */
+  memset(device->converted, 0,
+         (size_t)frames * (size_t)device->channels * 2);
+  int32_t read = 0;
+  while (read < frames) {
+    snd_pcm_sframes_t result = alsa.pcm_readi(
+        device->pcm, device->converted + (size_t)read * device->channels,
+        (snd_pcm_uframes_t)(frames - read));
+    if (result < 0) {
+      device->xruns++;
+      int err = alsa.pcm_recover(device->pcm, (int)result, 1);
+      if (err < 0) {
+        set_error(alsa.strerror(err));
+        return NULL;
+      }
+      continue;
+    }
+    if (result == 0) break; /* remainder stays silence */
+    read += (int32_t)result;
+  }
+  daw_audio_buffer *buffer = malloc(sizeof(*buffer));
+  if (!buffer) {
+    set_error("out of memory");
+    return NULL;
+  }
+  buffer->length = frames * device->channels * 4;
+  buffer->data = malloc(buffer->length ? (size_t)buffer->length : 1);
+  if (!buffer->data) {
+    free(buffer);
+    set_error("out of memory");
+    return NULL;
+  }
+  float *output = (float *)buffer->data;
+  for (int32_t i = 0; i < frames * device->channels; i++)
+    output[i] = device->converted[i] / 32768.0f;
+  return buffer;
 }
 
 int32_t daw_audio_xruns(daw_audio_device *device) { return device->xruns; }

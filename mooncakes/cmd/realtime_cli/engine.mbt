@@ -348,9 +348,9 @@ fn prewarm(
 
 ///|
 /// Render one block of the built-in synth from a scheduled
-/// snapshot. Dry: the offline renderer's Schroeder reverb
-/// is a whole-file pass and has no streaming form yet, so
-/// the real-time synth path has no reverb. A note that is
+/// snapshot, dry. The caller runs the block through the
+/// streaming Schroeder reverb (mooncakes/render), whose
+/// state carries the tail across blocks. A note that is
 /// already sounding follows the snapshot, so a transpose
 /// edit moves it at the next block boundary.
 fn synth_block(

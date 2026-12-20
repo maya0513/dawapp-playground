@@ -1,4 +1,4 @@
-/* Narrow C boundary for real-time audio output.
+/* Narrow C boundary for real-time audio output and input.
  *
  * The MoonBit side (mooncakes/audio) talks to the device
  * only through these functions. The implementation loads
@@ -39,13 +39,22 @@ typedef struct daw_editor daw_editor;
 daw_audio_device *daw_audio_open(const uint8_t *name, int32_t sample_rate,
                                  int32_t channels, int32_t period_frames,
                                  int32_t periods);
+/* Open an ALSA capture device by name, the recording
+ * counterpart of daw_audio_open. Opening "default" opens
+ * the microphone through PipeWire; the verify path opens
+ * only "null", which produces silence without pacing. */
+daw_audio_device *daw_audio_open_capture(const uint8_t *name,
+                                         int32_t sample_rate,
+                                         int32_t channels,
+                                         int32_t period_frames,
+                                         int32_t periods);
 void daw_audio_close(daw_audio_device *device);
 int32_t daw_audio_is_null(const void *ptr);
 daw_audio_buffer *daw_audio_last_error(void);
 
 /* Negotiated parameters as tab-separated key/value lines:
  * device, sample_rate, channels, period_frames,
- * buffer_frames. */
+ * buffer_frames, capture (1 for a capture device). */
 daw_audio_buffer *daw_audio_info(daw_audio_device *device);
 
 /* Write interleaved float32 frames (blocking). Returns the
@@ -53,6 +62,11 @@ daw_audio_buffer *daw_audio_info(daw_audio_device *device);
  * and counted; see daw_audio_xruns. */
 int32_t daw_audio_write(daw_audio_device *device, const uint8_t *samples,
                         int32_t frames);
+/* Read interleaved float32 frames from a capture device
+ * (blocking), as a buffer of frames * channels samples.
+ * Returns NULL on failure. Overruns are recovered and
+ * counted; see daw_audio_xruns. */
+daw_audio_buffer *daw_audio_read(daw_audio_device *device, int32_t frames);
 int32_t daw_audio_xruns(daw_audio_device *device);
 /* Frames queued in the device buffer, or -1 when the
  * device does not report it. */

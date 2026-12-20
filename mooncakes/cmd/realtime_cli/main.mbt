@@ -5,6 +5,7 @@
 /// queue in mooncakes/audio.
 ///
 ///   realtime_cli play <song.daw> [device] [block] [seconds]
+///   realtime_cli record [device] [seconds] [out.wav]
 ///   realtime_cli play-plugin <plugin> <song.daw> <track>
 ///       [device] [block] [seconds]
 ///   realtime_cli measure <song.daw> <clap-instrument>
@@ -65,7 +66,10 @@ fn total_frames(project : @ir.Project, seconds : Double) -> Int32 {
 /// before playback unless cold is asked for, which is how
 /// the verify run measures the cold-start spike. An edit
 /// that transposes still pays voice synthesis for the new
-/// pitches inside the block that first needs them.
+/// pitches inside the block that first needs them. Blocks
+/// go through the streaming Schroeder reverb at the
+/// offline renderer's mix, unless reverb is off, which is
+/// how an effect plug-in receives a dry input.
 fn synth_produce(
   state_cell : Array[@realtime.EngineState],
   version_cell : Array[Int32],
@@ -73,7 +77,9 @@ fn synth_produce(
   block_frames : Int32,
   track_filter : String,
   cold~ : Bool = false,
+  reverb~ : Bool = true,
 ) -> (Int32, Int32) -> Array[Double] {
+  let reverb_stream = @render.new_reverb_stream(SAMPLE_RATE, 0.22)
   let schedule_cell : Array[Array[ScheduledNote]] = [
     schedule_notes(state_cell[0].project, SAMPLE_RATE, track_filter),
   ]
@@ -93,7 +99,18 @@ fn synth_produce(
       )
       seen_version[0] = version_cell[0]
     }
-    synth_block(schedule_cell[0], cache, block_start, block_frames, SAMPLE_RATE)
+    let dry = synth_block(
+      schedule_cell[0],
+      cache,
+      block_start,
+      block_frames,
+      SAMPLE_RATE,
+    )
+    if reverb {
+      reverb_stream.process_block(dry)
+    } else {
+      dry
+    }
   }
 }
 
@@ -113,7 +130,14 @@ fn plugin_produce(
   input_cache : VoiceCache,
 ) -> (Int32, Int32) -> Array[Double] {
   let input_produce = if instance.audio_inputs() > 0 {
-    synth_produce(state_cell, version_cell, input_cache, block_frames, "")
+    synth_produce(
+      state_cell,
+      version_cell,
+      input_cache,
+      block_frames,
+      "",
+      reverb=false,
+    )
   } else {
     fn(_block, _block_start) { [] }
   }
@@ -348,7 +372,7 @@ fn measure(args : Array[String]) -> Unit {
   )
   for block in [64, 128, 256, 512, 1024] {
     let _ = print_stats(
-      "synth block=\{block}",
+      "synth+reverb block=\{block}",
       measure_synth(project, block, 4.0),
       block,
       SAMPLE_RATE,
@@ -668,6 +692,181 @@ fn verify_paced_plugin(
 }
 
 ///|
+/// Record from a capture device to a WAV file. The device
+/// defaults to ALSA's null device, which produces silence;
+/// pass "default" to record the microphone through
+/// PipeWire. Nothing records unless asked.
+fn record(args : Array[String]) -> Unit {
+  let device_name = arg_text(args, 1, "null")
+  let seconds = arg_double(args, 2, 2.0)
+  let out_path = arg_text(args, 3, "record.wav")
+  let block = 512
+  let device = match
+    @audio.open_capture(
+      device_name,
+      sample_rate=SAMPLE_RATE,
+      channels=2,
+      period_frames=block,
+      periods=4,
+    ) {
+    Ok(device) => device
+    Err(message) =>
+      fail("could not open capture device \{device_name}: " + message)
+  }
+  print_device(device)
+  let total_frames = (seconds * SAMPLE_RATE.to_double()).to_int()
+  let captured : Array[Double] = []
+  let started = @audio.now_ns()
+  let mut frames = 0
+  while frames < total_frames {
+    let want = if frames + block <= total_frames {
+      block
+    } else {
+      total_frames - frames
+    }
+    match device.read(want) {
+      Ok(samples) => {
+        for sample in samples {
+          captured.push(sample)
+        }
+        frames = frames + want
+      }
+      Err(message) => fail("capture read failed: " + message)
+    }
+    if device_name == "null" {
+      // The null device does not pace; sleep to real time
+      // so the recording lasts as long as it claims.
+      @audio.sleep_until_ns(
+        started + frames.to_int64() * 1000000000L / SAMPLE_RATE.to_int64(),
+      )
+    }
+  }
+  let elapsed_ms = (@audio.now_ns() - started).to_double() / 1000000.0
+  println(
+    "recorded \{frames} frames in \{fmt(elapsed_ms, 0)}ms " +
+    "peak=\{fmt(@render.peak(captured), 3)} rms=\{fmt(@render.rms(captured), 4)} " +
+    "delay=\{device.delay_frames()} frames xruns=\{device.xruns()}",
+  )
+  device.close()
+  @fs.write_bytes_to_file(
+    out_path,
+    @render.wav_of_samples(captured, SAMPLE_RATE),
+  ) catch {
+    _ => fail("could not write \{out_path}")
+  }
+  println("wrote \{out_path}")
+}
+
+///|
+/// Streaming reverb check: the synth rendered dry in
+/// blocks, then through the streaming reverb in blocks of
+/// two sizes, against the offline reverb on the whole
+/// input. The state machine is shared, so the difference
+/// is zero; the tail after the input ends is measured
+/// from the stream continuing on silence.
+fn verify_reverb(project : @ir.Project) -> Unit {
+  let block = 512
+  let frames = SAMPLE_RATE * 2
+  let cache : VoiceCache = []
+  let schedule = schedule_notes(project, SAMPLE_RATE, "")
+  let _ = prewarm(schedule, cache, SAMPLE_RATE)
+  let dry : Array[Double] = []
+  let mut start = 0
+  while start < frames {
+    let chunk = synth_block(schedule, cache, start, block, SAMPLE_RATE)
+    for sample in chunk {
+      dry.push(sample)
+    }
+    start = start + block
+  }
+  let offline = @render.reverb_samples(dry, SAMPLE_RATE, 0.22)
+  for stream_block in [512, 333] {
+    let stream = @render.new_reverb_stream(SAMPLE_RATE, 0.22)
+    let mut max_diff = 0.0
+    let mut at = 0
+    while at < dry.length() {
+      let end = if at + stream_block * 2 <= dry.length() {
+        at + stream_block * 2
+      } else {
+        dry.length()
+      }
+      let chunk = stream.process_block(dry[at:end].to_owned())
+      for i in 0..<chunk.length() {
+        let diff = chunk[i] - offline[at + i]
+        let magnitude = if diff < 0.0 { -diff } else { diff }
+        if magnitude > max_diff {
+          max_diff = magnitude
+        }
+      }
+      at = end
+    }
+    // One second of silence through the same stream: the
+    // tail the state carried across the last block.
+    let tail = stream.process_block(Array::make(SAMPLE_RATE * 2, 0.0))
+    println(
+      "streaming reverb block=\{stream_block}: max difference from offline=\{fmt(max_diff, 9)} " +
+      "dry rms=\{fmt(@render.rms(dry), 4)} wet rms=\{fmt(@render.rms(offline), 4)} " +
+      "tail rms after input=\{fmt(@render.rms(tail), 4)}",
+    )
+    if max_diff > 0.000000001 {
+      fail("streaming reverb differs from the offline reverb")
+    }
+    if @render.rms(tail) <= 0.0001 {
+      fail("streaming reverb tail is silent")
+    }
+  }
+}
+
+///|
+/// Capture check on the null device: open, negotiate,
+/// read blocks, measure. The null device produces silence
+/// without pacing, so this proves the capture path and
+/// its negotiated parameters, not a microphone. The
+/// default capture device is the microphone and is not
+/// opened here; record with device "default" is the
+/// explicit way to use it.
+fn verify_capture() -> Unit {
+  let block = 512
+  let device = match
+    @audio.open_capture(
+      "null",
+      sample_rate=SAMPLE_RATE,
+      channels=2,
+      period_frames=block,
+      periods=4,
+    ) {
+    Ok(device) => device
+    Err(message) => fail("could not open null capture device: " + message)
+  }
+  print_device(device)
+  let started = @audio.now_ns()
+  let captured : Array[Double] = []
+  for _ in 0..<48 {
+    match device.read(block) {
+      Ok(samples) =>
+        for sample in samples {
+          captured.push(sample)
+        }
+      Err(message) => fail("capture read failed: " + message)
+    }
+  }
+  let elapsed_ms = (@audio.now_ns() - started).to_double() / 1000000.0
+  println(
+    "null capture: read \{captured.length() / 2} frames in \{fmt(elapsed_ms, 1)}ms " +
+    "(real time would be 512ms; the null device does not pace) " +
+    "peak=\{fmt(@render.peak(captured), 3)} rms=\{fmt(@render.rms(captured), 4)} " +
+    "delay=\{device.delay_frames()} frames xruns=\{device.xruns()}",
+  )
+  if captured.length() != 48 * block * 2 {
+    fail("capture returned the wrong number of samples")
+  }
+  if @render.peak(captured) != 0.0 {
+    fail("null capture is not silent")
+  }
+  device.close()
+}
+
+///|
 fn verify(args : Array[String]) -> Unit {
   if args.length() < 6 {
     fail(
@@ -723,6 +922,10 @@ fn verify(args : Array[String]) -> Unit {
   )
   cold_device.close()
   let _ = print_stats("synth cold block=512", cold, 512, SAMPLE_RATE)
+  println("== streaming reverb ==")
+  verify_reverb(project)
+  println("== capture (null device) ==")
+  verify_capture()
   println("== scheduled edits (deterministic) ==")
   verify_scheduled_edits(project)
   println("== editor thread while playing (paced, null device) ==")
@@ -741,10 +944,11 @@ fn verify(args : Array[String]) -> Unit {
 fn main {
   let args = @env.args()[1:].to_owned()
   if args.length() == 0 {
-    fail("usage: realtime_cli <play|play-plugin|measure|verify> ...")
+    fail("usage: realtime_cli <play|record|play-plugin|measure|verify> ...")
   }
   match args[0] {
     "play" => play(args)
+    "record" => record(args)
     "play-plugin" => play_plugin(args)
     "measure" => measure(args)
     "verify" => verify(args)
