@@ -29,8 +29,11 @@ pub(all) struct Exported {
   smf_report : @ir.LossReport
   xml : String
   xml_report : @ir.LossReport
+  dawproject : Bytes
+  dawproject_report : @ir.LossReport
   smf_back : @ir.Project
   xml_back : @ir.Project
+  dawproject_back : @ir.Project
 }
 
 #derive(Eq, @debug.Debug)

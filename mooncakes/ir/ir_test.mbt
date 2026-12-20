@@ -26,6 +26,8 @@ test "rational arithmetic is exact" {
   @debug.assert_eq(@ir.parse_int("-"), None)
   @debug.assert_eq(@ir.parse_int("12a"), None)
   @debug.assert_eq(@ir.parse_double("0.25"), Some(0.25))
+  @debug.assert_eq(@ir.parse_double("-0.15"), Some(-0.15))
+  @debug.assert_eq(@ir.parse_double("-1.5"), Some(-1.5))
   @debug.assert_eq(@ir.parse_double("zz"), None)
 }
 

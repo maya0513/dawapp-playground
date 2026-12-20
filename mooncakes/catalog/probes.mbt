@@ -454,7 +454,12 @@ pub fn probes() -> Array[Probe] {
       },
       fn(p) { p.automation.length() == 2 && p.automation[1].value == 2.0 },
       edit_survives=true,
-      export_check=fn(e) { e.smf_back.automation.length() > 0 },
+      // DAWproject carries it as pitchBend expression points.
+      export_check=fn(e) {
+        e.dawproject_back.automation.length() == 2 &&
+        e.dawproject_back.automation[1].param == "pitch-bend" &&
+        e.dawproject_back.automation[1].value == 2.0
+      },
       // The renderer reads only the volume parameter, so a
       // bend curve changes nothing that sounds.
       interpret=fn(p) { renders_differ(p, { ..p, automation: [], }) },
@@ -714,9 +719,10 @@ pub fn probes() -> Array[Probe] {
         let start = p.notes[0].start.to_double()
         start >= 0.0 && start < 0.03
       },
-      // The 480-PPQ tick grid rounds 1/100 beat to 5/480.
+      // The 480-PPQ tick grid rounds 1/100 beat to 5/480;
+      // DAWproject decimal beats keep it exact.
       export_check=fn(e) {
-        e.smf_back.notes[0].start == @ir.Rational::new(1, 100)
+        e.dawproject_back.notes[0].start == @ir.Rational::new(1, 100)
       },
       interpret=fn(p) {
         approx(p.beat_to_seconds(p.notes[0].start), 0.005, 0.001)
@@ -810,7 +816,12 @@ pub fn probes() -> Array[Probe] {
         has_entity(p, "dynamics", "mf", [("level", "mf")])
       },
       edit_survives=true,
-      export_check=fn(e) { e.smf_back.automation.length() > 0 },
+      // The volume point crosses into DAWproject; the mf
+      // mark as notation does not, so this stays partial.
+      export_check=fn(e) {
+        e.dawproject_back.automation.length() == 1 &&
+        has_entity(e.dawproject_back, "dynamics", "mf", [("level", "mf")])
+      },
       interpret=fn(p) {
         render_peak(p) < render_peak(with_automation_value(p, 1.0))
       },
@@ -858,7 +869,10 @@ pub fn probes() -> Array[Probe] {
       },
       fn(p) { p.automation.length() == 2 && p.automation[1].value == 0.9 },
       edit_survives=true,
-      export_check=fn(e) { e.smf_back.automation.length() > 0 },
+      export_check=fn(e) {
+        e.dawproject_back.automation.length() == 2 &&
+        e.dawproject_back.automation[1].value == 0.9
+      },
       // Volume is read per note start, so the second note
       // sounds louder; the ramp between notes is not read.
       interpret=fn(p) {
@@ -966,13 +980,30 @@ pub fn probes() -> Array[Probe] {
       "patch",
       [("waveform", "saw"), ("cutoff-hz", "800"), ("resonance", "0.4")],
     ),
-    entity_probe(
+    make_probe(
       "Timbre and audio",
       "audio clips",
-      @ir.Plane::Sound,
-      "audio-clip",
-      "tape",
-      [("file", "tape.wav"), ("channels", "2")],
+      GenericRepresentation,
+      fn() {
+        {
+          ..@ir.Project::empty("Probe"),
+          entities: [
+            entity_of(@ir.Plane::Sound, "audio-clip", "tape", [
+              ("file", "tape.wav"),
+              ("channels", "2"),
+            ]),
+          ],
+        }
+      },
+      fn(p) { has_entity(p, "audio-clip", "tape", [("file", "tape.wav")]) },
+      // DAWproject carries the clip and its file reference;
+      // the audio data itself is not embedded by this
+      // converter, and nothing plays the clip.
+      export_check=fn(e) {
+        has_entity(e.dawproject_back, "audio-clip", "tape", [
+          ("file", "tape.wav"),
+        ])
+      },
     ),
     entity_probe(
       "Timbre and audio",
@@ -1018,10 +1049,37 @@ pub fn probes() -> Array[Probe] {
       },
       fn(p) { p.automation.length() == 1 && p.automation[0].value == 0.0 },
       edit_survives=true,
-      export_check=fn(e) { e.smf_back.automation.length() > 0 },
+      export_check=fn(e) {
+        e.dawproject_back.automation.length() == 1 &&
+        e.dawproject_back.automation[0].param == "volume"
+      },
       interpret=fn(p) { render_peak(p) == 0.0 },
     ),
-    opaque_probe("Timbre and audio", "plugin state", "vst3-state", "aGVsbG8="),
+    make_probe(
+      "Timbre and audio",
+      "plugin state",
+      OpaqueRepresentation,
+      fn() {
+        {
+          ..@ir.Project::empty("Probe"),
+          opaque_items: [
+            { id: "o1", format: "vst3-state", payload: "aGVsbG8=", },
+          ],
+        }
+      },
+      fn(p) {
+        p.opaque_items.length() == 1 &&
+        p.opaque_items[0].format == "vst3-state" &&
+        p.opaque_items[0].payload == "aGVsbG8="
+      },
+      // DAWproject embeds the state file and it restores
+      // byte-for-byte, but without device identity another
+      // DAW cannot load it, and nothing here interprets it.
+      export_check=fn(e) {
+        e.dawproject_back.opaque_items.length() == 1 &&
+        e.dawproject_back.opaque_items[0].payload == "aGVsbG8="
+      },
+    ),
     // Space and environment
     make_probe(
       "Space and environment",
@@ -1049,8 +1107,11 @@ pub fn probes() -> Array[Probe] {
       },
       fn(p) { has_entity(p, "track", "Melody", [("pan", "-1")]) },
       edit_check=fn(p) { has_entity(p, "track", "Melody", [("pan", "-1")]) },
-      // No pan control change (CC 10) is written.
-      export_check=fn(e) { contains_bytes(e.smf, [0xB0, 10]) },
+      // No pan control change (CC 10) is written; the
+      // DAWproject channel pan carries it instead.
+      export_check=fn(e) {
+        has_entity(e.dawproject_back, "track", "Melody", [("pan", "-1")])
+      },
       interpret=fn(p) {
         let samples = @render.render_samples(p, render_config())
         let mut left = 0.0
@@ -1230,13 +1291,27 @@ pub fn probes() -> Array[Probe] {
       [("articulator", "lips"), ("sound", "bilabial-plosive")],
     ),
     // Structure
-    entity_probe(
+    make_probe(
       "Structure",
       "sections and form",
-      @ir.Plane::Structure,
-      "section",
-      "chorus",
-      [("form", "AABA"), ("bars", "8")],
+      GenericRepresentation,
+      fn() {
+        {
+          ..@ir.Project::empty("Probe"),
+          entities: [
+            entity_of(@ir.Plane::Structure, "section", "chorus", [
+              ("form", "AABA"),
+              ("bars", "8"),
+            ]),
+          ],
+        }
+      },
+      fn(p) { has_entity(p, "section", "chorus", [("form", "AABA")]) },
+      // DAWproject carries it as a marker; the form and bar
+      // count do not cross.
+      export_check=fn(e) {
+        has_entity(e.dawproject_back, "section", "chorus", [])
+      },
     ),
     entity_probe(
       "Structure",

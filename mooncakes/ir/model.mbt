@@ -228,7 +228,9 @@ pub fn rational_of_string(s : String) -> Rational? {
           for _ in 0..<dots[1].length() {
             scale = scale * 10
           }
-          let sign = if a < 0 { -1 } else { 1 }
+          // The sign comes from the text: "-0.15" has a
+          // zero integer part but is still negative.
+          let sign = if s[0:1] == "-" { -1 } else { 1 }
           Some(Rational::new(a * scale + sign * b, scale))
         }
         _ => None

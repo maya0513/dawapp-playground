@@ -10,9 +10,9 @@ test "catalog verdicts are derived from probe outcomes" {
   @debug.assert_eq(missing, 0)
   // The measured split, locked so that an improvement or a
   // regression has to update the documentation with it.
-  @debug.assert_eq(typed, 9)
+  @debug.assert_eq(typed, 12)
   @debug.assert_eq(partial, 29)
-  @debug.assert_eq(preserved, 44)
+  @debug.assert_eq(preserved, 41)
   for result in all {
     @debug.assert_eq(result.outcome.built, true)
     @debug.assert_eq(result.outcome.roundtrip, true)
@@ -44,8 +44,17 @@ test "typed and preserved-only are separated by handling" {
   @debug.assert_eq(verdict_of("spelled pitch"), @catalog.Verdict::Partial)
   @debug.assert_eq(verdict_of("meter map"), @catalog.Verdict::Partial)
   @debug.assert_eq(verdict_of("pedal"), @catalog.Verdict::Partial)
+  // DAWproject export moved these: volume automation and
+  // microtiming now survive every step; plug-in state is
+  // embedded and restored, but still not interpreted.
+  @debug.assert_eq(verdict_of("automation curves"), @catalog.Verdict::Typed)
+  @debug.assert_eq(verdict_of("hairpins"), @catalog.Verdict::Typed)
+  @debug.assert_eq(verdict_of("microtiming"), @catalog.Verdict::Typed)
+  @debug.assert_eq(verdict_of("plugin state"), @catalog.Verdict::Partial)
+  @debug.assert_eq(verdict_of("sections and form"), @catalog.Verdict::Partial)
+  @debug.assert_eq(verdict_of("audio clips"), @catalog.Verdict::Partial)
+  @debug.assert_eq(verdict_of("dynamics marks"), @catalog.Verdict::Partial)
   // Preserved without interpretation.
-  @debug.assert_eq(verdict_of("plugin state"), @catalog.Verdict::PreservedOnly)
   @debug.assert_eq(
     verdict_of("graphic notation"),
     @catalog.Verdict::PreservedOnly,

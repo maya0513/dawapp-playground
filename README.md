@@ -19,7 +19,7 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 | `mooncakes/ir` | 11の面のモデル、レジストリ、lint診断 |
 | `mooncakes/catalog` | 82項目の表現カタログを構築・往復・編集・書き出し・解釈の実測で判定 |
 | `mooncakes/markup` | モデル向けの行ベース記法、そのパーサ、診断、往復変換 |
-| `mooncakes/convert` | 損失レポート付きのSMFとMusicXMLの入出力 |
+| `mooncakes/convert` | 損失レポート付きのSMF、MusicXML、DAWprojectの入出力 |
 | `mooncakes/render` | 綺麗な合成音色（撥弦、ピアノ、パッド、ベース、フルート、チェロ）、残響、ステレオミックス、WAV書き出し |
 | `mooncakes/edit` | 純粋関数としての編集操作と性質テスト |
 | `mooncakes/adaptive` | 適応音楽の状態機械とパターン関数 |
@@ -40,7 +40,7 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 │   ├── ir/           内部表現
 │   ├── catalog/      82項目カタログの実測
 │   ├── markup/       マークアップ記法
-│   ├── convert/      SMFとMusicXMLの変換器
+│   ├── convert/      SMF、MusicXML、DAWprojectの変換器
 │   ├── render/       音色合成とWAV書き出し
 │   ├── edit/         編集操作
 │   ├── adaptive/     適応音楽
@@ -67,7 +67,8 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 ピアノで編曲され、他は原典MIDIファイルから
 `mooncakes/tools/gen_songs.py` で変換されている。
 全曲（約100秒）の書き起こしと出典メモだけを置いている。レンダリングと
-書き出しは曲ごとに `outputs/<曲名>/` にWAV、MIDI、MusicXMLで置かれる。
+書き出しは曲ごとに `outputs/<曲名>/` にWAV、MIDI、MusicXML、
+DAWprojectで置かれる。
 
 ## 実行
 
@@ -78,6 +79,8 @@ just catalog     # 82項目カタログの実測判定
 just counterexamples
 moon run mooncakes/cmd/daw_cli -- lint songs/sakura/sakura.daw
 moon run mooncakes/cmd/daw_cli -- render songs/sakura/sakura.daw out.wav
+moon run mooncakes/cmd/daw_cli -- export-dawproject songs/sakura/sakura.daw out.dawproject
+moon run mooncakes/cmd/daw_cli -- import-dawproject out.dawproject back.daw
 ```
 
 依存は `moonbitlang/x`、`maya0513/audio`、`maya0513/music`。

@@ -7,8 +7,9 @@
 /// a predicate stating what the item means in that project,
 /// and checks for the operations that should handle it.
 /// The harness runs each probe through construction, a
-/// markup round trip, an edit operation, SMF and MusicXML
-/// export (with loss reports), and an interpretation check
+/// markup round trip, an edit operation, SMF, MusicXML and
+/// DAWproject export (with loss reports), and an
+/// interpretation check
 /// (some subsystem computing with the item, not just storing
 /// it). The verdict is derived mechanically from those
 /// outcomes by `classify`; there is no hand-written label
@@ -79,8 +80,8 @@ pub(all) struct Outcome {
 }
 
 ///|
-/// What an export check may inspect: both artifacts, both
-/// loss reports, and both re-imports. Meaning preserved in
+/// What an export check may inspect: the artifacts, the
+/// loss reports, and the re-imports. Meaning preserved in
 /// the artifact itself (a pitch-bend event, a pedal control
 /// change) counts, even when our own importer drops it;
 /// being named in a loss report does not count.
@@ -89,8 +90,11 @@ pub(all) struct Exported {
   smf_report : @ir.LossReport
   xml : String
   xml_report : @ir.LossReport
+  dawproject : Bytes
+  dawproject_report : @ir.LossReport
   smf_back : @ir.Project
   xml_back : @ir.Project
+  dawproject_back : @ir.Project
 }
 
 ///|
@@ -150,13 +154,18 @@ pub fn evaluate(probe : Probe) -> Result {
   let (xml, xml_report) = @convert.export_musicxml(project)
   let (smf_back, _) = @convert.import_smf(smf)
   let (xml_back, _) = @convert.import_musicxml(xml)
+  let (dawproject, dawproject_report) = @convert.export_dawproject(project)
+  let (dawproject_back, _) = @convert.import_dawproject(dawproject)
   let exported = (probe.export_check)({
     smf,
     smf_report,
     xml,
     xml_report,
+    dawproject,
+    dawproject_report,
     smf_back,
     xml_back,
+    dawproject_back,
   })
   let interpreted = (probe.interpret)(project)
   let outcome = { built, roundtrip, edited, exported, interpreted, }

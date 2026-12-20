@@ -171,3 +171,503 @@ test "musicxml defensive branches" {
   let (short, _) = @convert.import_musicxml("<note>x")
   @debug.assert_eq(short.notes.length(), 1)
 }
+
+///|
+fn rich_demo() -> @ir.Project {
+  let mut p = demo()
+  p = {
+    ..p,
+    title: "Rich & <Demo> さくら",
+    notes: [
+      @ir.Note::new(
+        id="n1",
+        track="Melody",
+        start=@ir.Rational::new(1, 100),
+        duration=@ir.Rational::new(1, 2),
+        spelled="Bb4",
+        midi=70,
+        cents=30.0,
+        velocity=100,
+        articulation="staccato",
+        lyric="sa",
+      ),
+      @ir.Note::new(
+        id="n2",
+        track="Bass",
+        start=@ir.Rational::from_int(2),
+        duration=@ir.Rational::from_int(2),
+        spelled="D3",
+        midi=50,
+        velocity=80,
+      ),
+    ],
+    entities: [
+      {
+        id: "t1",
+        plane: @ir.Plane::Sound,
+        kind: "track",
+        label: "Melody",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("instrument", "koto"), ("pan", "-1"), ("volume", "0.8")],
+      },
+      {
+        id: "s1",
+        plane: @ir.Plane::Structure,
+        kind: "section",
+        label: "chorus",
+        start: @ir.Rational::from_int(4),
+        duration: @ir.Rational::from_int(4),
+        attrs: [("form", "AABA")],
+      },
+      {
+        id: "a1",
+        plane: @ir.Plane::Sound,
+        kind: "audio-clip",
+        label: "tape",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(4),
+        attrs: [("file", "tape.wav"), ("channels", "2")],
+      },
+      {
+        id: "p1",
+        plane: @ir.Plane::Performance,
+        kind: "pedal",
+        label: "sustain",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("state", "down")],
+      },
+      {
+        id: "p2",
+        plane: @ir.Plane::Performance,
+        kind: "pedal",
+        label: "sustain",
+        start: @ir.Rational::from_int(2),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("state", "up")],
+      },
+      {
+        id: "g1",
+        plane: @ir.Plane::Body,
+        kind: "gesture",
+        label: "arc",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(1),
+        attrs: [],
+      },
+    ],
+    registries: [
+      {
+        id: "dev1",
+        kind: @ir.RegistryKind::Device,
+        name: "Surge XT",
+        state: "org.surge-synth-team.surge-xt",
+      },
+      {
+        id: "koto",
+        kind: @ir.RegistryKind::Instrument,
+        name: "Koto",
+        state: "",
+      },
+    ],
+    opaque_items: [
+      { id: "o1", format: "vst3-state", payload: "aGVsbG8=", },
+      { id: "o2", format: "rights-xml", payload: "reserved", },
+    ],
+    tempo_map: [{ at: @ir.Rational::from_int(4), bpm: 72.0, }],
+    meter_map: [
+      { at: @ir.Rational::from_int(0), beats: 3, unit: 4, },
+      { at: @ir.Rational::from_int(12), beats: 5, unit: 8, },
+    ],
+    automation: [
+      {
+        at: @ir.Rational::from_int(0),
+        param: "volume",
+        value: 0.2,
+        interp: "linear",
+      },
+      {
+        at: @ir.Rational::from_int(4),
+        param: "volume",
+        value: 0.9,
+        interp: "linear",
+      },
+      {
+        at: @ir.Rational::from_int(0),
+        param: "pan",
+        value: -0.5,
+        interp: "step",
+      },
+      {
+        at: @ir.Rational::from_int(2),
+        param: "pitch-bend",
+        value: 2.0,
+        interp: "linear",
+      },
+      {
+        at: @ir.Rational::from_int(0),
+        param: "cutoff",
+        value: 800.0,
+        interp: "linear",
+      },
+    ],
+  }
+  p
+}
+
+///|
+test "dawproject round trip" {
+  let (bytes, report) = @convert.export_dawproject(rich_demo())
+  @debug.assert_eq(report.format, "DAWproject")
+  @debug.assert_eq(bytes[0], b'P')
+  @debug.assert_eq(bytes[1], b'K')
+  // The boundary is named: spelling, lyrics, articulation,
+  // cents, instrument identity, choices, links, unknown
+  // automation and non-plug-in opaque payloads drop.
+  @debug.assert_eq(report.dropped.length() >= 6, true)
+  let (xml, _) = @convert.export_dawproject_xml(rich_demo())
+  @debug.assert_eq(xml.length() > 500, true)
+  let (back, import_report) = @convert.import_dawproject(bytes)
+  @debug.assert_eq(back.title, "Rich & <Demo> さくら")
+  @debug.assert_eq(back.bpm, 112.0)
+  @debug.assert_eq(back.notes.length(), 2)
+  @debug.assert_eq(back.notes[0].track, "Melody")
+  @debug.assert_eq(back.notes[0].midi, 70)
+  @debug.assert_eq(back.notes[0].velocity, 100)
+  @debug.assert_eq(back.notes[0].start, @ir.Rational::new(1, 100))
+  @debug.assert_eq(back.notes[1].track, "Bass")
+  @debug.assert_eq(back.tempo_map.length(), 1)
+  @debug.assert_eq(back.tempo_map[0].bpm, 72.0)
+  @debug.assert_eq(back.meter_map.length(), 2)
+  @debug.assert_eq(back.meter_map[0].beats, 3)
+  @debug.assert_eq(back.meter_map[1].beats, 5)
+  @debug.assert_eq(back.meter_map[1].unit, 8)
+  // volume x2, pan, pitch-bend; cutoff dropped by name
+  @debug.assert_eq(back.automation.length(), 4)
+  @debug.assert_eq(back.automation[0].param, "volume")
+  @debug.assert_eq(back.automation[0].value, 0.2)
+  @debug.assert_eq(back.automation[2].param, "pan")
+  @debug.assert_eq(back.automation[2].value, -0.5)
+  @debug.assert_eq(back.automation[3].param, "pitch-bend")
+  // track pan/volume, section marker, audio clip, pedals
+  let mut kinds = ""
+  for entity in back.entities {
+    kinds = kinds + entity.kind + ":" + entity.label + " "
+    if entity.kind == "track" && entity.label == "Melody" {
+      @debug.assert_eq(entity.attr("pan"), "-1")
+      @debug.assert_eq(entity.attr("volume"), "0.8")
+    }
+    if entity.kind == "audio-clip" {
+      @debug.assert_eq(entity.attr("file"), "tape.wav")
+    }
+  }
+  @debug.assert_eq(kinds.length() > 20, true)
+  @debug.assert_eq(back.registries.length(), 1)
+  @debug.assert_eq(back.registries[0].name, "Surge XT")
+  @debug.assert_eq(back.opaque_items.length(), 1)
+  @debug.assert_eq(back.opaque_items[0].format, "vst3-state")
+  @debug.assert_eq(back.opaque_items[0].payload, "aGVsbG8=")
+  @debug.assert_eq(import_report.preserved.length() > 0, true)
+}
+
+///|
+test "dawproject empty and unreadable" {
+  let (bytes, _) = @convert.export_dawproject(@ir.Project::empty("Empty"))
+  let (back, _) = @convert.import_dawproject(bytes)
+  @debug.assert_eq(back.title, "Empty")
+  @debug.assert_eq(back.notes.length(), 0)
+  let (bad, bad_report) = @convert.import_dawproject(b"not a zip")
+  @debug.assert_eq(bad.notes.length(), 0)
+  @debug.assert_eq(bad_report.dropped.length() >= 1, true)
+  let (bad_xml, bad_xml_report) = @convert.import_dawproject_xml("<html/>")
+  @debug.assert_eq(bad_xml.notes.length(), 0)
+  @debug.assert_eq(bad_xml_report.dropped[0], "unreadable file")
+}
+
+///|
+fn mutated(bytes : Bytes, at : Int32, value : Byte) -> Bytes {
+  let copy : Array[Byte] = []
+  for i in 0..<bytes.length() {
+    copy.push(if i == at { value } else { bytes[i] })
+  }
+  Bytes::from_array(copy)
+}
+
+///|
+fn find_bytes(bytes : Bytes, pattern : Array[Byte]) -> Int32 {
+  let mut found = -1
+  for i in 0..<=(bytes.length() - pattern.length()) {
+    let mut ok = true
+    for j in 0..<pattern.length() {
+      if bytes[i + j] != pattern[j] {
+        ok = false
+      }
+    }
+    if ok && found < 0 {
+      found = i
+    }
+  }
+  found
+}
+
+///|
+test "dawproject deflated and corrupted entries are named" {
+  let (bytes, _) = @convert.export_dawproject(rich_demo())
+  // Central directory header PK\x01\x02, compression method
+  // at +10: pretend project.xml is deflated, as other DAWs
+  // usually write it.
+  let central = find_bytes(bytes, [b'P', b'K', 1, 2])
+  @debug.assert_eq(central > 0, true)
+  let (back, report) = @convert.import_dawproject(
+    mutated(bytes, central + 10, 8),
+  )
+  @debug.assert_eq(back.notes.length(), 0)
+  @debug.assert_eq(report.dropped.length() >= 2, true)
+  // Corrupt one byte of project.xml data: CRC mismatch.
+  let xml_at = find_bytes(bytes, [b'<', b'?', b'x', b'm', b'l'])
+  let (_, crc_report) = @convert.import_dawproject(
+    mutated(bytes, xml_at + 10, b'X'),
+  )
+  @debug.assert_eq(crc_report.dropped.length() >= 1, true)
+}
+
+///|
+test "dawproject import of another DAW's shape" {
+  // Shape follows the Bitwig Studio 5.0 example in the
+  // DAWproject specification: CLAP device with a state
+  // file, an audio clip with warps, a clip launcher scene.
+  let xml = "<Project version=\"1.0\">" +
+    "<Application name=\"Bitwig Studio\" version=\"5.0\"/>" +
+    "<Transport><Tempo value=\"149\" id=\"id0\" name=\"Tempo\"/>" +
+    "<TimeSignature denominator=\"4\" numerator=\"4\" id=\"id1\"/></Transport>" +
+    "<Structure>" +
+    "<Track contentType=\"notes\" loaded=\"true\" id=\"id2\" name=\"Bass\">" +
+    "<Channel audioChannels=\"2\" destination=\"id15\" role=\"regular\" solo=\"false\" id=\"id3\">" +
+    "<Devices><ClapPlugin deviceID=\"org.surge-synth-team.surge-xt\" deviceName=\"Surge XT\" deviceRole=\"instrument\" loaded=\"true\" id=\"id7\" name=\"Surge XT\">" +
+    "<Parameters><RealParameter value=\"0.5\" id=\"id40\" name=\"Cutoff\"/></Parameters>" +
+    "<Enabled value=\"true\" id=\"id8\" name=\"On/Off\"/>" +
+    "<State path=\"plugins/abc.clap-preset\"/></ClapPlugin></Devices>" +
+    "<Mute value=\"false\" id=\"id6\" name=\"Mute\"/>" +
+    "<Pan value=\"0.5\" id=\"id5\" name=\"Pan\"/>" +
+    "<Volume value=\"0.65914\" id=\"id4\" name=\"Volume\"/>" +
+    "</Channel></Track>" +
+    "<Track contentType=\"audio notes\" loaded=\"true\" id=\"id14\" name=\"Master\">" +
+    "<Channel audioChannels=\"2\" role=\"master\" solo=\"false\" id=\"id15\">" +
+    "<Pan value=\"0.5\" id=\"id17\" name=\"Pan\"/>" +
+    "<Volume value=\"1\" id=\"id16\" name=\"Volume\"/>" +
+    "</Channel></Track></Structure>" +
+    "<Arrangement id=\"id19\"><Lanes timeUnit=\"beats\" id=\"id20\">" +
+    "<Lanes track=\"id2\" id=\"id21\"><Clips id=\"id22\">" +
+    "<Clip time=\"0\" duration=\"8\" playStart=\"0\"><Notes id=\"id23\">" +
+    "<Note time=\"0\" duration=\"0.25\" channel=\"0\" key=\"65\" vel=\"0.787402\" rel=\"0.787402\"/>" +
+    "<Note time=\"1.5\" duration=\"2.5\" channel=\"0\" key=\"53\" vel=\"0.5\" rel=\"0.5\"/>" +
+    "</Notes></Clip>" +
+    "<Clip time=\"8\" duration=\"8\" playStart=\"0\" name=\"Loop\">" +
+    "<Warps contentTimeUnit=\"seconds\" timeUnit=\"beats\" id=\"id28\">" +
+    "<Audio algorithm=\"stretch\" channels=\"2\" duration=\"2.82\" sampleRate=\"48000\" id=\"id27\">" +
+    "<File path=\"audio/Loop.wav\"/></Audio>" +
+    "<Warp time=\"0\" contentTime=\"0\"/></Warps></Clip>" +
+    "</Clips></Lanes></Lanes>" +
+    "<Markers id=\"id30\"><Marker time=\"4\" name=\"Drop\"/></Markers>" +
+    "</Arrangement>" +
+    "<Scenes><Scene><Lanes><ClipSlot track=\"id2\"/></Lanes></Scene></Scenes>" +
+    "</Project>"
+  let (back, report) = @convert.import_dawproject_xml(xml)
+  @debug.assert_eq(back.bpm, 149.0)
+  @debug.assert_eq(back.notes.length(), 2)
+  @debug.assert_eq(back.notes[0].track, "Bass")
+  @debug.assert_eq(back.notes[0].midi, 65)
+  @debug.assert_eq(back.notes[0].velocity, 100)
+  @debug.assert_eq(back.notes[1].start, @ir.Rational::new(3, 2))
+  @debug.assert_eq(back.registries.length(), 1)
+  @debug.assert_eq(back.registries[0].state, "org.surge-synth-team.surge-xt")
+  let mut saw_section = false
+  let mut saw_audio = false
+  let mut saw_track = false
+  for entity in back.entities {
+    if entity.kind == "section" && entity.label == "Drop" {
+      saw_section = true
+    }
+    if entity.kind == "audio-clip" && entity.attr("file") == "Loop.wav" {
+      saw_audio = true
+    }
+    if entity.kind == "track" && entity.label == "Bass" {
+      saw_track = true
+    }
+  }
+  @debug.assert_eq(saw_section, true)
+  @debug.assert_eq(saw_audio, true)
+  @debug.assert_eq(saw_track, true)
+  // plug-in parameters, warping and scenes drop by name
+  @debug.assert_eq(report.dropped.length(), 3)
+}
+
+///|
+test "dawproject defensive branches" {
+  // Quotes in names, two- and four-byte UTF-8 in the title.
+  let mut p = @ir.Project::empty("Café 𝄞 \"quoted\"")
+  p = {
+    ..p,
+    notes: [
+      @ir.Note::new(
+        id="n1",
+        track="A \"B\"",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(1),
+        spelled="C4",
+        midi=60,
+      ),
+    ],
+    entities: [
+      {
+        id: "a1",
+        plane: @ir.Plane::Sound,
+        kind: "audio-clip",
+        label: "tape",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(4),
+        attrs: [("file", "tape.wav")],
+      },
+    ],
+  }
+  let (bytes, _) = @convert.export_dawproject(p)
+  let (back, _) = @convert.import_dawproject(bytes)
+  @debug.assert_eq(back.title, "Café 𝄞 \"quoted\"")
+  @debug.assert_eq(back.notes[0].track, "A \"B\"")
+  // Unknown and bare ampersands survive unescaping; a
+  // missing tempo value falls back; an unclosed Points and
+  // an unmapped parameter are reported, not fatal.
+  let (odd, odd_report) = @convert.import_dawproject_xml(
+    "<Project version=\"1.0\"><Transport><Tempo id=\"id0\"/></Transport>" +
+    "<Arrangement><Markers><Marker time=\"0\" name=\"a &bogus; b\"/>" +
+    "<Marker time=\"4\" name=\"x & y\"/></Markers>" +
+    "<Lanes track=\"id9\"><Points><Target parameter=\"id99\"/>" +
+    "<RealPoint time=\"0\" value=\"1\"/></Lanes></Arrangement></Project>",
+  )
+  @debug.assert_eq(odd.bpm, 120.0)
+  @debug.assert_eq(odd.entities.length(), 2)
+  @debug.assert_eq(odd.entities[0].label, "a &bogus; b")
+  @debug.assert_eq(odd.entities[1].label, "x & y")
+  @debug.assert_eq(odd_report.dropped.length(), 1)
+  // Unterminated attribute and tag.
+  let (broken, _) = @convert.import_dawproject_xml(
+    "<Project><Transport><Tempo value=\"120",
+  )
+  @debug.assert_eq(broken.bpm, 120.0)
+  // Audio clip without a name falls back to the file name.
+  let (unnamed, _) = @convert.import_dawproject_xml(
+    "<Project><Structure><Track id=\"id2\" name=\"T\">" +
+    "<Channel role=\"regular\" id=\"id3\"/></Track></Structure>" +
+    "<Arrangement><Lanes><Lanes track=\"id2\"><Clips>" +
+    "<Clip time=\"0\" duration=\"4\"><Audio channels=\"1\" id=\"id8\">" +
+    "<File path=\"audio/loop.wav\"/></Audio></Clip>" +
+    "</Clips></Lanes></Lanes></Arrangement></Project>",
+  )
+  @debug.assert_eq(unnamed.entities.length(), 2)
+  @debug.assert_eq(unnamed.entities[1].label, "loop.wav")
+}
+
+///|
+test "dawproject zip structure problems are named" {
+  let (bytes, _) = @convert.export_dawproject(rich_demo())
+  let central = find_bytes(bytes, [b'P', b'K', 1, 2])
+  // Corrupt central directory signature.
+  let (_, r1) = @convert.import_dawproject(mutated(bytes, central + 2, 9))
+  @debug.assert_eq(r1.dropped.length() >= 1, true)
+  // Local header offset pointing outside the file.
+  let (_, r2) = @convert.import_dawproject(mutated(bytes, central + 42, 0xFF))
+  @debug.assert_eq(r2.dropped.length() >= 1, true)
+  // Entry size claiming more than the file holds.
+  let (_, r3) = @convert.import_dawproject(mutated(bytes, central + 22, 0xFF))
+  @debug.assert_eq(r3.dropped.length() >= 1, true)
+  // A deflated metadata.xml beside a readable project.xml:
+  // the project still imports and the problem is named.
+  let second = central + 46 + 11
+  @debug.assert_eq(bytes[second], b'P')
+  let (back, r4) = @convert.import_dawproject(mutated(bytes, second + 10, 8))
+  @debug.assert_eq(back.notes.length(), 2)
+  @debug.assert_eq(r4.dropped.length(), 1)
+}
+
+///|
+fn crc32_of(bytes : Array[Byte]) -> UInt32 {
+  let mut crc : UInt32 = 4294967295U
+  for byte in bytes {
+    crc = crc ^ byte.to_int().reinterpret_as_uint()
+    for _ in 0..<8 {
+      crc = if (crc & 1U) != 0U { (crc >> 1) ^ 3988292384U } else { crc >> 1 }
+    }
+  }
+  crc ^ 4294967295U
+}
+
+///|
+test "dawproject binary plug-in state survives as text" {
+  // A state file whose last byte is a truncated UTF-8
+  // sequence: the byte is kept as a code point rather than
+  // dropped. The CRC fields are repaired so the entry is
+  // otherwise a valid stored entry, as another DAW would
+  // write it.
+  let (bytes, _) = @convert.export_dawproject(rich_demo())
+  let payload_at = find_bytes(bytes, [
+    b'a', b'G', b'V', b's', b'b', b'G', b'8', b'=',
+  ])
+  @debug.assert_eq(payload_at > 0, true)
+  let data : Array[Byte] = [b'a', b'G', b'V', b's', b'b', b'G', b'8', 0xC3]
+  let crc = crc32_of(data)
+  let copy : Array[Byte] = []
+  for i in 0..<bytes.length() {
+    copy.push(bytes[i])
+  }
+  copy[payload_at + 7] = 0xC3
+  // Local header of the plug-in entry and its central
+  // directory record both carry the CRC.
+  let name_at = find_bytes(bytes, [
+    b'p', b'l', b'u', b'g', b'i', b'n', b's', b'/',
+  ])
+  let local_at = name_at - 30
+  for k in 0..<4 {
+    let byte = ((crc >> (k * 8)) & 255U).reinterpret_as_int().to_byte()
+    copy[local_at + 14 + k] = byte
+  }
+  let mut central = find_bytes(bytes, [b'P', b'K', 1, 2])
+  let mut found_central = -1
+  while central >= 0 && found_central < 0 {
+    let name_length = bytes[central + 28].to_int()
+    if name_length == 21 {
+      found_central = central
+    } else {
+      central = central + 46 + name_length
+    }
+  }
+  @debug.assert_eq(found_central > 0, true)
+  for k in 0..<4 {
+    let byte = ((crc >> (k * 8)) & 255U).reinterpret_as_int().to_byte()
+    copy[found_central + 16 + k] = byte
+  }
+  let (back, _) = @convert.import_dawproject(Bytes::from_array(copy))
+  @debug.assert_eq(back.opaque_items.length(), 1)
+  @debug.assert_eq(back.opaque_items[0].payload.length(), 8)
+}
+
+///|
+test "xml escaping keeps astral characters and entities" {
+  let p = @ir.Project::empty("Café 𝄞")
+  let (xml, _) = @convert.export_musicxml(p)
+  let mut found = false
+  for i in 0..<xml.length() {
+    if xml[i:i + 2] == "𝄞" {
+      found = true
+    }
+  }
+  @debug.assert_eq(found, true)
+  let (odd, _) = @convert.import_dawproject_xml(
+    "<Project><Arrangement><Markers>" +
+    "<Marker time=\"0\" name=\"a &zz; b\"/>" +
+    "<Marker time=\"4\" name=\"it&apos;s\"/>" +
+    "</Markers></Arrangement></Project>",
+  )
+  @debug.assert_eq(odd.entities[0].label, "a &zz; b")
+  @debug.assert_eq(odd.entities[1].label, "it's")
+}

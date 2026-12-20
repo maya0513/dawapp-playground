@@ -58,6 +58,7 @@ render:
       fi; \
       moon run mooncakes/cmd/daw_cli -- export-midi songs/$s/$s.daw outputs/$s/$s.mid; \
       moon run mooncakes/cmd/daw_cli -- export-musicxml songs/$s/$s.daw outputs/$s/$s.xml; \
+      moon run mooncakes/cmd/daw_cli -- export-dawproject songs/$s/$s.daw outputs/$s/$s.dawproject; \
     done
 
 # Sharing renders (MP3 and waveform MP4) with ffmpeg

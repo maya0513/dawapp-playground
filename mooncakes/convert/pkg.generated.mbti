@@ -8,9 +8,17 @@ import {
 // Values
 pub const PPQ : Int32 = 480
 
+pub fn export_dawproject(@ir.Project) -> (Bytes, @ir.LossReport)
+
+pub fn export_dawproject_xml(@ir.Project) -> (String, @ir.LossReport)
+
 pub fn export_musicxml(@ir.Project) -> (String, @ir.LossReport)
 
 pub fn export_smf(@ir.Project) -> (Bytes, @ir.LossReport)
+
+pub fn import_dawproject(Bytes) -> (@ir.Project, @ir.LossReport)
+
+pub fn import_dawproject_xml(String) -> (@ir.Project, @ir.LossReport)
 
 pub fn import_musicxml(String) -> (@ir.Project, @ir.LossReport)
 

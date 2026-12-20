@@ -279,12 +279,20 @@ pub fn spelled_of_midi(midi : Int32) -> String {
 ///|
 fn xml_escape(s : String) -> String {
   let mut out = ""
-  for i in 0..<s.length() {
-    match s[i:i + 1] {
-      "&" => out = out + "&amp;"
-      "<" => out = out + "&lt;"
-      ">" => out = out + "&gt;"
-      c => out = out + c.to_owned()
+  let mut i = 0
+  while i < s.length() {
+    let cp = s[i].to_int()
+    if cp >= 0xD800 && cp < 0xDC00 && i + 1 < s.length() {
+      out = out + s[i:i + 2].to_owned()
+      i = i + 2
+    } else {
+      match s[i:i + 1] {
+        "&" => out = out + "&amp;"
+        "<" => out = out + "&lt;"
+        ">" => out = out + "&gt;"
+        c => out = out + c.to_owned()
+      }
+      i = i + 1
     }
   }
   out

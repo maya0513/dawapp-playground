@@ -35,6 +35,16 @@ test "cli subcommands" {
   @debug.assert_eq(run_cli(["export-midi", "piece.daw"]).0, 2)
   @debug.assert_eq(run_cli(["export-musicxml", "piece.daw", "out.xml"]).0, 0)
   @debug.assert_eq(run_cli(["export-musicxml", "piece.daw"]).0, 2)
+  @debug.assert_eq(
+    run_cli(["export-dawproject", "piece.daw", "out.dawproject"]).0,
+    0,
+  )
+  @debug.assert_eq(run_cli(["export-dawproject", "piece.daw"]).0, 2)
+  @debug.assert_eq(
+    run_cli(["import-dawproject", "x.dawproject", "out.daw"]).0,
+    1,
+  )
+  @debug.assert_eq(run_cli(["import-dawproject", "x.dawproject"]).0, 2)
   @debug.assert_eq(run_cli(["import-midi", "x.mid", "out.daw"]).0, 1)
   @debug.assert_eq(run_cli(["import-midi", "x.mid"]).0, 2)
   @debug.assert_eq(run_cli(["score-compose", "piece.daw", "4"]).0, 0)
@@ -69,6 +79,11 @@ test "cli error branches" {
   @debug.assert_eq(run_it(["render", "piece.daw", "out.wav"]), 1)
   @debug.assert_eq(run_it(["export-midi", "piece.daw", "out.mid"]), 1)
   @debug.assert_eq(run_it(["export-musicxml", "piece.daw", "out.xml"]), 1)
+  @debug.assert_eq(
+    run_it(["export-dawproject", "piece.daw", "out.dawproject"]),
+    1,
+  )
+  @debug.assert_eq(run_it(["import-dawproject", "x.dawproject", "out.daw"]), 1)
   @debug.assert_eq(run_it(["import-midi", "x.mid", "out.daw"]), 1)
   @debug.assert_eq(run_it(["score-compose", "piece.daw", "soon"]), 1)
 }
@@ -92,4 +107,22 @@ test "cli import-midi success and score-edit failure" {
   // An edit that does not raise the last note fails scoring.
   @debug.assert_eq(run_cli(["score-edit", "before.daw", "before.daw"]).0, 1)
   @debug.assert_eq(run_cli(["score-compose", "piece.daw", "8"]).0, 1)
+}
+
+///|
+test "cli import-dawproject success" {
+  let lines : Array[String] = []
+  let (bytes, _) = @convert.export_dawproject(
+    @markup.parse("title T\nnote C4 at=0 dur=1\n").project,
+  )
+  let code = @cli.run(
+    ["import-dawproject", "in.dawproject", "out.daw"],
+    read_string=fn(_) { Err("unused") },
+    read_bytes=fn(_) { Ok(bytes) },
+    write_string=fn(_, _) { Ok(()) },
+    write_bytes=fn(_, _) { Ok(()) },
+    out=fn(line) { lines.push(line) },
+    err=fn(line) { lines.push(line) },
+  )
+  @debug.assert_eq(code, 0)
 }

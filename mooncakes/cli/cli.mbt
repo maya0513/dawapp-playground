@@ -4,7 +4,9 @@
 ///   daw render <file.daw> <out.wav>
 ///   daw export-midi <file.daw> <out.mid>
 ///   daw export-musicxml <file.daw> <out.xml>
+///   daw export-dawproject <file.daw> <out.dawproject>
 ///   daw import-midi <file.mid> <out.daw>
+///   daw import-dawproject <file.dawproject> <out.daw>
 ///   daw catalog
 ///   daw counterexamples
 ///   daw score-compose <file.daw> <beats>
@@ -24,7 +26,7 @@ pub fn run(
 ) -> Int32 {
   if args.length() == 0 {
     err(
-      "usage: daw <lint|render|export-midi|export-musicxml|import-midi|catalog|counterexamples|score-compose|score-edit> ...",
+      "usage: daw <lint|render|export-midi|export-musicxml|export-dawproject|import-midi|import-dawproject|catalog|counterexamples|score-compose|score-edit> ...",
     )
     return 2
   }
@@ -107,6 +109,46 @@ pub fn run(
           }
         }
       })
+    "export-dawproject" =>
+      with_project(args, read_string, err, fn(project, _) {
+        if args.length() < 3 {
+          err("usage: daw export-dawproject <file.daw> <out.dawproject>")
+          2
+        } else {
+          let (bytes, report) = @convert.export_dawproject(project)
+          out(report.to_string())
+          match write_bytes(args[2], bytes) {
+            Ok(_) => 0
+            Err(e) => {
+              err(e)
+              1
+            }
+          }
+        }
+      })
+    "import-dawproject" =>
+      if args.length() < 3 {
+        err("usage: daw import-dawproject <file.dawproject> <out.daw>")
+        2
+      } else {
+        match read_bytes(args[1]) {
+          Ok(bytes) => {
+            let (project, report) = @convert.import_dawproject(bytes)
+            out(report.to_string())
+            match write_string(args[2], @markup.to_markup(project)) {
+              Ok(_) => 0
+              Err(e) => {
+                err(e)
+                1
+              }
+            }
+          }
+          Err(e) => {
+            err(e)
+            1
+          }
+        }
+      }
     "import-midi" =>
       if args.length() < 3 {
         err("usage: daw import-midi <file.mid> <out.daw>")
