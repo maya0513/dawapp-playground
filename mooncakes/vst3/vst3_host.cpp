@@ -408,15 +408,26 @@ struct NoteOffEvent {
   float tuning;
 };
 
+/* Note expression value event: typeId 2 is tuning, whose
+ * normalized value maps 0..1 to -120..+120 semitones
+ * (plain = 240 * (norm - 0.5)). It applies to the note
+ * with the matching noteId, after its note-on. */
+struct NoteExpressionValueEvent {
+  uint32_t typeId;
+  int32_t noteId;
+  double value;
+};
+
 struct Event {
   int32_t busIndex;
   int32_t sampleOffset;
   double ppqPosition;
   uint16_t flags;
-  uint16_t type; /* 0 note on, 1 note off */
+  uint16_t type; /* 0 note on, 1 note off, 4 note expression */
   union {
     NoteOnEvent noteOn;
     NoteOffEvent noteOff;
+    NoteExpressionValueEvent noteExpressionValue;
     /* The full union also holds pointer-carrying members
      * (data, chord, note expression text), which give it
      * 8-byte alignment and put it at offset 24. A plain
@@ -424,6 +435,12 @@ struct Event {
     void *reserved[5];
   };
 };
+
+static_assert(sizeof(NoteExpressionValueEvent) == 16,
+              "note expression layout");
+static_assert(offsetof(NoteExpressionValueEvent, value) == 8,
+              "note expression value offset");
+static_assert(offsetof(Event, noteOn) == 24, "event union offset");
 
 struct IEventList : FUnknown {
   virtual int32_t getEventCount() = 0;
@@ -1651,6 +1668,7 @@ struct DecodedEvent {
   int32_t key;
   uint32_t param_id;
   float value;
+  float cents;
 };
 
 daw_vst3_buffer *render_internal(daw_vst3_instance *instance,
@@ -1678,6 +1696,8 @@ daw_vst3_buffer *render_internal(daw_vst3_instance *instance,
     event.param_id = u32(12);
     uint32_t bits = u32(16);
     memcpy(&event.value, &bits, 4);
+    bits = u32(20);
+    memcpy(&event.cents, &bits, 4);
     events.push_back(event);
   }
   const float *input_samples = (const float *)input;
@@ -1738,6 +1758,7 @@ daw_vst3_buffer *render_internal(daw_vst3_instance *instance,
   }
 
   size_t event_index = 0;
+  int32_t next_note_id = 1;
   for (int32_t start = 0; start < frames; start += block_frames) {
     int32_t count = frames - start < block_frames ? frames - start
                                                   : block_frames;
@@ -1796,23 +1817,46 @@ daw_vst3_buffer *render_internal(daw_vst3_instance *instance,
         event.sampleOffset = offset;
         event.ppqPosition = 0;
         event.flags = 1; /* live */
+        int32_t note_id = -1;
         if (decoded.kind == DAW_VST3_EVENT_NOTE_ON) {
+          /* The cents travel twice: in the note-on tuning
+           * field (1.0 is one cent) and, for a note with a
+           * deviation, in a tuning note expression right
+           * after the note-on. Plug-ins differ in which of
+           * the two they read; plugin_cli's tuning check
+           * measures the result. The note id is what ties
+           * the expression to this note. */
+          note_id = next_note_id++;
           event.type = 0;
           event.noteOn.channel = 0;
           event.noteOn.pitch = (int16_t)decoded.key;
-          event.noteOn.tuning = 0;
+          event.noteOn.tuning = decoded.cents;
           event.noteOn.velocity = decoded.value;
           event.noteOn.length = 0;
-          event.noteOn.noteId = -1;
+          event.noteOn.noteId = note_id;
         } else {
           event.type = 1;
           event.noteOff.channel = 0;
           event.noteOff.pitch = (int16_t)decoded.key;
           event.noteOff.velocity = 0;
           event.noteOff.noteId = -1;
-          event.noteOff.tuning = 0;
+          event.noteOff.tuning = decoded.cents;
         }
         input_events->events.push_back(event);
+        if (note_id >= 0 && decoded.cents != 0.0f) {
+          Event expression;
+          memset(&expression, 0, sizeof(expression));
+          expression.busIndex = 0;
+          expression.sampleOffset = offset;
+          expression.ppqPosition = 0;
+          expression.flags = 1; /* live */
+          expression.type = 4;  /* note expression value */
+          expression.noteExpressionValue.typeId = 2; /* tuning */
+          expression.noteExpressionValue.noteId = note_id;
+          expression.noteExpressionValue.value =
+              0.5 + (decoded.cents / 100.0) / 240.0;
+          input_events->events.push_back(expression);
+        }
       }
     }
 

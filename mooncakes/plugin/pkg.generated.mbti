@@ -27,6 +27,8 @@ pub fn encode_f32_stereo(Array[Double]) -> Bytes
 
 pub fn escape_attr(String) -> String
 
+pub fn estimate_fundamental(Array[Double], Int32, Double, Double) -> Double
+
 pub fn format_of_name(String) -> Format?
 
 pub fn parse_automation_name(String) -> (String, UInt32)?
@@ -65,6 +67,7 @@ pub(all) struct Event {
   key : Int32
   param_id : UInt32
   value : Double
+  cents : Double
 }
 
 #derive(Eq, @debug.Debug)

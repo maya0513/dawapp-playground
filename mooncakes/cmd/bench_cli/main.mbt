@@ -103,6 +103,7 @@ fn bench_convert(axis : String, tracks : Int32, per_track : Int32) -> Unit {
       key: note.midi,
       param_id: 0U,
       value: 0.8,
+      cents: note.cents,
     })
     events.push({
       sample: sample + 11025,
@@ -110,6 +111,7 @@ fn bench_convert(axis : String, tracks : Int32, per_track : Int32) -> Unit {
       key: note.midi,
       param_id: 0U,
       value: 0.0,
+      cents: note.cents,
     })
   }
   let middle = per_track * 11025 / 2

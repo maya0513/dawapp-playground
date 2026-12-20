@@ -108,6 +108,8 @@ moon run mooncakes/cmd/daw_cli -- import-midi score.mid score.daw
 just fetch-plugin   # CLAP/VST3 プラグインとSDKヘッダを取得（未コミット）
 just clap-verify    # 実プラグインでCLAPホストを検証
 just vst3-verify    # 実プラグインでVST3ホストを検証
+just tuning-probe   # チューニングに従う最小CLAP楽器でcentsの受け渡しを測る
+moon run mooncakes/cmd/plugin_cli -- tuning .plugins/usr/lib/clap/Nekobi.clap
 moon run mooncakes/cmd/plugin_cli -- info .plugins/usr/lib/clap/Nekobi.clap
 moon run mooncakes/cmd/plugin_cli -- render .plugins/usr/lib/vst3/Kars.vst3 songs/sakura/sakura.daw Melody out.wav
 ```

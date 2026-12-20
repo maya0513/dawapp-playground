@@ -22,7 +22,9 @@ processor/controller の二分割（単一コンポーネントの
 プラグインも受ける）、接続点の相互接続、コントローラへの
 コンポーネント状態の受け渡し、正規化パラメータと素の値の
 変換（コントローラの変換を通す。線形とは限らない）、
-二系統の状態ストリームを1つの blob に包む自前の
+微分音のcentsの音符開始tuning欄とチューニングnote
+expressionへの変換、二系統の状態ストリームを1つの
+blob に包む自前の
 コンテナ、GUI が無くても Linux で求められる IRunLoop
 （ファイル記述子とタイマーの登録を受け、処理の合間に
 回す）、IHostApplication と IComponentHandler。

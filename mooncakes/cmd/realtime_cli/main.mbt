@@ -124,7 +124,14 @@ fn plugin_produce(
     let prefix : Array[@plugin.Event] = []
     if seen_version[0] != version_cell[0] {
       for key in active_keys {
-        prefix.push({ sample: 0, kind: NoteOff, key, param_id: 0U, value: 0.0, })
+        prefix.push({
+          sample: 0,
+          kind: NoteOff,
+          key,
+          param_id: 0U,
+          value: 0.0,
+          cents: 0.0,
+        })
       }
       active_keys.clear()
       let (events, _) = @plugin.plan_events(
@@ -140,7 +147,14 @@ fn plugin_produce(
     let (changes, drained) = @realtime.take_param_changes(state_cell[0])
     state_cell[0] = drained
     for (param_id, value) in changes {
-      prefix.push({ sample: 0, kind: ParamValue, key: -1, param_id, value, })
+      prefix.push({
+        sample: 0,
+        kind: ParamValue,
+        key: -1,
+        param_id,
+        value,
+        cents: 0.0,
+      })
     }
     let block_events = @realtime.events_in_block(
       events_cell[0],

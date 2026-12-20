@@ -28,8 +28,12 @@ typedef struct daw_clap_buffer daw_clap_buffer;
  * fixed 32-byte little-endian record:
  *   u32 sample, u32 kind, i32 key, u32 param_id,
  *   f32 value (velocity 0..1 for notes, plain value for
- *   parameters), 12 bytes reserved.
- * Events must be sorted by sample. */
+ *   parameters), f32 cents (microtonal deviation of the
+ *   note), 8 bytes reserved.
+ * Events must be sorted by sample. A note with nonzero
+ * cents is followed by a tuning note expression in the
+ * CLAP dialect, or preceded by a pitch bend in the MIDI
+ * dialect; see clap_host.c. */
 enum {
   DAW_CLAP_EVENT_NOTE_ON = 0,
   DAW_CLAP_EVENT_NOTE_OFF = 1,

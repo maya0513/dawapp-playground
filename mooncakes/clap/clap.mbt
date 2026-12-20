@@ -147,6 +147,12 @@ pub struct Instance {
   input_channels : Int32
   output_channels : Int32
   note_inputs : Int32
+  /// Note dialects the plug-in accepts, as CLAP bits:
+  /// 1 = CLAP note events, 2 = MIDI, 4 = MIDI MPE,
+  /// 8 = MIDI 2.0. The host sends CLAP note events with
+  /// tuning expressions when bit 1 is set, and MIDI with
+  /// pitch bend otherwise.
+  note_dialects : Int32
   has_state : Bool
   latency_samples : Int32
   tail_samples : Int32
@@ -223,6 +229,7 @@ pub fn open(
     input_channels: field_int(fields, "input_channels"),
     output_channels: field_int(fields, "output_channels"),
     note_inputs: field_int(fields, "note_inputs"),
+    note_dialects: field_int(fields, "note_dialects"),
     has_state: field(fields, "has_state") == "1",
     latency_samples: field_int(fields, "latency_samples"),
     tail_samples: field_int(fields, "tail_samples"),

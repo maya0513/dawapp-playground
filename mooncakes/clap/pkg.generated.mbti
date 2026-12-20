@@ -25,6 +25,7 @@ pub struct Instance {
   input_channels : Int32
   output_channels : Int32
   note_inputs : Int32
+  note_dialects : Int32
   has_state : Bool
   latency_samples : Int32
   tail_samples : Int32

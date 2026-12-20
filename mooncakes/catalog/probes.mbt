@@ -476,7 +476,22 @@ pub fn probes() -> Array[Probe] {
       // SMF pitch bend of +2048 (raw 10240) on channel 0.
       edit_survives=true,
       export_check=fn(e) { contains_bytes(e.smf, [0xE0, 0, 80]) },
-      interpret=fn(p) { approx(p.notes[0].frequency(), 339.29, 0.5) },
+      // Interpretation is the sounding frequency and the
+      // cents reaching a plug-in host as a tuning event;
+      // whether a given plug-in honours it is measured
+      // against real plug-ins, not decided here.
+      interpret=fn(p) {
+        let (events, _) = @plugin.plan_events(
+          p,
+          track="Main",
+          instance_id="probe",
+          sample_rate=44100,
+          tail_seconds=0.0,
+        )
+        approx(p.notes[0].frequency(), 339.29, 0.5) &&
+        events.length() == 2 &&
+        events[0].cents == 50.0
+      },
     ),
     registry_probe(
       "Pitch",

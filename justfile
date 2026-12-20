@@ -61,13 +61,26 @@ fetch-samples:
 fetch-plugin:
     python3 mooncakes/tools/fetch_plugin.py
 
+# Build the tuning probe (a minimal CLAP instrument that
+# honours tuning note expressions) and measure it. The
+# real instruments accept only the MIDI dialect and
+# ignore pitch bend, so this is what exercises the
+# CLAP-dialect tuning path end to end.
+tuning-probe:
+    cc -shared -fPIC -O2 -Wall -Wextra -o /tmp/tuning-probe.clap mooncakes/tools/tuning_probe_clap.c -lm
+    moon run mooncakes/cmd/plugin_cli -- tuning /tmp/tuning-probe.clap
+
 # Verify the CLAP host against real plug-ins: Nekobi
 # (instrument) plays the test piece, Dragonfly Hall
-# Reverb (effect) proves the state round trip.
-clap-verify: fetch-plugin
+# Reverb (effect) proves the state round trip. The tuning
+# rows measure whether microtonal cents move the
+# fundamental; Nekobi and Kars ignore them.
+clap-verify: fetch-plugin tuning-probe
     DAW_CLAP_TEST_PLUGIN=.plugins/usr/lib/clap/DragonflyHallReverb.clap moon test mooncakes/clap --target native
     moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/clap/Nekobi.clap songs/sakura/sakura.daw Melody outputs/sakura/sakura-nekobi.wav
     moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/clap/DragonflyHallReverb.clap songs/sakura/sakura.daw Melody outputs/sakura/sakura-dragonfly.wav
+    moon run mooncakes/cmd/plugin_cli -- tuning .plugins/usr/lib/clap/Nekobi.clap
+    moon run mooncakes/cmd/plugin_cli -- tuning .plugins/usr/lib/clap/Kars.clap
 
 # Verify the VST3 host against real plug-ins: Kars
 # (instrument, single component) plays the test piece,
@@ -78,6 +91,7 @@ vst3-verify: fetch-plugin
     DAW_VST3_TEST_PLUGIN=.plugins/usr/lib/vst3/DragonflyHallReverb.vst3 moon test mooncakes/vst3 --target native
     moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/vst3/Kars.vst3 songs/sakura/sakura.daw Melody outputs/sakura/sakura-kars-vst3.wav
     moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/vst3/DragonflyHallReverb.vst3 songs/sakura/sakura.daw Melody outputs/sakura/sakura-dragonfly-vst3.wav
+    moon run mooncakes/cmd/plugin_cli -- tuning .plugins/usr/lib/vst3/Kars.vst3
 
 # sampled cello when the samples have been fetched.
 render:

@@ -2,6 +2,24 @@
 
 ## 未リリース
 
+- 微分音のcentsをプラグインへ運ぶようにした。イベント
+  計画が音符ごとにcentsを持ち、CLAPではチューニング
+  音符表現（MIDI方言のみのプラグインにはピッチベンド）、
+  VST3では音符開始のtuning欄とチューニングのnote
+  expressionとして送る。`plugin_cli tuning` がA4を
+  -100、0、+50、+100セントで鳴らして基本周波数を測る。
+  チューニングに従う自前の最小CLAP楽器
+  （`just tuning-probe`）では415.3、440.0、452.9、
+  466.2Hzと期待値に一致した。実プラグインのNekobiと
+  KarsはCLAPではMIDI方言のみでピッチベンドを無視し
+  （全行439.9Hzと432.4Hz）、KarsのVST3版もtuning欄と
+  note expressionに従わなかった。別プロセスの
+  レンダリングはcentsによらずバイト単位で一致する。
+  変換器の損失レポートは変わらず（SMFはピッチベンドへ
+  変換、MusicXMLは保存、DAWprojectは脱落を名指し）、
+  82項目カタログの実測はtyped 15、partial 31、
+  preserved-only 36、missing 0のままである
+
 - 全ライブラリパッケージのカバレッジを実測した。
   `just coverage` で13件（ir、markup、convert、render、
   edit、adaptive、spatial、counterexamples、llm、catalog、

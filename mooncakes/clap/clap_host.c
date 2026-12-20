@@ -75,9 +75,13 @@ typedef struct {
 enum {
   CLAP_EVENT_NOTE_ON = 0,
   CLAP_EVENT_NOTE_OFF = 1,
+  CLAP_EVENT_NOTE_EXPRESSION = 4,
   CLAP_EVENT_PARAM_VALUE = 5,
   CLAP_EVENT_MIDI = 10
 };
+
+/* Note expression ids; tuning is in semitones. */
+enum { CLAP_NOTE_EXPRESSION_TUNING = 2 };
 
 typedef struct {
   clap_event_header_t header;
@@ -87,6 +91,21 @@ typedef struct {
   int16_t key;
   double velocity;
 } clap_event_note_t;
+
+typedef struct {
+  clap_event_header_t header;
+  int32_t expression_id;
+  int32_t note_id;
+  int16_t port_index;
+  int16_t channel;
+  int16_t key;
+  double value;
+} clap_event_note_expression_t;
+
+_Static_assert(sizeof(clap_event_note_expression_t) == 40,
+               "note expression layout");
+_Static_assert(offsetof(clap_event_note_expression_t, value) == 32,
+               "note expression value offset");
 
 typedef struct {
   clap_event_header_t header;
@@ -911,41 +930,79 @@ static double read_f32(const uint8_t *data) {
 
 typedef union {
   clap_event_note_t note;
+  clap_event_note_expression_t expression;
   clap_event_param_value_t param;
   clap_event_midi_t midi;
 } any_event_t;
 
+/* One MIDI pitch bend event for a cents deviation,
+ * assuming the default bend range of two semitones. */
+static void push_pitch_bend(any_event_t *converted, uint32_t *event_samples,
+                            uint32_t *out, uint32_t sample, double cents) {
+  int bend = 8192 + (int)(cents * 8192.0 / 200.0 + 0.5);
+  if (bend < 0) bend = 0;
+  if (bend > 16383) bend = 16383;
+  any_event_t *event = &converted[*out];
+  event_samples[(*out)++] = sample;
+  event->midi.header.size = sizeof(clap_event_midi_t);
+  event->midi.header.type = CLAP_EVENT_MIDI;
+  event->midi.port_index = 0;
+  event->midi.data[0] = 0xE0;
+  event->midi.data[1] = (uint8_t)(bend & 0x7f);
+  event->midi.data[2] = (uint8_t)((bend >> 7) & 0x7f);
+}
+
 /* Convert encoded event records to CLAP events. Times are
- * left as encoded; the caller rebases them per block. */
+ * left as encoded; the caller rebases them per block.
+ *
+ * A note with nonzero cents carries its microtonal
+ * deviation with it. In the CLAP dialect the note gets a
+ * fresh note id and a tuning note expression (value in
+ * semitones) at the same sample, right after the note-on,
+ * so overlapping notes on one key stay separate. In the
+ * MIDI dialect there is no per-note tuning, so the host
+ * sends a channel pitch bend before the note-on and
+ * restores the centre after the note-off, assuming the
+ * default bend range of two semitones; simultaneous notes
+ * with different cents on the channel cannot both be
+ * right, which is a limit of the dialect, not of the
+ * model. Either way the plug-in may ignore the tuning;
+ * plugin_cli's tuning check measures whether it does. */
 static bool convert_events(daw_clap_instance *instance,
                            const uint8_t *events_data,
                            int32_t events_length, any_event_t **converted,
                            uint32_t **event_samples, uint32_t *event_count) {
-  *event_count =
+  uint32_t record_count =
       events_length > 0 ? (uint32_t)events_length / DAW_CLAP_EVENT_BYTES : 0;
-  *converted = calloc(*event_count ? *event_count : 1, sizeof(any_event_t));
-  *event_samples = calloc(*event_count ? *event_count : 1, sizeof(uint32_t));
+  /* Each record expands to at most two CLAP events: the
+   * note and its tuning, or a pitch bend and the note. */
+  uint32_t capacity = record_count ? record_count * 2 : 1;
+  *converted = calloc(capacity, sizeof(any_event_t));
+  *event_samples = calloc(capacity, sizeof(uint32_t));
   if (!*converted || !*event_samples) {
     set_error("out of memory");
     free(*converted);
     free(*event_samples);
     *converted = NULL;
     *event_samples = NULL;
+    *event_count = 0;
     return false;
   }
   bool use_midi = (instance->note_dialects & CLAP_NOTE_DIALECT_MIDI) &&
                   !(instance->note_dialects & CLAP_NOTE_DIALECT_CLAP);
-  for (uint32_t i = 0; i < *event_count; i++) {
+  uint32_t out = 0;
+  int32_t next_note_id = 1;
+  for (uint32_t i = 0; i < record_count; i++) {
     const uint8_t *record = events_data + (size_t)i * DAW_CLAP_EVENT_BYTES;
     uint32_t sample = read_u32(record);
     uint32_t kind = read_u32(record + 4);
     int32_t key = (int32_t)read_u32(record + 8);
     uint32_t param_id = read_u32(record + 12);
     double value = read_f32(record + 16);
-    (*event_samples)[i] = sample;
-    any_event_t *event = &(*converted)[i];
-    memset(event, 0, sizeof(*event));
+    double cents = read_f32(record + 20);
     if (kind == DAW_CLAP_EVENT_PARAM) {
+      any_event_t *event = &(*converted)[out];
+      (*event_samples)[out++] = sample;
       event->param.header.size = sizeof(clap_event_param_value_t);
       event->param.header.type = CLAP_EVENT_PARAM_VALUE;
       event->param.param_id = param_id;
@@ -956,6 +1013,12 @@ static bool convert_events(daw_clap_instance *instance,
       event->param.key = -1;
       event->param.value = value;
     } else if (use_midi) {
+      /* Pitch bend before the note-on, centre restored
+       * after the note-off, at the same sample. */
+      if (cents != 0.0 && kind == DAW_CLAP_EVENT_NOTE_ON)
+        push_pitch_bend(*converted, *event_samples, &out, sample, cents);
+      any_event_t *event = &(*converted)[out];
+      (*event_samples)[out++] = sample;
       event->midi.header.size = sizeof(clap_event_midi_t);
       event->midi.header.type = CLAP_EVENT_MIDI;
       event->midi.port_index = 0;
@@ -965,18 +1028,40 @@ static bool convert_events(daw_clap_instance *instance,
       if (velocity < 0) velocity = 0;
       if (velocity > 127) velocity = 127;
       event->midi.data[2] = (uint8_t)velocity;
+      if (cents != 0.0 && kind != DAW_CLAP_EVENT_NOTE_ON)
+        push_pitch_bend(*converted, *event_samples, &out, sample, 0.0);
     } else {
+      int32_t note_id = -1;
+      if (kind == DAW_CLAP_EVENT_NOTE_ON && cents != 0.0)
+        note_id = next_note_id++;
+      any_event_t *event = &(*converted)[out];
+      (*event_samples)[out++] = sample;
       event->note.header.size = sizeof(clap_event_note_t);
       event->note.header.type =
           kind == DAW_CLAP_EVENT_NOTE_ON ? CLAP_EVENT_NOTE_ON
                                          : CLAP_EVENT_NOTE_OFF;
-      event->note.note_id = -1;
+      event->note.note_id = note_id;
       event->note.port_index = 0;
       event->note.channel = 0;
       event->note.key = (int16_t)key;
       event->note.velocity = value;
+      if (note_id >= 0) {
+        any_event_t *expression = &(*converted)[out];
+        (*event_samples)[out++] = sample;
+        expression->expression.header.size =
+            sizeof(clap_event_note_expression_t);
+        expression->expression.header.type = CLAP_EVENT_NOTE_EXPRESSION;
+        expression->expression.expression_id =
+            CLAP_NOTE_EXPRESSION_TUNING;
+        expression->expression.note_id = note_id;
+        expression->expression.port_index = 0;
+        expression->expression.channel = 0;
+        expression->expression.key = (int16_t)key;
+        expression->expression.value = cents / 100.0;
+      }
     }
   }
+  *event_count = out;
   return true;
 }
 

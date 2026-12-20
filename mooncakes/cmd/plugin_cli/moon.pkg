@@ -7,6 +7,7 @@ import {
   "maya0513/dawapp-playground/mooncakes/render",
   "maya0513/dawapp-playground/mooncakes/vst3",
   "moonbitlang/core/env",
+  "moonbitlang/core/math",
   "moonbitlang/x/fs",
 }
 

@@ -244,6 +244,7 @@ test "plan events from notes and automation" {
         duration=@ir.Rational::from_int(1),
         spelled="D3",
         midi=50,
+        cents=50.0,
         velocity=64,
       ),
       @ir.Note::new(
@@ -297,6 +298,10 @@ test "plan events from notes and automation" {
   @debug.assert_eq(events[2].kind, @plugin.EventKind::NoteOff)
   @debug.assert_eq(events[3].kind, @plugin.EventKind::NoteOn)
   @debug.assert_eq(events[3].key, 50)
+  @debug.assert_eq(events[3].cents, 50.0)
+  @debug.assert_eq(events[4].cents, 50.0)
+  @debug.assert_eq(events[0].cents, 0.0)
+  @debug.assert_eq(events[1].cents, 0.0)
   @debug.assert_eq(events[4].kind, @plugin.EventKind::NoteOff)
   @debug.assert_eq(events[4].sample, 44100)
   // End beat is 4 (the lead note), 2 seconds, plus tail.
@@ -314,9 +319,23 @@ test "plan events from notes and automation" {
 ///|
 test "event encoding and audio decoding" {
   let events : Array[@plugin.Event] = [
-    { sample: 0, kind: NoteOn, key: 48, param_id: 0U, value: 0.5, },
-    { sample: 22050, kind: NoteOff, key: 48, param_id: 0U, value: 0.0, },
-    { sample: 22050, kind: ParamValue, key: -1, param_id: 2U, value: 80.0, },
+    { sample: 0, kind: NoteOn, key: 48, param_id: 0U, value: 0.5, cents: 50.0, },
+    {
+      sample: 22050,
+      kind: NoteOff,
+      key: 48,
+      param_id: 0U,
+      value: 0.0,
+      cents: 50.0,
+    },
+    {
+      sample: 22050,
+      kind: ParamValue,
+      key: -1,
+      param_id: 2U,
+      value: 80.0,
+      cents: 0.0,
+    },
   ]
   let encoded = @plugin.encode_events(events)
   @debug.assert_eq(encoded.length(), 96)
@@ -328,6 +347,9 @@ test "event encoding and audio decoding" {
   // float32 0.5 is 0x3F000000 little-endian at offset 16.
   @debug.assert_eq(encoded[18].to_int(), 0x00)
   @debug.assert_eq(encoded[19].to_int(), 0x3F)
+  // float32 50.0 is 0x42480000 little-endian at offset 20.
+  @debug.assert_eq(encoded[22].to_int(), 0x48)
+  @debug.assert_eq(encoded[23].to_int(), 0x42)
   let encoded_audio = @plugin.encode_f32_stereo([0.5, -0.25])
   @debug.assert_eq(encoded_audio.length(), 8)
   @debug.assert_eq(@plugin.decode_f32_stereo(encoded_audio), [0.5, -0.25])
@@ -356,4 +378,65 @@ test "attach keeps other registries" {
   }
   let attached = @plugin.attach(project, demo_attached())
   @debug.assert_eq(attached.registries.length(), 2)
+}
+
+///|
+fn sine_stereo(freq : Double, frames : Int32) -> Array[Double] {
+  let out : Array[Double] = []
+  for i in 0..<frames {
+    let t = i.to_double() / 44100.0
+    let v = 0.5 * @math.sin(2.0 * @math.PI * freq * t) +
+      0.2 * @math.sin(4.0 * @math.PI * freq * t)
+    out.push(v)
+    out.push(v)
+  }
+  out
+}
+
+///|
+test "fundamental estimation" {
+  let a4 = @plugin.estimate_fundamental(
+    sine_stereo(440.0, 44100),
+    44100,
+    200.0,
+    600.0,
+  )
+  @debug.assert_eq(a4 > 438.0 && a4 < 442.0, true)
+  // A quarter tone sharp: 440 * 2^(50/1200) is about 452.9.
+  let sharp = @plugin.estimate_fundamental(
+    sine_stereo(452.9, 44100),
+    44100,
+    200.0,
+    600.0,
+  )
+  @debug.assert_eq(sharp > 450.0 && sharp < 456.0, true)
+  @debug.assert_eq(
+    @plugin.estimate_fundamental(Array::make(88200, 0.0), 44100, 200.0, 600.0),
+    0.0,
+  )
+  @debug.assert_eq(
+    @plugin.estimate_fundamental(sine_stereo(440.0, 100), 44100, 200.0, 600.0),
+    0.0,
+  )
+  @debug.assert_eq(
+    @plugin.estimate_fundamental(sine_stereo(440.0, 44100), 0, 200.0, 600.0),
+    0.0,
+  )
+  @debug.assert_eq(
+    @plugin.estimate_fundamental(sine_stereo(440.0, 44100), 44100, 600.0, 200.0),
+    0.0,
+  )
+  // A decaying burst has no strong period in range.
+  let burst : Array[Double] = []
+  let mut seed : UInt32 = 22222U
+  for _ in 0..<44100 {
+    seed = seed * 1664525U + 1013904223U
+    let noise = (seed % 2000U).to_double() / 1000.0 - 1.0
+    burst.push(noise * 0.5)
+    burst.push(noise * 0.5)
+  }
+  @debug.assert_eq(
+    @plugin.estimate_fundamental(burst, 44100, 200.0, 600.0),
+    0.0,
+  )
 }

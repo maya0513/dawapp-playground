@@ -9,6 +9,7 @@
 ///   plugin_cli info <plugin> [plugin-id]
 ///   plugin_cli render <plugin> <song.daw> <track> <out.wav> [id=value ...]
 ///   plugin_cli verify <plugin> <song.daw> <track> <out.wav>
+///   plugin_cli tuning <plugin>
 
 ///|
 fn[T] fail(message : String) -> T {
@@ -16,6 +17,28 @@ fn[T] fail(message : String) -> T {
   @env.exit(1)
   // Unreachable: exit does not return.
   fail(message)
+}
+
+///|
+fn fmt(value : Double, digits : Int32) -> String {
+  let mut scale = 1.0
+  for _ in 0..<digits {
+    scale = scale * 10.0
+  }
+  let scaled = (value * scale + (if value < 0.0 { -0.5 } else { 0.5 })).to_int64()
+  let sign = if scaled < 0 { "-" } else { "" }
+  let magnitude = if scaled < 0 { -scaled } else { scaled }
+  let scale_int = scale.to_int64()
+  let whole = magnitude / scale_int
+  let fraction = magnitude % scale_int
+  if digits == 0 {
+    return sign + "\{whole}"
+  }
+  let mut fraction_text = "\{fraction}"
+  while fraction_text.length() < digits {
+    fraction_text = "0" + fraction_text
+  }
+  sign + "\{whole}." + fraction_text
 }
 
 ///|
@@ -156,6 +179,7 @@ fn print_instance(instance : Instance) -> Unit {
         "audio outputs: \{clap.audio_outputs} (\{clap.output_channels} channels)",
       )
       println("note inputs: \{clap.note_inputs}")
+      println("note dialects: \{clap.note_dialects}")
       println("has state: \{clap.has_state}")
       println("latency samples: \{clap.latency_samples}")
       println("tail samples: \{clap.tail_samples}")
@@ -291,6 +315,71 @@ fn write_wav(path : String, samples : Array[Double]) -> Unit {
     _ => fail("could not write \{path}")
   }
   println("wrote \{path}")
+}
+
+///|
+/// Microtonal tuning check: one A4 note at several cents
+/// deviations on a fresh instance each time, with the
+/// fundamental estimated from the render. The cents reach
+/// the plug-in as a CLAP tuning note expression (or a
+/// pitch bend in the MIDI dialect) and as VST3 note-on
+/// tuning plus a tuning note expression. A plug-in that
+/// ignores all of that reports the same frequency for
+/// every row; that is a fact about the plug-in, recorded
+/// in docs/findings.md, not a failure of this check. The
+/// check fails only when a render is silent or has no
+/// measurable fundamental. Amplitude is not comparable
+/// across rows for every plug-in: Kars carries state
+/// across instances in one process, so its peak and RMS
+/// depend on the row, not on the cents. The frequency is
+/// the measurement.
+fn tuning(args : Array[String]) -> Unit {
+  if args.length() < 2 {
+    fail("usage: plugin_cli tuning <plugin>")
+  }
+  let probe = open_or_fail(args[1])
+  print_instance(probe)
+  probe.close()
+  for cents in [-100.0, 0.0, 50.0, 100.0] {
+    let instance = open_or_fail(args[1])
+    let events : Array[@plugin.Event] = [
+      { sample: 0, kind: NoteOn, key: 69, param_id: 0U, value: 0.9, cents, },
+      {
+        sample: 44100,
+        kind: NoteOff,
+        key: 69,
+        param_id: 0U,
+        value: 0.0,
+        cents,
+      },
+    ]
+    let samples = match instance.render_events(events, 88200, 44100, input=[]) {
+      Ok(samples) => samples
+      Err(message) => {
+        fail("tuning render failed: " + message)
+        []
+      }
+    }
+    instance.close()
+    // Estimate over 0.1s to 0.9s, past the attack.
+    let segment = samples[4410 * 2:39690 * 2].to_owned()
+    let freq = @plugin.estimate_fundamental(segment, 44100, 200.0, 600.0)
+    let expected = 440.0 * @math.pow(2.0, cents / 1200.0)
+    let measured_cents = if freq > 0.0 {
+      1200.0 * @math.log2(freq / 440.0)
+    } else {
+      0.0
+    }
+    println(
+      "cents=\{fmt(cents, 0)} expected=\{fmt(expected, 1)}Hz " +
+      "measured=\{fmt(freq, 1)}Hz (\{fmt(measured_cents, 0)} cents from A4) " +
+      "peak=\{fmt(@render.peak(samples), 3)} rms=\{fmt(@render.rms(samples), 4)}",
+    )
+    if @render.peak(samples) <= 0.01 || freq <= 0.0 {
+      fail("tuning render was silent or unmeasurable at cents=\{cents}")
+    }
+  }
+  println("tuning ok")
 }
 
 ///|
@@ -430,7 +519,7 @@ fn verify(
 fn main {
   let args = @env.args()[1:].to_owned()
   if args.length() == 0 {
-    fail("usage: plugin_cli <info|render|verify> <plugin> ...")
+    fail("usage: plugin_cli <info|render|verify|tuning> <plugin> ...")
   }
   match args[0] {
     "info" => {
@@ -460,6 +549,7 @@ fn main {
       write_wav(args[4], samples)
       instance.close()
     }
+    "tuning" => tuning(args)
     "verify" => {
       if args.length() < 5 {
         fail("usage: plugin_cli verify <plugin> <song.daw> <track> <out.wav>")

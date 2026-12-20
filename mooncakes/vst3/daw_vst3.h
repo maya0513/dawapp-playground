@@ -29,8 +29,11 @@ typedef struct daw_vst3_buffer daw_vst3_buffer;
  * boundary:
  *   u32 sample, u32 kind, i32 key, u32 param_id,
  *   f32 value (velocity 0..1 for notes, plain value for
- *   parameters), 12 bytes reserved.
- * Events must be sorted by sample. Parameter values are
+ *   parameters), f32 cents (microtonal deviation of the
+ *   note), 8 bytes reserved.
+ * Events must be sorted by sample. A note with nonzero
+ * cents carries it in the note-on tuning field and is
+ * followed by a tuning note expression. Parameter values are
  * plain; the host converts through the edit controller's
  * plain/normalized conversion, which VST3 does not require
  * to be linear. */

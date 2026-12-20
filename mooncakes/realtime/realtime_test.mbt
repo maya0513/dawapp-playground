@@ -135,10 +135,38 @@ test "scheduled edits are due at their block" {
 ///|
 test "events in a block are rebased to the block start" {
   let events : Array[@plugin.Event] = [
-    { sample: 100, kind: NoteOn, key: 60, param_id: 0U, value: 0.8, },
-    { sample: 512, kind: NoteOff, key: 60, param_id: 0U, value: 0.0, },
-    { sample: 700, kind: ParamValue, key: -1, param_id: 3U, value: 0.5, },
-    { sample: 1024, kind: NoteOn, key: 62, param_id: 0U, value: 0.8, },
+    {
+      sample: 100,
+      kind: NoteOn,
+      key: 60,
+      param_id: 0U,
+      value: 0.8,
+      cents: 25.0,
+    },
+    {
+      sample: 512,
+      kind: NoteOff,
+      key: 60,
+      param_id: 0U,
+      value: 0.0,
+      cents: 25.0,
+    },
+    {
+      sample: 700,
+      kind: ParamValue,
+      key: -1,
+      param_id: 3U,
+      value: 0.5,
+      cents: 0.0,
+    },
+    {
+      sample: 1024,
+      kind: NoteOn,
+      key: 62,
+      param_id: 0U,
+      value: 0.8,
+      cents: 0.0,
+    },
   ]
   let block = @realtime.events_in_block(events, 512, 512)
   @debug.assert_eq(block.length(), 2)

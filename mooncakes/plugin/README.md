@@ -28,3 +28,11 @@ clap_id パラメータ、単一の状態ストリーム）である。VST3
 として保存され、マークアップと DAWproject を往復する。
 パラメータ自動化は `plugin/<instance>/<param-id>` という
 名前で自動化リストに入る。
+
+音符イベントは微分音のcentsを持つ。CLAPバックエンドは
+チューニング音符表現（MIDI方言のみのプラグインには
+ピッチベンド）に、VST3バックエンドは音符開始のtuning欄と
+チューニングのnote expressionに変換する。プラグインが
+従うかどうかは `plugin_cli tuning` の基本周波数測定で
+確かめる。基本周波数の推定はこのパッケージの
+`estimate_fundamental` である。

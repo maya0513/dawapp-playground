@@ -545,6 +545,9 @@ pub(all) struct Event {
   key : Int32
   param_id : UInt32
   value : Double
+  /// Microtonal deviation of the note, in cents. Zero for
+  /// parameter events and for notes at equal temperament.
+  cents : Double
 }
 
 ///|
@@ -561,8 +564,12 @@ fn event_order(kind : EventKind) -> Int32 {
 /// tracks when track is empty) plus this instance's
 /// parameter automation, as sample-timed events, and the
 /// total frame count including a tail for the release.
-/// Microtonal cents are not carried; the note key is the
-/// sounding MIDI number.
+/// The note key is the sounding MIDI number and the
+/// microtonal deviation travels in the cents field; each
+/// backend turns it into its own tuning event (a CLAP note
+/// expression, a VST3 note expression and note-on tuning).
+/// Whether the plug-in honours it is the plug-in's choice,
+/// which the tuning check in plugin_cli measures.
 pub fn plan_events(
   project : @ir.Project,
   track~ : String,
@@ -584,6 +591,7 @@ pub fn plan_events(
       key: note.midi,
       param_id: 0U,
       value: note.velocity.to_double() / 127.0,
+      cents: note.cents,
     })
     events.push({
       sample: end,
@@ -591,6 +599,7 @@ pub fn plan_events(
       key: note.midi,
       param_id: 0U,
       value: 0.0,
+      cents: note.cents,
     })
   }
   for point in project.automation {
@@ -602,6 +611,7 @@ pub fn plan_events(
           key: -1,
           param_id,
           value: point.value,
+          cents: 0.0,
         })
       _ => ()
     }
@@ -640,8 +650,8 @@ fn push_u32(bytes : Array[Byte], value : UInt32) -> Unit {
 ///|
 /// Encode events as fixed 32-byte little-endian records,
 /// the wire format of the C boundary (see daw_clap.h).
-/// The value crosses as float32, which is the precision
-/// the audio path itself uses.
+/// The value and the cents cross as float32, which is the
+/// precision the audio path itself uses.
 pub fn encode_events(events : Array[Event]) -> Bytes {
   let bytes : Array[Byte] = []
   for event in events {
@@ -660,7 +670,10 @@ pub fn encode_events(events : Array[Event]) -> Bytes {
       bytes,
       Float::reinterpret_as_int(Float::from_double(event.value)).reinterpret_as_uint(),
     )
-    push_u32(bytes, 0U)
+    push_u32(
+      bytes,
+      Float::reinterpret_as_int(Float::from_double(event.cents)).reinterpret_as_uint(),
+    )
     push_u32(bytes, 0U)
     push_u32(bytes, 0U)
   }
@@ -713,4 +726,72 @@ pub fn difference_rms(a : Array[Double], b : Array[Double]) -> Double {
     sum = sum + d * d
   }
   (sum / n.to_double()).sqrt()
+}
+
+///|
+/// Estimate the fundamental frequency of interleaved
+/// stereo samples by normalized autocorrelation, searching
+/// between min_freq and max_freq. The first strong local
+/// maximum wins, so a harmonic series reports its
+/// fundamental rather than a multiple of the period, and
+/// parabolic interpolation around that maximum gives
+/// sub-sample resolution. Returns 0 when there is nothing
+/// periodic to report: silence, too few samples, or an
+/// invalid search range. This is the measurement behind
+/// the plug-in tuning check: render a note with cents and
+/// see whether the fundamental actually moved.
+pub fn estimate_fundamental(
+  samples : Array[Double],
+  sample_rate : Int32,
+  min_freq : Double,
+  max_freq : Double,
+) -> Double {
+  let frames = samples.length() / 2
+  if sample_rate <= 0 || min_freq <= 0.0 || max_freq <= min_freq {
+    return 0.0
+  }
+  let min_lag = (sample_rate.to_double() / max_freq).to_int()
+  let max_lag = (sample_rate.to_double() / min_freq).to_int()
+  if min_lag < 2 || frames <= max_lag * 2 {
+    return 0.0
+  }
+  let mono : Array[Double] = Array::make(frames, 0.0)
+  let mut energy = 0.0
+  for i in 0..<frames {
+    mono[i] = (samples[i * 2] + samples[i * 2 + 1]) * 0.5
+    energy = energy + mono[i] * mono[i]
+  }
+  if energy <= 0.0 {
+    return 0.0
+  }
+  let count = frames - max_lag - 1
+  let scores : Array[Double] = Array::make(max_lag + 2, 0.0)
+  for lag in (min_lag - 1)..<=(max_lag + 1) {
+    let mut sum = 0.0
+    let mut left = 0.0
+    let mut right = 0.0
+    for i in 0..<count {
+      sum = sum + mono[i] * mono[i + lag]
+      left = left + mono[i] * mono[i]
+      right = right + mono[i + lag] * mono[i + lag]
+    }
+    scores[lag] = sum / (left * right).sqrt()
+  }
+  let mut best_lag = 0
+  for lag in min_lag..<=max_lag {
+    if best_lag == 0 &&
+      scores[lag] > 0.5 &&
+      scores[lag] >= scores[lag - 1] &&
+      scores[lag] >= scores[lag + 1] {
+      best_lag = lag
+    }
+  }
+  if best_lag == 0 {
+    return 0.0
+  }
+  let before = scores[best_lag - 1]
+  let peak = scores[best_lag]
+  let after = scores[best_lag + 1]
+  let shift = 0.5 * (before - after) / (before - 2.0 * peak + after)
+  sample_rate.to_double() / (best_lag.to_double() + shift)
 }
