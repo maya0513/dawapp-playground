@@ -3237,6 +3237,83 @@ fn bool_rank(value : Bool) -> Int32 {
 }
 
 ///|
+/// Measure spans normally partition the timeline: each
+/// ends where the next begins. Overlapping measure
+/// entities keep the scan-based paths below, so their
+/// output is unchanged; partitioned spans are searched
+/// by bisection instead of scanned per measure.
+fn spans_partitioned(spans : Array[MeasureSpan]) -> Bool {
+  for i in 0..<spans.length() {
+    if spans[i].end.cmp(spans[i].start) < 0 {
+      return false
+    }
+    if i > 0 && spans[i].start.cmp(spans[i - 1].end) < 0 {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Call f for each span selected by at: mode 0 selects
+/// spans containing at, mode 1 spans starting at at, and
+/// mode 2 spans ending at at.
+fn for_each_span(
+  spans : Array[MeasureSpan],
+  partitioned : Bool,
+  at : @ir.Rational,
+  mode : Int32,
+  f : (Int32) -> Unit,
+) -> Unit {
+  if partitioned {
+    if mode == 0 {
+      let mut low = 0
+      let mut high = spans.length()
+      while low < high {
+        let mid = (low + high) / 2
+        if spans[mid].start.cmp(at) <= 0 {
+          low = mid + 1
+        } else {
+          high = mid
+        }
+      }
+      let index = low - 1
+      if index >= 0 && at.cmp(spans[index].end) < 0 {
+        f(index)
+      }
+    } else {
+      let mut low = 0
+      let mut high = spans.length()
+      while low < high {
+        let mid = (low + high) / 2
+        let bound = if mode == 1 { spans[mid].start } else { spans[mid].end }
+        if bound.cmp(at) < 0 {
+          low = mid + 1
+        } else {
+          high = mid
+        }
+      }
+      let mut index = low
+      while index < spans.length() &&
+            (if mode == 1 { spans[index].start } else { spans[index].end }) ==
+            at {
+        f(index)
+        index = index + 1
+      }
+    }
+  } else {
+    for i in 0..<spans.length() {
+      let span = spans[i]
+      if (mode == 0 && at.cmp(span.start) >= 0 && at.cmp(span.end) < 0) ||
+        (mode == 1 && at == span.start) ||
+        (mode == 2 && at == span.end) {
+        f(i)
+      }
+    }
+  }
+}
+
+///|
 fn segments_of(
   ctx : ExportCtx,
   track : String,
@@ -3277,6 +3354,7 @@ fn segments_of(
   for (_, note) in indexed {
     notes.push(note)
   }
+  let partitioned = spans_partitioned(spans)
   let segments : Array[Segment] = []
   for note in notes {
     if is_grace_note(ctx, note) {
@@ -3290,25 +3368,55 @@ fn segments_of(
       })
     } else {
       // Split at barlines, tied, as notation requires.
-      let mut start = note.start
       let end = note.start.add(note.duration)
+      let splits : Array[@ir.Rational] = []
+      if partitioned {
+        // The first span ending after the note starts,
+        // then each barline before the note ends.
+        let mut low = 0
+        let mut high = spans.length()
+        while low < high {
+          let mid = (low + high) / 2
+          if spans[mid].end.cmp(note.start) <= 0 {
+            low = mid + 1
+          } else {
+            high = mid
+          }
+        }
+        let mut index = low
+        let mut cursor = note.start
+        while index < spans.length() && spans[index].end.cmp(end) < 0 {
+          if spans[index].end.cmp(cursor) > 0 {
+            splits.push(spans[index].end)
+            cursor = spans[index].end
+          }
+          index = index + 1
+        }
+      } else {
+        let mut cursor = note.start
+        for span in spans {
+          if span.end.cmp(cursor) > 0 && span.end.cmp(end) < 0 {
+            splits.push(span.end)
+            cursor = span.end
+          }
+        }
+      }
+      let mut start = note.start
       let mut first = true
       let mut tie_stop = false
-      for span in spans {
-        if span.end.cmp(start) > 0 && span.end.cmp(end) < 0 {
-          segments.push({
-            note,
-            start,
-            duration: span.end.sub(start),
-            tie_start: true,
-            tie_stop,
-            first,
-          })
-          add_unique(ctx.flags, "notes crossing barlines split and tied")
-          start = span.end
-          first = false
-          tie_stop = true
-        }
+      for split in splits {
+        segments.push({
+          note,
+          start,
+          duration: split.sub(start),
+          tie_start: true,
+          tie_stop,
+          first,
+        })
+        add_unique(ctx.flags, "notes crossing barlines split and tied")
+        start = split
+        first = false
+        tie_stop = true
       }
       segments.push({
         note,
@@ -3367,6 +3475,74 @@ fn export_part(
   let segments = segments_of(ctx, track, spans)
   let events = export_events(ctx, track, first_part, segments)
   let attributes = attribute_events(ctx, track, first_part)
+  // Split segments, rests and events by measure once, so
+  // a long score does not rescan them for every measure.
+  // Bucket order matches the order the scans below used
+  // to visit them, so the output is unchanged.
+  let partitioned = spans_partitioned(spans)
+  let segment_buckets : Array[Array[Segment]] = []
+  let rest_buckets : Array[Array[@ir.Entity]] = []
+  let start_buckets : Array[Array[ExportEvent]] = []
+  let left_buckets : Array[Array[ExportEvent]] = []
+  let direction_buckets : Array[Array[ExportEvent]] = []
+  let barline_inside_buckets : Array[Array[ExportEvent]] = []
+  let barline_end_buckets : Array[Array[ExportEvent]] = []
+  for _ in spans {
+    segment_buckets.push([])
+    rest_buckets.push([])
+    start_buckets.push([])
+    left_buckets.push([])
+    direction_buckets.push([])
+    barline_inside_buckets.push([])
+    barline_end_buckets.push([])
+  }
+  for segment in segments {
+    for_each_span(spans, partitioned, segment.start, 0, fn(i) {
+      segment_buckets[i].push(segment)
+    })
+  }
+  for entity in ctx.project.entities {
+    if entity.kind == "rest" && entity.attr("track") == track {
+      for_each_span(spans, partitioned, entity.start, 0, fn(i) {
+        rest_buckets[i].push(entity)
+      })
+    }
+  }
+  for event in events {
+    if event.order == 0 {
+      for_each_span(spans, partitioned, event.at, 1, fn(i) {
+        start_buckets[i].push(event)
+      })
+    } else if event.order == 2 {
+      for_each_span(spans, partitioned, event.at, 1, fn(i) {
+        left_buckets[i].push(event)
+      })
+    } else if event.order == 3 {
+      // Directions at the very end (a wedge stop on the
+      // final barline) belong to the last measure.
+      let in_last = [false]
+      for_each_span(spans, partitioned, event.at, 0, fn(i) {
+        direction_buckets[i].push(event)
+        if i == spans.length() - 1 {
+          in_last[0] = true
+        }
+      })
+      if !in_last[0] &&
+        spans.length() > 0 &&
+        event.at == spans[spans.length() - 1].end {
+        direction_buckets[spans.length() - 1].push(event)
+      }
+    } else if event.order == 6 {
+      for_each_span(spans, partitioned, event.at, 0, fn(i) {
+        if event.at.cmp(spans[i].start) > 0 {
+          barline_inside_buckets[i].push(event)
+        }
+      })
+      for_each_span(spans, partitioned, event.at, 2, fn(i) {
+        barline_end_buckets[i].push(event)
+      })
+    }
+  }
   out.write_string("<part id=\"P\{index + 1}\">\n")
   let mut attributes_done = 0
   for span_index in 0..<spans.length() {
@@ -3376,10 +3552,8 @@ fn export_part(
       out.write_string(" implicit=\"" + xml_attr_escape(span.implicit) + "\"")
     }
     out.write_string(">\n")
-    for event in events {
-      if event.order == 0 && event.at == span.start {
-        out.write_string(event.xml)
-      }
+    for event in start_buckets[span_index] {
+      out.write_string(event.xml)
     }
     // Attributes at or before this measure start, plus
     // the defaults a score needs in its first measure.
@@ -3459,26 +3633,17 @@ fn export_part(
       }
       out.write_string("</attributes>\n")
     }
-    for event in events {
-      if event.order == 2 && event.at == span.start {
-        out.write_string(event.xml)
-      }
+    for event in left_buckets[span_index] {
+      out.write_string(event.xml)
     }
     // Voices present in this measure.
     let voices : Array[String] = []
-    for segment in segments {
-      if segment.start.cmp(span.start) >= 0 && segment.start.cmp(span.end) < 0 {
-        add_unique(voices, note_voice(ctx, segment.note))
-      }
+    for segment in segment_buckets[span_index] {
+      add_unique(voices, note_voice(ctx, segment.note))
     }
-    for entity in ctx.project.entities {
-      if entity.kind == "rest" &&
-        entity.attr("track") == track &&
-        entity.start.cmp(span.start) >= 0 &&
-        entity.start.cmp(span.end) < 0 {
-        let voice = entity.attr("voice")
-        add_unique(voices, if voice == "" { "1" } else { voice })
-      }
+    for entity in rest_buckets[span_index] {
+      let voice = entity.attr("voice")
+      add_unique(voices, if voice == "" { "1" } else { voice })
     }
     if voices.length() == 0 {
       voices.push("1")
@@ -3494,15 +3659,15 @@ fn export_part(
       export_voice(
         ctx,
         out,
-        track,
         span,
         voice,
         voice_index == 0,
-        segments,
-        events,
+        segment_buckets[span_index],
+        rest_buckets[span_index],
+        direction_buckets[span_index],
+        barline_inside_buckets[span_index],
         attributes,
         attributes_done,
-        span_index == spans.length() - 1,
       )
     }
     // Advance the attribute cursor past mid-measure
@@ -3511,10 +3676,8 @@ fn export_part(
           attributes[attributes_done].at.cmp(span.end) < 0 {
       attributes_done = attributes_done + 1
     }
-    for event in events {
-      if event.order == 6 && event.at == span.end {
-        out.write_string(event.xml)
-      }
+    for event in barline_end_buckets[span_index] {
+      out.write_string(event.xml)
     }
     out.write_string("</measure>\n")
   }
@@ -3534,15 +3697,15 @@ priv struct StreamItem {
 fn export_voice(
   ctx : ExportCtx,
   out : StringBuilder,
-  track : String,
   span : MeasureSpan,
   voice : String,
   first_voice : Bool,
   segments : Array[Segment],
-  events : Array[ExportEvent],
+  rests : Array[@ir.Entity],
+  direction_events : Array[ExportEvent],
+  barline_events : Array[ExportEvent],
   attributes : Array[ExportEvent],
   attributes_done : Int32,
-  last_measure : Bool,
 ) -> Unit {
   let items : Array[StreamItem] = []
   // Note groups: chord tones share one item.
@@ -3550,9 +3713,7 @@ fn export_voice(
   let measure_segments : Array[Segment] = []
   let mut voice_staff = "1"
   for segment in segments {
-    if segment.start.cmp(span.start) >= 0 &&
-      segment.start.cmp(span.end) < 0 &&
-      note_voice(ctx, segment.note) == voice {
+    if note_voice(ctx, segment.note) == voice {
       measure_segments.push(segment)
       voice_staff = note_staff(ctx, segment.note)
     }
@@ -3604,38 +3765,27 @@ fn export_voice(
     })
     i = j
   }
-  for entity in ctx.project.entities {
-    if entity.kind == "rest" &&
-      entity.attr("track") == track &&
-      entity.start.cmp(span.start) >= 0 &&
-      entity.start.cmp(span.end) < 0 {
-      let rest_voice = entity.attr("voice")
-      if (if rest_voice == "" { "1" } else { rest_voice }) == voice {
-        items.push({
-          at: entity.start,
-          order: 5,
-          end: entity.start.add(entity.duration),
-          grace: false,
-          xml: rest_xml(ctx, entity, span),
-        })
-      }
+  for entity in rests {
+    let rest_voice = entity.attr("voice")
+    if (if rest_voice == "" { "1" } else { rest_voice }) == voice {
+      items.push({
+        at: entity.start,
+        order: 5,
+        end: entity.start.add(entity.duration),
+        grace: false,
+        xml: rest_xml(ctx, entity, span),
+      })
     }
   }
   if first_voice {
-    for event in events {
-      // Directions at the very end (a wedge stop on the
-      // final barline) belong to the last measure.
-      if event.order == 3 &&
-        event.at.cmp(span.start) >= 0 &&
-        (event.at.cmp(span.end) < 0 || (last_measure && event.at == span.end)) {
-        items.push({
-          at: event.at,
-          order: 3,
-          end: event.at,
-          grace: false,
-          xml: event.xml,
-        })
-      }
+    for event in direction_events {
+      items.push({
+        at: event.at,
+        order: 3,
+        end: event.at,
+        grace: false,
+        xml: event.xml,
+      })
     }
     let mut attribute_index = attributes_done
     while attribute_index < attributes.length() &&
@@ -3653,18 +3803,14 @@ fn export_voice(
       }
       attribute_index = attribute_index + 1
     }
-    for event in events {
-      if event.order == 6 &&
-        event.at.cmp(span.start) > 0 &&
-        event.at.cmp(span.end) < 0 {
-        items.push({
-          at: event.at,
-          order: 6,
-          end: event.at,
-          grace: false,
-          xml: event.xml,
-        })
-      }
+    for event in barline_events {
+      items.push({
+        at: event.at,
+        order: 6,
+        end: event.at,
+        grace: false,
+        xml: event.xml,
+      })
     }
   }
   items.sort_by(fn(a, b) {

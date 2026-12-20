@@ -1661,3 +1661,140 @@ test "musicxml voice ordering" {
   let (xml, _) = @convert.export_musicxml(project)
   @debug.assert_eq(contains_xml(xml, "<voice>1</voice>"), true)
 }
+
+///|
+test "musicxml overlapping and empty measures" {
+  // Measure entities that overlap: a note inside both
+  // measures is written in both, and a note crossing the
+  // inner barline is split there.
+  let mut project = @ir.Project::empty("Overlap")
+  project = {
+    ..project,
+    notes: [
+      @ir.Note::new(
+        id="x",
+        track="Main",
+        start=@ir.Rational::from_int(5),
+        duration=@ir.Rational::from_int(1),
+        spelled="C4",
+        midi=60,
+      ),
+      @ir.Note::new(
+        id="y",
+        track="Main",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(10),
+        spelled="D4",
+        midi=62,
+      ),
+    ],
+    entities: [
+      {
+        id: "m1",
+        plane: @ir.Plane::Presentation,
+        kind: "measure",
+        label: "1",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(12),
+        attrs: [("track", "Main"), ("number", "1")],
+      },
+      {
+        id: "m2",
+        plane: @ir.Plane::Presentation,
+        kind: "measure",
+        label: "2",
+        start: @ir.Rational::from_int(4),
+        duration: @ir.Rational::from_int(4),
+        attrs: [("track", "Main"), ("number", "2")],
+      },
+    ],
+  }
+  let (xml, _) = @convert.export_musicxml(project)
+  let mut x_count = 0
+  for _ in xml.split("id=\"x\"") {
+    x_count = x_count + 1
+  }
+  @debug.assert_eq(x_count, 3)
+  @debug.assert_eq(contains_xml(xml, "<measure number=\"2\">"), true)
+  // A zero-length measure between two measures does not
+  // split a crossing note twice at the same barline.
+  let mut empty = @ir.Project::empty("EmptyMeasure")
+  empty = {
+    ..empty,
+    notes: [
+      @ir.Note::new(
+        id="z",
+        track="Main",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(8),
+        spelled="C4",
+        midi=60,
+      ),
+    ],
+    entities: [
+      {
+        id: "m1",
+        plane: @ir.Plane::Presentation,
+        kind: "measure",
+        label: "1",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(4),
+        attrs: [("track", "Main"), ("number", "1")],
+      },
+      {
+        id: "m2",
+        plane: @ir.Plane::Presentation,
+        kind: "measure",
+        label: "2",
+        start: @ir.Rational::from_int(4),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("track", "Main"), ("number", "2")],
+      },
+      {
+        id: "m3",
+        plane: @ir.Plane::Presentation,
+        kind: "measure",
+        label: "3",
+        start: @ir.Rational::from_int(4),
+        duration: @ir.Rational::from_int(4),
+        attrs: [("track", "Main"), ("number", "3")],
+      },
+    ],
+  }
+  let (empty_xml, _) = @convert.export_musicxml(empty)
+  let mut z_count = 0
+  for _ in empty_xml.split("id=\"z\"") {
+    z_count = z_count + 1
+  }
+  @debug.assert_eq(z_count, 2)
+  @debug.assert_eq(contains_xml(empty_xml, "<measure number=\"2\">"), true)
+  // A measure with a negative duration is written as
+  // given, with generated measures after it.
+  let mut negative = @ir.Project::empty("NegativeMeasure")
+  negative = {
+    ..negative,
+    notes: [
+      @ir.Note::new(
+        id="w",
+        track="Main",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(1),
+        spelled="C4",
+        midi=60,
+      ),
+    ],
+    entities: [
+      {
+        id: "m1",
+        plane: @ir.Plane::Presentation,
+        kind: "measure",
+        label: "1",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(-1),
+        attrs: [("track", "Main"), ("number", "1")],
+      },
+    ],
+  }
+  let (negative_xml, _) = @convert.export_musicxml(negative)
+  @debug.assert_eq(contains_xml(negative_xml, "<measure number=\"1\">"), true)
+}
