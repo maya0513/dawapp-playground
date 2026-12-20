@@ -573,6 +573,7 @@ test "musicxml parser oddities" {
   for
     text in [
       "<!-- never closed",
+      "<score-partwise><part id=\"P1",
       "<?xml never closed",
       "<score-partwise><movement-title><![CDATA[open",
       "<score-partwise><part-list><score-part id=\"P1\"/></part-list>" +

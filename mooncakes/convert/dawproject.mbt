@@ -88,6 +88,10 @@ fn xml_attr_escape(s : String) -> String {
 
 ///|
 fn xml_unescape(s : String) -> String {
+  // Most attribute values carry no entity.
+  if find_sub(s, "&", 0) < 0 {
+    return s
+  }
   let mut out = ""
   let mut i = 0
   while i < s.length() {
@@ -129,14 +133,11 @@ fn xml_unescape(s : String) -> String {
 
 ///|
 fn find_sub(text : String, needle : String, from : Int32) -> Int32 {
-  let mut i = if from < 0 { 0 } else { from }
-  while i + needle.length() <= text.length() {
-    if text[i:i + needle.length()] == needle {
-      return i
-    }
-    i = i + 1
+  let start = if from < 0 { 0 } else { from }
+  match text[start:].find(needle) {
+    Some(at) => start + at
+    None => -1
   }
-  -1
 }
 
 ///|

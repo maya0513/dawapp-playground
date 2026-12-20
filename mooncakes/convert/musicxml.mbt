@@ -169,6 +169,11 @@ fn attr_value(attrs : Array[(String, String)], key : String) -> String {
 /// entities. An unknown entity is kept as written, so
 /// nothing vanishes silently.
 fn xml_unescape_full(s : String) -> String {
+  // Most text and attribute values carry no entity; the
+  // per-character copy below is the common case's cost.
+  if find_sub(s, "&", 0) < 0 {
+    return s
+  }
   let out = StringBuilder()
   let mut i = 0
   while i < s.length() {
@@ -277,13 +282,7 @@ fn skip_misc(text : String, pos : Array[Int32]) -> Unit {
   let mut again = true
   while again {
     again = false
-    while pos[0] < text.length() &&
-          (
-            text[pos[0]:pos[0] + 1] == " " ||
-            text[pos[0]:pos[0] + 1] == "\n" ||
-            text[pos[0]:pos[0] + 1] == "\t" ||
-            text[pos[0]:pos[0] + 1] == "\r"
-          ) {
+    while pos[0] < text.length() && is_space(text[pos[0]].to_int()) {
       pos[0] = pos[0] + 1
     }
     if starts_with_at(text, pos[0], "<?") {
@@ -317,28 +316,34 @@ fn skip_misc(text : String, pos : Array[Int32]) -> Unit {
 
 ///|
 fn starts_with_at(text : String, at : Int32, prefix : String) -> Bool {
-  at + prefix.length() <= text.length() &&
-  text[at:at + prefix.length()] == prefix
+  text[at:].has_prefix(prefix)
 }
 
 ///|
-fn is_name_char(c : StringView) -> Bool {
-  c != " " &&
-  c != "\n" &&
-  c != "\t" &&
-  c != "\r" &&
-  c != ">" &&
-  c != "/" &&
-  c != "=" &&
-  c != "?" &&
-  c != "<"
+fn is_name_char(c : Int32) -> Bool {
+  // Space, tab, newline, carriage return, and the markup
+  // delimiters end a name.
+  c != 32 &&
+  c != 10 &&
+  c != 9 &&
+  c != 13 &&
+  c != 62 &&
+  c != 47 &&
+  c != 61 &&
+  c != 63 &&
+  c != 60
+}
+
+///|
+fn is_space(c : Int32) -> Bool {
+  c == 32 || c == 10 || c == 9 || c == 13
 }
 
 ///|
 fn parse_element(text : String, pos : Array[Int32]) -> Xml {
   pos[0] = pos[0] + 1
   let name_start = pos[0]
-  while pos[0] < text.length() && is_name_char(text[pos[0]:pos[0] + 1]) {
+  while pos[0] < text.length() && is_name_char(text[pos[0]].to_int()) {
     pos[0] = pos[0] + 1
   }
   let name = text[name_start:pos[0]].to_owned()
@@ -346,13 +351,7 @@ fn parse_element(text : String, pos : Array[Int32]) -> Xml {
   let mut self_closing = false
   let mut open = true
   while open && pos[0] < text.length() {
-    while pos[0] < text.length() &&
-          (
-            text[pos[0]:pos[0] + 1] == " " ||
-            text[pos[0]:pos[0] + 1] == "\n" ||
-            text[pos[0]:pos[0] + 1] == "\t" ||
-            text[pos[0]:pos[0] + 1] == "\r"
-          ) {
+    while pos[0] < text.length() && is_space(text[pos[0]].to_int()) {
       pos[0] = pos[0] + 1
     }
     if starts_with_at(text, pos[0], "/>") {
@@ -364,7 +363,7 @@ fn parse_element(text : String, pos : Array[Int32]) -> Xml {
       open = false
     } else {
       let attr_start = pos[0]
-      while pos[0] < text.length() && is_name_char(text[pos[0]:pos[0] + 1]) {
+      while pos[0] < text.length() && is_name_char(text[pos[0]].to_int()) {
         pos[0] = pos[0] + 1
       }
       let attr_name = text[attr_start:pos[0]].to_owned()
@@ -386,9 +385,8 @@ fn parse_element(text : String, pos : Array[Int32]) -> Xml {
         if quote == "\"" || quote == "'" {
           pos[0] = pos[0] + 1
           let value_start = pos[0]
-          while pos[0] < text.length() && text[pos[0]:pos[0] + 1] != quote {
-            pos[0] = pos[0] + 1
-          }
+          let end = find_sub(text, quote.to_owned(), pos[0])
+          pos[0] = if end < 0 { text.length() } else { end }
           attr_val = xml_unescape_full(text[value_start:pos[0]].to_owned())
           pos[0] = pos[0] + 1
         }
@@ -433,9 +431,8 @@ fn parse_element(text : String, pos : Array[Int32]) -> Xml {
       children.push(parse_element(text, pos))
     } else {
       let start = pos[0]
-      while pos[0] < text.length() && text[pos[0]:pos[0] + 1] != "<" {
-        pos[0] = pos[0] + 1
-      }
+      let end = find_sub(text, "<", start)
+      pos[0] = if end < 0 { text.length() } else { end }
       text_out.write_string(xml_unescape_full(text[start:pos[0]].to_owned()))
     }
   }
@@ -634,28 +631,61 @@ fn layout_element(name : String) -> Bool {
 /// Walk the tree once and name what will not be kept:
 /// layout elements, unknown elements and presentation
 /// attributes. The report is the contract.
-fn collect_dropped(node : Xml, dropped : Array[String]) -> Unit {
-  if layout_element(node.name) {
+fn collect_dropped(
+  node : Xml,
+  dropped : Array[String],
+  names : @hashmap.HashMap[String, Int32],
+  attr_keys : @hashmap.HashMap[String, Bool],
+) -> Unit {
+  // Element and attribute names repeat across a score, so
+  // classify each distinct name once; the known-element
+  // list is long and a scan per element dominates import.
+  let class = match names.get(node.name) {
+    Some(class) => class
+    None => {
+      let class = if layout_element(node.name) {
+        1
+      } else if known_element(node.name) {
+        0
+      } else {
+        2
+      }
+      names[node.name] = class
+      class
+    }
+  }
+  if class == 1 {
     add_unique(dropped, "layout/engraving: " + node.name)
-  } else if !known_element(node.name) {
+  } else if class == 2 {
     add_unique(dropped, "unknown element: " + node.name)
   }
   for (key, _) in node.attrs {
-    let presentation = [
-      "color", "font-family", "font-size", "font-style", "font-weight", "default-x",
-      "default-y", "relative-x", "relative-y", "halign", "valign", "justify", "enclosure",
-      "width", "text-x", "text-y", "bezier-offset", "bezier-x", "bezier-y", "bezier-offset2",
-      "bezier-x2", "bezier-y2", "rotation", "letter-spacing", "line-height", "underline",
-      "overline", "line-through", "dir", "xml:lang",
-    ]
-    for item in presentation {
-      if item == key {
-        add_unique(dropped, "presentation attribute: " + key)
+    let presentation = match attr_keys.get(key) {
+      Some(presentation) => presentation
+      None => {
+        let mut presentation = false
+        for
+          item in [
+            "color", "font-family", "font-size", "font-style", "font-weight", "default-x",
+            "default-y", "relative-x", "relative-y", "halign", "valign", "justify",
+            "enclosure", "width", "text-x", "text-y", "bezier-offset", "bezier-x",
+            "bezier-y", "bezier-offset2", "bezier-x2", "bezier-y2", "rotation", "letter-spacing",
+            "line-height", "underline", "overline", "line-through", "dir", "xml:lang",
+          ] {
+          if item == key {
+            presentation = true
+          }
+        }
+        attr_keys[key] = presentation
+        presentation
       }
+    }
+    if presentation {
+      add_unique(dropped, "presentation attribute: " + key)
     }
   }
   for child in node.children {
-    collect_dropped(child, dropped)
+    collect_dropped(child, dropped, names, attr_keys)
   }
 }
 
@@ -789,7 +819,12 @@ pub fn import_musicxml(text : String) -> (@ir.Project, @ir.LossReport) {
       },
     )
   }
-  collect_dropped(root, state.dropped)
+  collect_dropped(
+    root,
+    state.dropped,
+    @hashmap.HashMap([]),
+    @hashmap.HashMap([]),
+  )
   let mut title = "Imported MusicXML"
   match xml_child(root, "work") {
     Some(work) => {
