@@ -35,8 +35,12 @@ MusicXMLは score-partwise の読み書きと score-timewise の
 レイアウトと彫刻の要素（credit、defaults、ページ・段・
 五線のレイアウト、フォント、色、位置属性など）と未知の
 要素は、黙って落とさず損失レポートに要素名・属性名で
-名指しする。圧縮MusicXML（.mxl）自体は直接読めない。
-中身のMusicXMLを取り出してから読む。
+名指しする。圧縮MusicXML（.mxl）は直接読める。
+ZIP内のMETA-INF/container.xmlが指すMusicXML本体を
+読み、container.xmlが使えない場合はMusicXMLらしい
+最初のエントリを読む。ZIPエントリのdeflate展開は
+このリポジトリの実装である。CLIのimport-musicxmlは
+MusicXMLと.mxlのどちらも受ける。
 
 実在楽譜とMuseScoreでの確認は `just musicxml-verify` で
 行う。MuseScore 3.2.3（aptパッケージをバージョン固定で

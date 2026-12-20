@@ -2,6 +2,18 @@
 
 ## 未リリース
 
+- 圧縮MusicXML（.mxl）の直接読み込みを追加した。
+  ZIP内のMETA-INF/container.xmlを辿ってMusicXML本体を
+  読み、CLIのimport-musicxmlがMusicXMLと.mxlの
+  どちらも受ける。ZIPエントリのdeflate展開
+  （保存・固定ハフマン・動的ハフマンの各ブロックと
+  後方参照）は自前実装で、大きさとCRCで確かめる。
+  実在の.mxlで確認した（Beethoven弦楽四重奏曲第1番
+  Op.18 No.1の14134音符、MuseScore 3.2.3が書き出した
+  「さくら」の169音符）。82項目カタログの実測は
+  typed 15、partial 31、preserved-only 36、missing 0の
+  ままである
+
 - SMFのformat 1読み込みとformat 1書き出しを追加した。
   指揮トラックから題名・テンポマップ・拍子マップ・
   マーカーを、トラックごとに名前・チャンネル・
@@ -60,8 +72,7 @@
   双方向に確認した（`just musicxml-verify`）。Schubert
   「Das Wandern」は328音符、Beethoven弦楽四重奏曲第1番
   Op.18 No.1は14134音符が往復で一致し、書き出した
-  MusicXMLをMuseScoreでPDFとMIDIに変換できた。圧縮
-  MusicXML（.mxl）自体は直接読めない
+  MusicXMLをMuseScoreでPDFとMIDIに変換できた
 
 - リアルタイム再生を追加した（段階3）。純粋な部分
   （`mooncakes/realtime`：ブロック予算と処理時間の統計、

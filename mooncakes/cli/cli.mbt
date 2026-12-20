@@ -6,7 +6,7 @@
 ///   daw export-musicxml <file.daw> <out.xml>
 ///   daw export-dawproject <file.daw> <out.dawproject>
 ///   daw import-midi <file.mid> <out.daw>
-///   daw import-musicxml <file.xml> <out.daw>
+///   daw import-musicxml <file.xml|file.mxl> <out.daw>
 ///   daw import-dawproject <file.dawproject> <out.daw>
 ///   daw catalog
 ///   daw counterexamples
@@ -152,12 +152,12 @@ pub fn run(
       }
     "import-musicxml" =>
       if args.length() < 3 {
-        err("usage: daw import-musicxml <file.xml> <out.daw>")
+        err("usage: daw import-musicxml <file.xml|file.mxl> <out.daw>")
         2
       } else {
-        match read_string(args[1]) {
-          Ok(text) => {
-            let (project, report) = @convert.import_musicxml(text)
+        match read_bytes(args[1]) {
+          Ok(bytes) => {
+            let (project, report) = @convert.import_musicxml_bytes(bytes)
             out(report.to_string())
             match write_string(args[2], @markup.to_markup(project)) {
               Ok(_) => 0

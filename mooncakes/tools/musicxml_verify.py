@@ -5,7 +5,7 @@
    （fetch_scores.py。Schubert の歌曲と Beethoven の
    弦楽四重奏）。
 2. Schubert は MuseScore が書き出した MusicXML を、
-   Beethoven は .mxl の中の MusicXML を読み込み、
+   Beethoven は圧縮 MusicXML（.mxl）を直接読み込み、
    マークアップを経て書き出し直し、再度読み込んで
    音符の多重集合が一致するかを見る。損失レポートの
    dropped もそのまま表示する。
@@ -24,7 +24,6 @@ import os
 import re
 import subprocess
 import sys
-import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -218,14 +217,9 @@ def main() -> int:
         [str(fetch_musescore.BINARY), "-o", str(schubert_xml), str(mscx)],
         env=env,
     )
-    # .mxl の中の MusicXML（Beethoven）。
-    beethoven_xml = WORK / "beethoven-op18-1.musicxml"
-    with zipfile.ZipFile(mxl) as archive:
-        container = archive.read("META-INF/container.xml").decode("utf-8")
-        root_file = re.search(r'full-path="([^"]+)"', container).group(1)
-        beethoven_xml.write_bytes(archive.read(root_file))
+    # 圧縮 MusicXML（.mxl）を直接読み込む（Beethoven）。
     ok = verify_score("das-wandern", schubert_xml, env)
-    ok = verify_score("beethoven-op18-1", beethoven_xml, env) and ok
+    ok = verify_score("beethoven-op18-1", mxl, env) and ok
     # テスト曲の書き出しを MuseScore で開く。
     sakura_xml = WORK / "sakura.musicxml"
     run([
@@ -234,14 +228,30 @@ def main() -> int:
     ])
     for suffix in ("pdf", "mid"):
         converted = WORK / f"sakura.{suffix}"
-        run(
-            [str(fetch_musescore.BINARY), "-o", str(converted),
-             str(sakura_xml)],
-            env=env,
-        )
+        run([
+            str(fetch_musescore.BINARY), "-o", str(converted),
+            str(sakura_xml),
+        ], env=env)
         print(f"sakura MuseScore -> {suffix}: "
               f"{converted.stat().st_size} bytes")
         ok = ok and converted.stat().st_size > 0
+    # MuseScore が書く .mxl を直接読み込み、MusicXML を
+    # 読み込んだ場合と音符数が一致するか見る。
+    sakura_mxl = WORK / "sakura.mxl"
+    run([
+        str(fetch_musescore.BINARY), "-o", str(sakura_mxl),
+        str(sakura_xml),
+    ], env=env)
+    sakura_daw = WORK / "sakura-from-musicxml.daw"
+    run([str(DAW_CLI), "import-musicxml", str(sakura_xml), str(sakura_daw)])
+    sakura_mxl_daw = WORK / "sakura-from-mxl.daw"
+    run([str(DAW_CLI), "import-musicxml", str(sakura_mxl),
+         str(sakura_mxl_daw)])
+    xml_count = sum(notes_of_daw(sakura_daw).values())
+    mxl_count = sum(notes_of_daw(sakura_mxl_daw).values())
+    print(f"sakura MuseScore -> mxl: {sakura_mxl.stat().st_size} bytes, "
+          f"notes {mxl_count} (MusicXML {xml_count})")
+    ok = ok and mxl_count == xml_count and mxl_count > 0
     print("musicxml-verify:", "ok" if ok else "FAILED")
     return 0 if ok else 1
 

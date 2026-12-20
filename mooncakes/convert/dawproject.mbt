@@ -822,9 +822,18 @@ fn read_u32(bytes : Bytes, at : Int32) -> UInt32 {
 }
 
 ///|
-/// Stored entries from the central directory, plus the
-/// names of entries that could not be read and why.
-fn zip_read(bytes : Bytes) -> (Array[(String, Array[Byte])], Array[String]) {
+/// Entries from the central directory, plus the names of
+/// entries that could not be read and why. Stored entries
+/// are read as they are; deflated entries are inflated
+/// when `decompress` is set and named otherwise. Other
+/// compression methods, encrypted entries and ZIP64
+/// entries are named rather than guessed at. Every entry
+/// that is read is checked against its recorded size and
+/// CRC.
+fn zip_read(
+  bytes : Bytes,
+  decompress : Bool,
+) -> (Array[(String, Array[Byte])], Array[String]) {
   let entries : Array[(String, Array[Byte])] = []
   let problems : Array[String] = []
   if bytes.length() < 22 {
@@ -845,24 +854,40 @@ fn zip_read(bytes : Bytes) -> (Array[(String, Array[Byte])], Array[String]) {
   let count = read_u16(bytes, eocd + 10)
   let mut at = read_u32(bytes, eocd + 16).reinterpret_as_int()
   for _ in 0..<count {
-    if at + 46 > bytes.length() || read_u32(bytes, at) != 0x02014B50U {
+    if at < 0 || at + 46 > bytes.length() || read_u32(bytes, at) != 0x02014B50U {
       problems.push("unreadable central directory")
       return (entries, problems)
     }
+    let flags = read_u16(bytes, at + 8)
     let compression = read_u16(bytes, at + 10)
     let crc = read_u32(bytes, at + 16)
-    let size = read_u32(bytes, at + 20).reinterpret_as_int()
+    let compressed_size = read_u32(bytes, at + 20).reinterpret_as_int()
+    let size = read_u32(bytes, at + 24).reinterpret_as_int()
     let name_length = read_u16(bytes, at + 28)
     let extra_length = read_u16(bytes, at + 30)
     let comment_length = read_u16(bytes, at + 32)
     let local_offset = read_u32(bytes, at + 42).reinterpret_as_int()
+    if at + 46 + name_length > bytes.length() {
+      problems.push("unreadable central directory")
+      return (entries, problems)
+    }
     let name_bytes : Array[Byte] = []
     for j in 0..<name_length {
       name_bytes.push(bytes[at + 46 + j])
     }
     let name = utf8_decode(name_bytes)
-    if compression != 0 {
-      problems.push("deflated zip entry \{name}")
+    if (flags & 1) != 0 {
+      problems.push("encrypted zip entry \{name}")
+    } else if compressed_size < 0 || size < 0 || local_offset < 0 {
+      problems.push("zip64 entry \{name} not read")
+    } else if compression != 0 && !(decompress && compression == 8) {
+      if compression == 8 {
+        problems.push("deflated zip entry \{name}")
+      } else {
+        problems.push(
+          "unsupported zip compression method \{compression} in entry \{name}",
+        )
+      }
     } else if local_offset + 30 > bytes.length() ||
       read_u32(bytes, local_offset) != 0x04034B50U {
       problems.push("unreadable zip entry \{name}")
@@ -870,17 +895,24 @@ fn zip_read(bytes : Bytes) -> (Array[(String, Array[Byte])], Array[String]) {
       let local_name = read_u16(bytes, local_offset + 26)
       let local_extra = read_u16(bytes, local_offset + 28)
       let data_start = local_offset + 30 + local_name + local_extra
-      if data_start + size > bytes.length() {
+      if data_start + compressed_size > bytes.length() {
         problems.push("truncated zip entry \{name}")
       } else {
-        let data : Array[Byte] = []
-        for j in 0..<size {
-          data.push(bytes[data_start + j])
+        let raw : Array[Byte] = []
+        for j in 0..<compressed_size {
+          raw.push(bytes[data_start + j])
         }
-        if crc32(data) != crc {
-          problems.push("crc mismatch in zip entry \{name}")
-        } else {
-          entries.push((name, data))
+        let data = if compression == 0 { Some(raw) } else { inflate(raw, size) }
+        match data {
+          None => problems.push("unreadable deflated zip entry \{name}")
+          Some(data) =>
+            if data.length() != size {
+              problems.push("size mismatch in zip entry \{name}")
+            } else if crc32(data) != crc {
+              problems.push("crc mismatch in zip entry \{name}")
+            } else {
+              entries.push((name, data))
+            }
         }
       }
     }
@@ -890,13 +922,24 @@ fn zip_read(bytes : Bytes) -> (Array[(String, Array[Byte])], Array[String]) {
 }
 
 ///|
-fn entry_text(entries : Array[(String, Array[Byte])], name : String) -> String {
+fn entry_data(
+  entries : Array[(String, Array[Byte])],
+  name : String,
+) -> Array[Byte]? {
   for (entry_name, data) in entries {
     if entry_name == name {
-      return utf8_decode(data)
+      return Some(data)
     }
   }
-  ""
+  None
+}
+
+///|
+fn entry_text(entries : Array[(String, Array[Byte])], name : String) -> String {
+  match entry_data(entries, name) {
+    Some(data) => utf8_decode(data)
+    None => ""
+  }
 }
 
 ///|
@@ -1380,7 +1423,7 @@ pub fn import_dawproject_xml(text : String) -> (@ir.Project, @ir.LossReport) {
 
 ///|
 pub fn import_dawproject(bytes : Bytes) -> (@ir.Project, @ir.LossReport) {
-  let (entries, problems) = zip_read(bytes)
+  let (entries, problems) = zip_read(bytes, false)
   let xml = entry_text(entries, "project.xml")
   if xml == "" {
     let dropped = problems

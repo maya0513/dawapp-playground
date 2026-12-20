@@ -1426,3 +1426,464 @@ test "dawproject foreign state extensions" {
   )
   @debug.assert_eq(vst3_back.opaque_items[0].format, "vst3-state")
 }
+
+///|
+fn hex_digit(ch : String) -> Int32 {
+  match ch {
+    "0" => 0
+    "1" => 1
+    "2" => 2
+    "3" => 3
+    "4" => 4
+    "5" => 5
+    "6" => 6
+    "7" => 7
+    "8" => 8
+    "9" => 9
+    "a" => 10
+    "b" => 11
+    "c" => 12
+    "d" => 13
+    "e" => 14
+    _ => 15
+  }
+}
+
+///|
+fn bytes_of_hex(hex : String) -> Array[Byte] {
+  let bytes : Array[Byte] = []
+  let mut i = 0
+  while i < hex.length() {
+    bytes.push(
+      (hex_digit(hex[i:i + 1].to_owned()) * 16 +
+      hex_digit(hex[i + 1:i + 2].to_owned())).to_byte(),
+    )
+    i = i + 2
+  }
+  bytes
+}
+
+///|
+fn zip_u16(bytes : Array[Byte], value : Int32) -> Unit {
+  bytes.push((value & 0xff).to_byte())
+  bytes.push(((value >> 8) & 0xff).to_byte())
+}
+
+///|
+fn zip_u32(bytes : Array[Byte], value : UInt32) -> Unit {
+  for shift in [0, 8, 16, 24] {
+    bytes.push(((value >> shift) & 255U).reinterpret_as_int().to_byte())
+  }
+}
+
+///|
+/// A ZIP file from (name, method, stored bytes, plain
+/// bytes) entries, with sizes and CRC taken from the
+/// plain bytes.
+fn zip_test_file(
+  entries : Array[(String, Int32, Array[Byte], Array[Byte])],
+) -> Bytes {
+  let out : Array[Byte] = []
+  let central : Array[Byte] = []
+  for (name, compression, raw, plain) in entries {
+    let name_bytes = smf_ascii(name)
+    let crc = crc32_of(plain)
+    let offset = out.length()
+    zip_u32(out, 0x04034B50U)
+    zip_u16(out, 20)
+    zip_u16(out, 0x0800)
+    zip_u16(out, compression)
+    zip_u16(out, 0)
+    zip_u16(out, 0x21)
+    zip_u32(out, crc)
+    zip_u32(out, raw.length().reinterpret_as_uint())
+    zip_u32(out, plain.length().reinterpret_as_uint())
+    zip_u16(out, name_bytes.length())
+    zip_u16(out, 0)
+    for byte in name_bytes {
+      out.push(byte)
+    }
+    for byte in raw {
+      out.push(byte)
+    }
+    zip_u32(central, 0x02014B50U)
+    zip_u16(central, 20)
+    zip_u16(central, 20)
+    zip_u16(central, 0x0800)
+    zip_u16(central, compression)
+    zip_u16(central, 0)
+    zip_u16(central, 0x21)
+    zip_u32(central, crc)
+    zip_u32(central, raw.length().reinterpret_as_uint())
+    zip_u32(central, plain.length().reinterpret_as_uint())
+    zip_u16(central, name_bytes.length())
+    zip_u16(central, 0)
+    zip_u16(central, 0)
+    zip_u16(central, 0)
+    zip_u16(central, 0)
+    zip_u32(central, 0U)
+    zip_u32(central, offset.reinterpret_as_uint())
+    for byte in name_bytes {
+      central.push(byte)
+    }
+  }
+  let central_offset = out.length()
+  for byte in central {
+    out.push(byte)
+  }
+  zip_u32(out, 0x06054B50U)
+  zip_u16(out, 0)
+  zip_u16(out, 0)
+  zip_u16(out, entries.length())
+  zip_u16(out, entries.length())
+  zip_u32(out, central.length().reinterpret_as_uint())
+  zip_u32(out, central_offset.reinterpret_as_uint())
+  zip_u16(out, 0)
+  Bytes::from_array(out)
+}
+
+///|
+fn score_xml() -> String {
+  "<score-partwise><part-list><score-part id=\"P1\">" +
+  "<part-name>Main</part-name></score-part></part-list>" +
+  "<part id=\"P1\"><measure number=\"1\"><note><pitch><step>C</step>" +
+  "<octave>4</octave></pitch><duration>480</duration></note>" +
+  "</measure></part></score-partwise>"
+}
+
+///|
+fn container_xml() -> String {
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+  "<container><rootfiles><rootfile full-path=\"score.xml\" " +
+  "media-type=\"application/vnd.recordare.musicxml+xml\"/>" +
+  "</rootfiles></container>"
+}
+
+///|
+fn stored_deflate(plain : Array[Byte]) -> Array[Byte] {
+  let length = plain.length()
+  [
+    1,
+    (length & 0xff).to_byte(),
+    ((length >> 8) & 0xff).to_byte(),
+    ((length ^ 0xffff) & 0xff).to_byte(),
+    (((length ^ 0xffff) >> 8) & 0xff).to_byte(),
+  ] +
+  plain
+}
+
+///|
+fn mxl_test_file(score_raw : Array[Byte], score_plain : Array[Byte]) -> Bytes {
+  zip_test_file([
+    (
+      "META-INF/container.xml",
+      8,
+      bytes_of_hex(
+        "4d8d3b0ec23010057b4e616d8b6c434761271d27080758d91b58c93fd94e04b7c754a17bc5bc1933bf63103bd5c63959b8aa0b084a2e7b4e4f0b8fe52e6f304f27e372eac889ea646ace7de540ed9862dd429005fbcb4273b9921a5610913ca3ec9f4216b094c00efbc8e83d795569701e071ab7c66ef0e7df474f46ff05f4d1fd02",
+      ),
+      smf_ascii(container_xml()),
+    ),
+    ("score.xml", 8, score_raw, score_plain),
+  ])
+}
+
+///|
+test "mxl import inflates every block kind" {
+  let plain = smf_ascii(score_xml())
+  // Fixed-Huffman score in a dynamic-Huffman container.
+  let (fixed, report) = @convert.import_musicxml_bytes(
+    mxl_test_file(
+      bytes_of_hex(
+        "b3294ece2f4ad52d482c2a29cf2c4eb5b301b17473328b4bec6c10520a9929b64a01864a50e9bcc4dc543bdfc4cc3c1b7d04df461fa1de0e2a013107d584dcd4c4e2d2a25485bcd2dca4d4225b2590585e7e09c8eacc92e40ca0b525a90576ce40e340b44d7e72496259aa9d898d3e9405341aa22ea5b428b124333fcfcec4c2c0461fceb3d18798a60fb508ea1614f781bd0a00",
+      ),
+      plain,
+    ),
+  )
+  @debug.assert_eq(fixed.notes.length(), 1)
+  @debug.assert_eq(fixed.notes[0].track, "Main")
+  @debug.assert_eq(
+    contains_xml(joined(report.transformed), "compressed MusicXML (.mxl)"),
+    true,
+  )
+  // Stored block.
+  let (stored, _) = @convert.import_musicxml_bytes(
+    mxl_test_file(stored_deflate(plain), plain),
+  )
+  @debug.assert_eq(stored.notes.length(), 1)
+  // Several blocks, split by a sync flush.
+  let (multi, _) = @convert.import_musicxml_bytes(
+    mxl_test_file(
+      bytes_of_hex(
+        "548f4d0a03210c85af32b81fd2c22cbac864d375a157b04ea042d541637bfd6a95caacf2f3c2f75e30991079de75948f4d4c58bbf96593100e69b2dbaaee67d565af1dd34d5b8f306684714f5d689c23c1b14e39f2e4b37b705c55ddf920d5da8a79165be19dae05572b0623facdb420f4aea0dbdd96a3161b3c2d9713c27f426834e8463dcb21dfefd52f000000ffff0300",
+      ),
+      plain,
+    ),
+  )
+  @debug.assert_eq(multi.notes.length(), 1)
+  // A larger dynamic-Huffman score with back-references.
+  let mut big = "<score-partwise><work><work-title>Big</work-title></work>" +
+    "<part-list><score-part id=\"P1\"><part-name>Main</part-name>" +
+    "</score-part></part-list><part id=\"P1\">"
+  for i in 1..<80 {
+    big = big +
+      "<measure number=\"\{i}\"><note><pitch><step>C</step><octave>4</octave>" +
+      "</pitch><duration>480</duration></note></measure>"
+  }
+  big = big + "</part></score-partwise>"
+  let (dynamic, _) = @convert.import_musicxml_bytes(
+    mxl_test_file(
+      bytes_of_hex(
+        "c5da4b6e83301485e1ad4499478edfa9e478908e2b750b34b15aab0944609aed970854fa18f767025c6cee997d02e3d01d9b366dae555b6eb94b31dc9af67d3c6e4a2ee7140ff935886ff558c4707f6473ce5d8961eeb1caa7fdfa59aea7e1babaa4f854e53a88b90e629e1fa781b1cfcf0e9754757d9b56757f7949ed7e7dbf5737656870cde5f836c496748d8f43bbfb3934c7527da4688298ae86d6e3bc53df5625377534bb6d105f551063373105fd4d5478a2c6130d9e68f14487277a3c7187273ee08972cb47f2ea489e1dc9bb237978242f8fe4e991bc3d92c747f2fa285e1fb5c03b0faf8fe2f551bc3e8ad747f1fa285e1fc5eba3787d34af8fe6f5d10b7c72f1fa685e1fcdeba3797d34af8fe6f5d1bc3e86d7c7f0fa185e1fb3c08a0faf8fe1f531bc3e86d7c7f0fa185e1fcbeb63797d2caf8fe5f5b10b2c38f3fa585e1fcbeb63797d2caf8fe3f571bc3e8ed7c7f1fa385e1fb7c0ff2e5e1fc7ebe3787d1caf8fe7f5f1bc3e9ed7c7f3fa785e1fcfebe317f8ddceebe3797dfcffeb23a64d39bf76057d02",
+      ),
+      smf_ascii(big),
+    ),
+  )
+  @debug.assert_eq(dynamic.title, "Big")
+  @debug.assert_eq(dynamic.notes.length(), 79)
+  // Plain MusicXML bytes, with and without a byte order mark.
+  let (plain_back, _) = @convert.import_musicxml_bytes(Bytes::from_array(plain))
+  @debug.assert_eq(plain_back.notes.length(), 1)
+  let (bom_back, _) = @convert.import_musicxml_bytes(
+    Bytes::from_array(
+      [(239).to_byte(), (187).to_byte(), (191).to_byte()] + plain,
+    ),
+  )
+  @debug.assert_eq(bom_back.notes.length(), 1)
+}
+
+///|
+test "mxl container root file choices" {
+  let plain = smf_ascii(score_xml())
+  let other = smf_ascii(
+    "<score-partwise><part><measure><note><pitch><step>D</step>" +
+    "<octave>4</octave></pitch><duration>480</duration></note>" +
+    "</measure></part></score-partwise>",
+  )
+  // The MusicXML rootfile wins over an earlier one, and
+  // its percent-escaped path is decoded.
+  let container = "<container><rootfiles>" +
+    "<rootfile full-path=\"other.xml\" " +
+    "media-type=\"application/oebps-package+xml\"/>" +
+    "<rootfile full-path=\"score%20one.xml\" " +
+    "media-type=\"application/vnd.recordare.musicxml+xml\"/>" +
+    "</rootfiles></container>"
+  let (back, _) = @convert.import_musicxml_bytes(
+    zip_test_file([
+      ("META-INF/container.xml", 0, smf_ascii(container), smf_ascii(container)),
+      ("other.xml", 0, other, other),
+      ("score one.xml", 0, plain, plain),
+    ]),
+  )
+  @debug.assert_eq(back.notes[0].midi, 60)
+  // A bad percent escape stays literal.
+  let bad_escape = "<container><rootfiles>" +
+    "<rootfile full-path=\"score%zz.xml\"/></rootfiles></container>"
+  let (escaped, _) = @convert.import_musicxml_bytes(
+    zip_test_file([
+      (
+        "META-INF/container.xml",
+        0,
+        smf_ascii(bad_escape),
+        smf_ascii(bad_escape),
+      ),
+      ("score%zz.xml", 0, plain, plain),
+    ]),
+  )
+  @debug.assert_eq(escaped.notes.length(), 1)
+  // No container.xml: the first MusicXML entry is the root.
+  let (fallback, fallback_report) = @convert.import_musicxml_bytes(
+    zip_test_file([
+      ("readme.txt", 0, smf_ascii("hello"), smf_ascii("hello")),
+      ("score.musicxml", 0, plain, plain),
+    ]),
+  )
+  @debug.assert_eq(fallback.notes.length(), 1)
+  @debug.assert_eq(
+    contains_xml(
+      joined(fallback_report.transformed),
+      "without a container entry",
+    ),
+    true,
+  )
+  // A container.xml without a rootfile falls back the same way.
+  let empty_container = "<container><rootfiles/></container>"
+  let (no_rootfile, _) = @convert.import_musicxml_bytes(
+    zip_test_file([
+      (
+        "META-INF/container.xml",
+        0,
+        smf_ascii(empty_container),
+        smf_ascii(empty_container),
+      ),
+      ("score.xml", 0, plain, plain),
+    ]),
+  )
+  @debug.assert_eq(no_rootfile.notes.length(), 1)
+  // The named root file is missing.
+  let (missing, missing_report) = @convert.import_musicxml_bytes(
+    zip_test_file([
+      (
+        "META-INF/container.xml",
+        0,
+        smf_ascii(container_xml()),
+        smf_ascii(container_xml()),
+      ),
+    ]),
+  )
+  @debug.assert_eq(missing.notes.length(), 0)
+  @debug.assert_eq(
+    contains_xml(joined(missing_report.dropped), "root file score.xml"),
+    true,
+  )
+  // Nothing MusicXML-looking in the container.
+  let (none, none_report) = @convert.import_musicxml_bytes(
+    zip_test_file([("readme.txt", 0, smf_ascii("hello"), smf_ascii("hello"))]),
+  )
+  @debug.assert_eq(none.notes.length(), 0)
+  @debug.assert_eq(
+    contains_xml(joined(none_report.dropped), "no MusicXML root file"),
+    true,
+  )
+}
+
+///|
+test "mxl import names unreadable deflate streams" {
+  let plain = smf_ascii(score_xml())
+  for
+    hex in [
+      "07", // reserved block type
+       "730442", // distance beyond the output so far
+       "1b03", // length symbol 286
+       "73043e", // distance symbol 30
+       "05009200", // over-subscribed code lengths
+       "050080e4ff1f", // code length repeat past the end
+       "05000224", // repeat with no previous length, then truncated
+       "010100000041", // stored length complement mismatch
+       "010a00f5ff4142", // stored block truncated
+       "010a00", // stored header truncated
+       "05000024000000", // unassigned Huffman code
+       "050080e47f1b000000", // all-zero code lengths
+       "b3294ece2f4ad52d482c2a29cf2c4eb5b301b17473328b4bec6c10520a9929b64a01864a50e9bcc4dc543bdfc4cc3c1b7d04df461fa1de0e2a013107d584dcd4c4e2d2a25485bcd2dca4", // fixed block cut short
+    ] {
+    let (back, report) = @convert.import_musicxml_bytes(
+      mxl_test_file(bytes_of_hex(hex), plain),
+    )
+    @debug.assert_eq(back.notes.length(), 0)
+    @debug.assert_eq(
+      contains_xml(
+        joined(report.dropped),
+        "unreadable deflated zip entry score.xml",
+      ),
+      true,
+    )
+  }
+  // The recorded size disagrees with the stream, in both
+  // directions.
+  let (longer, longer_report) = @convert.import_musicxml_bytes(
+    mxl_test_file(
+      bytes_of_hex(
+        "b3294ece2f4ad52d482c2a29cf2c4eb5b301b17473328b4bec6c10520a9929b64a01864a50e9bcc4dc543bdfc4cc3c1b7d04df461fa1de0e2a013107d584dcd4c4e2d2a25485bcd2dca4d4225b2590585e7e09c8eacc92e40ca0b525a90576ce40e340b44d7e72496259aa9d898d3e9405341aa22ea5b428b124333fcfcec4c2c0461fceb3d18798a60fb508ea1614f781bd0a00",
+      ),
+      plain + smf_ascii("x"),
+    ),
+  )
+  @debug.assert_eq(longer.notes.length(), 0)
+  @debug.assert_eq(
+    contains_xml(joined(longer_report.dropped), "unreadable deflated"),
+    true,
+  )
+  let (shorter, shorter_report) = @convert.import_musicxml_bytes(
+    mxl_test_file(
+      bytes_of_hex(
+        "b3294ece2f4ad52d482c2a29cf2c4eb5b301b17473328b4bec6c10520a9929b64a01864a50e9bcc4dc543bdfc4cc3c1b7d04df461fa1de0e2a013107d584dcd4c4e2d2a25485bcd2dca4d4225b2590585e7e09c8eacc92e40ca0b525a90576ce40e340b44d7e72496259aa9d898d3e9405341aa22ea5b428b124333fcfcec4c2c0461fceb3d18798a60fb508ea1614f781bd0a00",
+      ),
+      smf_ascii("x"),
+    ),
+  )
+  @debug.assert_eq(shorter.notes.length(), 0)
+  @debug.assert_eq(
+    contains_xml(joined(shorter_report.dropped), "unreadable deflated"),
+    true,
+  )
+}
+
+///|
+test "zip container problems are named" {
+  let plain = smf_ascii(score_xml())
+  let container = smf_ascii(container_xml())
+  let good = zip_test_file([
+    ("META-INF/container.xml", 0, container, container),
+    ("score.xml", 0, plain, plain),
+  ])
+  let central = find_bytes(good, [b'P', b'K', 1, 2])
+  @debug.assert_eq(central > 0, true)
+  // Encrypted container entry: named, and the score is
+  // still found by the fallback.
+  let (encrypted, encrypted_report) = @convert.import_musicxml_bytes(
+    mutated(good, central + 8, 1),
+  )
+  @debug.assert_eq(encrypted.notes.length(), 1)
+  @debug.assert_eq(
+    contains_xml(joined(encrypted_report.dropped), "encrypted zip entry"),
+    true,
+  )
+  // ZIP64 sizes in the central directory.
+  let mut zip64 = good
+  for k in 0..<4 {
+    zip64 = mutated(zip64, central + 20 + k, 0xFF)
+  }
+  let (zip64_back, zip64_report) = @convert.import_musicxml_bytes(zip64)
+  @debug.assert_eq(zip64_back.notes.length(), 1)
+  @debug.assert_eq(
+    contains_xml(joined(zip64_report.dropped), "zip64 entry"),
+    true,
+  )
+  // A compression method other than stored or deflate.
+  let (method_back, method_report) = @convert.import_musicxml_bytes(
+    mutated(good, central + 10, 9),
+  )
+  @debug.assert_eq(method_back.notes.length(), 1)
+  @debug.assert_eq(
+    contains_xml(
+      joined(method_report.dropped),
+      "unsupported zip compression method 9",
+    ),
+    true,
+  )
+  // A name length running past the file.
+  let bad_name = mutated(mutated(good, central + 28, 0xFF), central + 29, 0xFF)
+  let (bad_name_back, bad_name_report) = @convert.import_musicxml_bytes(
+    bad_name,
+  )
+  @debug.assert_eq(bad_name_back.notes.length(), 0)
+  @debug.assert_eq(
+    contains_xml(joined(bad_name_report.dropped), "unreadable central"),
+    true,
+  )
+  // A central directory offset outside the file.
+  let eocd = find_bytes(good, [b'P', b'K', 5, 6])
+  let mut bad_offset = good
+  for k in 0..<4 {
+    bad_offset = mutated(bad_offset, eocd + 16 + k, 0xFF)
+  }
+  let (bad_offset_back, bad_offset_report) = @convert.import_musicxml_bytes(
+    bad_offset,
+  )
+  @debug.assert_eq(bad_offset_back.notes.length(), 0)
+  @debug.assert_eq(
+    contains_xml(joined(bad_offset_report.dropped), "unreadable central"),
+    true,
+  )
+  // A stored entry shorter than its recorded size.
+  let (size_back, size_report) = @convert.import_musicxml_bytes(
+    zip_test_file([
+      ("META-INF/container.xml", 0, container, container + smf_ascii(" ")),
+      ("score.xml", 0, plain, plain),
+    ]),
+  )
+  @debug.assert_eq(size_back.notes.length(), 1)
+  @debug.assert_eq(
+    contains_xml(joined(size_report.dropped), "size mismatch in zip entry"),
+    true,
+  )
+}

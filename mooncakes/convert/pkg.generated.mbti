@@ -22,6 +22,8 @@ pub fn import_dawproject_xml(String) -> (@ir.Project, @ir.LossReport)
 
 pub fn import_musicxml(String) -> (@ir.Project, @ir.LossReport)
 
+pub fn import_musicxml_bytes(Bytes) -> (@ir.Project, @ir.LossReport)
+
 pub fn import_smf(Bytes) -> (@ir.Project, @ir.LossReport)
 
 pub fn spelled_of_midi(Int32) -> String
