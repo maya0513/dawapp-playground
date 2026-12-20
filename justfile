@@ -129,10 +129,11 @@ proof:
     cd proofs && elan run leanprover/lean4:v4.36.0 lean Dawapp.lean
 
 # Performance measurement on generated large projects
-# (release build; not in ci)
-bench:
+# (release build; not in ci). The large argument
+# measures 128,000 and 256,000 notes instead.
+bench *args:
     moon build mooncakes/cmd/bench_cli --target native --release
-    _build/native/release/build/mooncakes/cmd/bench_cli/bench_cli.exe
+    _build/native/release/build/mooncakes/cmd/bench_cli/bench_cli.exe {{args}}
 
 catalog:
     moon run mooncakes/cmd/daw_cli -- catalog

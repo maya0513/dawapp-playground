@@ -92,6 +92,7 @@ just render      # render and export every test piece
 just catalog     # 82項目カタログの実測判定
 just proof       # Lean 4 で小さな核を証明（ciには含めない）
 just bench       # 大きなプロジェクトでの性能測定（ciには含めない）
+just bench large # 128,000/256,000音符での性能測定（数分かかる）
 just counterexamples
 moon run mooncakes/cmd/daw_cli -- lint songs/sakura/sakura.daw
 moon run mooncakes/cmd/daw_cli -- render songs/sakura/sakura.daw out.wav

@@ -1,11 +1,14 @@
 ///|
-/// Performance measurement for large projects (stage 6).
+/// Performance measurement for large projects.
 /// Generates projects along two axes (track count and
 /// length) and times editing, conversion, rendering, and
 /// the real-time block path. Run in a release build:
-/// `just bench`. Output is CSV: axis,tracks,notes,op,ms,check
-/// where check is a size or count that keeps the work from
-/// being optimized away and lets runs be compared.
+/// `just bench` measures up to 64,000 notes, and
+/// `just bench large` measures 128,000 and 256,000 notes
+/// (rendering there takes minutes). Output is CSV:
+/// axis,tracks,notes,op,ms,check where check is a size
+/// or count that keeps the work from being optimized
+/// away and lets runs be compared.
 
 ///|
 fn timed(name : String, f : () -> Int32) -> Unit {
@@ -133,13 +136,23 @@ fn bench_render(tracks : Int32) -> Unit {
 ///|
 fn main {
   println("axis,tracks,notes,op,ms,check")
-  for tracks in [1, 4, 16, 64] {
-    bench_convert("tracks", tracks, 1000)
-  }
-  for per_track in [250, 1000, 4000, 16000] {
-    bench_convert("length", 4, per_track)
-  }
-  for tracks in [1, 8, 32, 128] {
-    bench_render(tracks)
+  let args = @env.args()
+  if args.length() > 1 && args[1] == "large" {
+    for per_track in [32000, 64000] {
+      bench_convert("length", 4, per_track)
+    }
+    for tracks in [4000, 8000] {
+      bench_render(tracks)
+    }
+  } else {
+    for tracks in [1, 4, 16, 64] {
+      bench_convert("tracks", tracks, 1000)
+    }
+    for per_track in [250, 1000, 4000, 16000] {
+      bench_convert("length", 4, per_track)
+    }
+    for tracks in [1, 8, 32, 128] {
+      bench_render(tracks)
+    }
   }
 }

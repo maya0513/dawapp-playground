@@ -7,6 +7,7 @@ import {
   "maya0513/dawapp-playground/mooncakes/plugin",
   "maya0513/dawapp-playground/mooncakes/realtime",
   "maya0513/dawapp-playground/mooncakes/render",
+  "moonbitlang/core/env",
 }
 
 supported_targets = "native"
