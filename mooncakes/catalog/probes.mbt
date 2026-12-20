@@ -649,7 +649,7 @@ pub fn probes() -> Array[Probe] {
       // SMF time-signature meta: FF 58 04 03 02 24 08.
       edit_survives=true,
       export_check=fn(e) { contains_bytes(e.smf, [0xFF, 0x58, 4, 3, 2, 24, 8]) },
-      // The MusicXML exporter hardcodes 4/4.
+      // The MusicXML exporter writes the meter map.
       interpret=fn(p) {
         let (xml, _) = @convert.export_musicxml(p)
         contains_text(xml, "<beats>3</beats>")
@@ -882,11 +882,12 @@ pub fn probes() -> Array[Probe] {
         has_entity(p, "dynamics", "mf", [("level", "mf")])
       },
       edit_survives=true,
-      // The volume point crosses into DAWproject; the mf
-      // mark as notation does not, so this stays partial.
+      // The mf mark crosses MusicXML as notation and
+      // returns as both the mark and the volume point.
       export_check=fn(e) {
-        e.dawproject_back.automation.length() == 1 &&
-        has_entity(e.dawproject_back, "dynamics", "mf", [("level", "mf")])
+        e.xml_back.automation.length() == 1 &&
+        e.xml_back.automation[0].value == 0.6 &&
+        has_entity(e.xml_back, "dynamics", "mf", [("level", "mf")])
       },
       interpret=fn(p) {
         render_peak(p) < render_peak(with_automation_value(p, 1.0))
@@ -1447,13 +1448,32 @@ pub fn probes() -> Array[Probe] {
         has_entity(e.dawproject_back, "section", "chorus", [])
       },
     ),
-    entity_probe(
+    make_probe(
       "Structure",
       "repetition by reference",
-      @ir.Plane::Structure,
-      "repeat",
-      "chorus-again",
-      [("ref", "chorus"), ("times", "2")],
+      GenericRepresentation,
+      fn() {
+        {
+          ..@ir.Project::empty("Probe"),
+          entities: [
+            entity_of(@ir.Plane::Structure, "repeat", "chorus-again", [
+              ("ref", "chorus"),
+              ("times", "2"),
+            ]),
+          ],
+        }
+      },
+      fn(p) {
+        has_entity(p, "repeat", "chorus-again", [
+          ("ref", "chorus"),
+          ("times", "2"),
+        ])
+      },
+      // MusicXML writes a repeat barline with the count;
+      // the reference to a named section does not cross.
+      export_check=fn(e) {
+        contains_text(e.xml, "<repeat direction=\"backward\" times=\"2\"/>")
+      },
     ),
     entity_probe(
       "Structure",
@@ -1463,13 +1483,29 @@ pub fn probes() -> Array[Probe] {
       "var-1",
       [("of", "theme"), ("change", "inversion")],
     ),
-    entity_probe(
+    make_probe(
       "Structure",
       "harmony/chord labels",
-      @ir.Plane::Structure,
-      "chord",
-      "Gm7",
-      [("chord", "Gm7"), ("function", "ii")],
+      GenericRepresentation,
+      fn() {
+        {
+          ..@ir.Project::empty("Probe"),
+          entities: [
+            entity_of(@ir.Plane::Structure, "chord", "Gm7", [
+              ("chord", "Gm7"),
+              ("function", "ii"),
+            ]),
+          ],
+        }
+      },
+      fn(p) {
+        has_entity(p, "chord", "Gm7", [("chord", "Gm7"), ("function", "ii")])
+      },
+      // MusicXML harmony carries the chord label; the
+      // roman-numeral function does not cross with it.
+      export_check=fn(e) {
+        has_entity(e.xml_back, "chord", "Gm7", [("chord", "Gm7")])
+      },
     ),
     link_probe("Structure", "motif relations", "motif-of"),
     // Notation and presentation
@@ -1515,6 +1551,24 @@ pub fn probes() -> Array[Probe] {
       fn() {
         {
           ..@ir.Project::empty("Probe"),
+          notes: [
+            @ir.Note::new(
+              id="n1",
+              track="Main",
+              start=@ir.Rational::from_int(0),
+              duration=@ir.Rational::new(1, 2),
+              spelled="C4",
+              midi=60,
+            ),
+            @ir.Note::new(
+              id="n2",
+              track="Main",
+              start=@ir.Rational::new(1, 2),
+              duration=@ir.Rational::new(1, 2),
+              spelled="D4",
+              midi=62,
+            ),
+          ],
           entities: [
             entity_of(@ir.Plane::Presentation, "beam", "group-1", [
               ("notes", "n1,n2"),
@@ -1524,8 +1578,8 @@ pub fn probes() -> Array[Probe] {
         }
       },
       fn(p) { has_entity(p, "beam", "group-1", [("notes", "n1,n2")]) },
-      // The MusicXML exporter writes no beam elements.
-      export_check=fn(e) { contains_text(e.xml, "<beam>") },
+      // The MusicXML exporter writes beam elements for the listed notes.
+      export_check=fn(e) { contains_text(e.xml, "<beam ") },
     ),
     make_probe(
       "Notation and presentation",
@@ -1545,7 +1599,7 @@ pub fn probes() -> Array[Probe] {
       fn(p) {
         has_entity(p, "clef-key", "bass", [("clef", "F"), ("fifths", "-1")])
       },
-      // The exporter hardcodes a G clef and no key signature.
+      // The exporter writes the clef and key signature entities.
       export_check=fn(e) { contains_text(e.xml, "<fifths>-1</fifths>") },
       interpret=fn(p) {
         let (xml, _) = @convert.export_musicxml(p)
@@ -1769,7 +1823,7 @@ pub fn probes() -> Array[Probe] {
         p.links.length() == 2 &&
         p.links[0].to_id == "n1"
       },
-      // Neither exporter carries note ids.
+      // MusicXML carries the note id attribute.
       export_check=fn(e) { e.xml_back.notes[0].id == "n1" },
       interpret=fn(p) {
         let duplicated = { ..p, notes: [p.notes[0], p.notes[0]], }

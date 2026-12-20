@@ -5,7 +5,15 @@ fn run_cli(args : Array[String]) -> (Int32, Array[String]) {
   let code = @cli.run(
     args,
     read_string=fn(path) {
-      if path == "piece.daw" || path == "before.daw" {
+      if path == "piece.xml" {
+        Ok(
+          "<score-partwise><part-list><score-part id=\"P1\">" +
+          "<part-name>Main</part-name></score-part></part-list>" +
+          "<part id=\"P1\"><measure number=\"1\">" +
+          "<note><pitch><step>C</step><octave>4</octave></pitch>" +
+          "<duration>480</duration></note></measure></part></score-partwise>",
+        )
+      } else if path == "piece.daw" || path == "before.daw" {
         Ok(piece)
       } else if path == "after.daw" {
         Ok("title T\nbpm 120\nnote D4 at=0 dur=4\n")
@@ -46,6 +54,9 @@ test "cli subcommands" {
   )
   @debug.assert_eq(run_cli(["import-dawproject", "x.dawproject"]).0, 2)
   @debug.assert_eq(run_cli(["import-midi", "x.mid", "out.daw"]).0, 1)
+  @debug.assert_eq(run_cli(["import-musicxml", "piece.xml", "out.daw"]).0, 0)
+  @debug.assert_eq(run_cli(["import-musicxml", "missing.xml", "out.daw"]).0, 1)
+  @debug.assert_eq(run_cli(["import-musicxml", "piece.xml"]).0, 2)
   @debug.assert_eq(run_cli(["import-midi", "x.mid"]).0, 2)
   @debug.assert_eq(run_cli(["score-compose", "piece.daw", "4"]).0, 0)
   @debug.assert_eq(run_cli(["score-compose", "piece.daw"]).0, 2)
@@ -85,6 +96,7 @@ test "cli error branches" {
   )
   @debug.assert_eq(run_it(["import-dawproject", "x.dawproject", "out.daw"]), 1)
   @debug.assert_eq(run_it(["import-midi", "x.mid", "out.daw"]), 1)
+  @debug.assert_eq(run_it(["import-musicxml", "piece.xml", "out.daw"]), 1)
   @debug.assert_eq(run_it(["score-compose", "piece.daw", "soon"]), 1)
 }
 

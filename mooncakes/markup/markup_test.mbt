@@ -133,3 +133,62 @@ test "duplicate track declaration is diagnosed" {
   @debug.assert_eq(result.project.notes[0].track, "Piano")
   @debug.assert_eq(result.diagnostics.length(), 1)
 }
+
+///|
+test "quoted values round trip" {
+  let text = "title Quoted\n" +
+    "track \"Grand Piano\" instrument=\"grand piano\" pan=0\n" +
+    "note C4 track=\"Grand Piano\" at=0 dur=1 lyric=\"a tempo #1\"\n" +
+    "entity id=e1 plane=annotation kind=words at=0 dur=0 label=\"rit. e dim.\" note=\"x=y\"\n" +
+    "opaque id=o1 format=rights payload=\"all rights reserved\"\n"
+  let first = @markup.parse(text)
+  @debug.assert_eq(first.diagnostics.length(), 0)
+  @debug.assert_eq(first.project.notes[0].track, "Grand Piano")
+  @debug.assert_eq(first.project.notes[0].lyric, "a tempo #1")
+  let second = @markup.parse(@markup.to_markup(first.project))
+  @debug.assert_eq(second.diagnostics.length(), 0)
+  @debug.assert_eq(second.project.notes[0].track, "Grand Piano")
+  @debug.assert_eq(second.project.notes[0].lyric, "a tempo #1")
+  @debug.assert_eq(
+    second.project.opaque_items[0].payload,
+    "all rights reserved",
+  )
+  let mut label = ""
+  for entity in second.project.entities {
+    if entity.kind == "words" {
+      label = entity.label
+      @debug.assert_eq(entity.attr("note"), "x=y")
+    }
+  }
+  @debug.assert_eq(label, "rit. e dim.")
+}
+
+///|
+test "quoted escapes and trailing comments" {
+  let text = "title Escapes\n" +
+    "track Main bare-token\n" +
+    "note C4 track=Main at=0 dur=1 lyric=\"say \\\"hi\\\" \\\\ now\" # comment\n" +
+    "entity id=e1 plane=annotation kind=words at=0 dur=0 label=\"a\\\"b\" bare\n"
+  let parsed = @markup.parse(text)
+  @debug.assert_eq(parsed.project.notes[0].lyric, "say \"hi\" \\ now")
+  let second = @markup.parse(@markup.to_markup(parsed.project))
+  @debug.assert_eq(second.project.notes[0].lyric, "say \"hi\" \\ now")
+  @debug.assert_eq(second.project.entities[1].label, "a\"b")
+}
+
+///|
+test "quoted equals in entity attribute" {
+  let parsed = @markup.parse(
+    "entity id=e1 plane=annotation kind=words at=0 dur=0 label=\"a=b\" note=\"x=y\"\n",
+  )
+  @debug.assert_eq(parsed.project.entities[0].label, "a=b")
+  @debug.assert_eq(parsed.project.entities[0].attr("note"), "x=y")
+}
+
+///|
+test "quoted bare token" {
+  let parsed = @markup.parse(
+    "entity id=e1 plane=annotation kind=words at=0 dur=0 \"a=b\"\n",
+  )
+  @debug.assert_eq(parsed.project.entities.length(), 1)
+}

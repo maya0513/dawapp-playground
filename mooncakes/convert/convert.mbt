@@ -299,117 +299,6 @@ fn xml_escape(s : String) -> String {
 }
 
 ///|
-/// Export MusicXML 4.0 (score-partwise). One part per track,
-/// divisions of 480 per quarter note so rational durations
-/// that land on the tick grid stay exact. Grace notes and
-/// tuplets are written as ordinary notes with their exact
-/// tick duration; the report records the transformation.
-pub fn export_musicxml(project : @ir.Project) -> (String, @ir.LossReport) {
-  let tracks : Array[String] = []
-  for note in project.notes {
-    let mut seen = false
-    for t in tracks {
-      if t == note.track {
-        seen = true
-      }
-    }
-    if !seen {
-      tracks.push(note.track)
-    }
-  }
-  let mut out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-  out = out +
-    "<score-partwise version=\"4.0\">\n<work><work-title>" +
-    xml_escape(project.title) +
-    "</work-title></work>\n<part-list>\n"
-  for i in 0..<tracks.length() {
-    out = out +
-      "<score-part id=\"P\{i + 1}\"><part-name>" +
-      xml_escape(tracks[i]) +
-      "</part-name></score-part>\n"
-  }
-  out = out + "</part-list>\n"
-  for i in 0..<tracks.length() {
-    out = out + "<part id=\"P\{i + 1}\">\n<measure number=\"1\">\n"
-    out = out +
-      "<attributes><divisions>480</divisions>" +
-      "<key><fifths>0</fifths></key>" +
-      "<time><beats>4</beats><beat-type>4</beat-type></time>" +
-      "<clef><sign>G</sign><line>2</line></clef></attributes>\n"
-    out = out +
-      "<direction><sound tempo=\"\{project.bpm.to_int()}\"/></direction>\n"
-    let mut cursor = @ir.Rational::from_int(0)
-    for note in project.notes {
-      if note.track == tracks[i] {
-        if note.start.cmp(cursor) > 0 {
-          let gap = beat_to_tick(note.start.sub(cursor))
-          out = out + "<note><rest/><duration>\{gap}</duration></note>\n"
-        }
-        let (step, alter, octave) = split_spelled(note.spelled)
-        out = out + "<note><pitch><step>\{step}</step>"
-        if alter != 0 {
-          out = out + "<alter>\{alter}</alter>"
-        }
-        out = out + "<octave>\{octave}</octave></pitch>"
-        out = out +
-          "<duration>\{beat_to_tick(note.duration)}</duration>" +
-          "<voice>1</voice>"
-        if note.articulation != "" {
-          out = out +
-            "<notations><articulations><" +
-            note.articulation +
-            "/></articulations></notations>"
-        }
-        if note.lyric != "" {
-          out = out +
-            "<lyric><text>" +
-            xml_escape(note.lyric) +
-            "</text></lyric>"
-        }
-        out = out + "</note>\n"
-        cursor = note.start.add(note.duration)
-      }
-    }
-    out = out + "</measure>\n</part>\n"
-  }
-  out = out + "</score-partwise>\n"
-  let dropped : Array[String] = []
-  if project.entities.length() > 0 {
-    dropped.push("non-notation planes")
-  }
-  if project.choices.length() > 0 {
-    dropped.push("choices")
-  }
-  if project.opaque_items.length() > 0 {
-    dropped.push("opaque payloads")
-  }
-  if project.registries.length() > 0 {
-    dropped.push("registries")
-  }
-  if project.automation.length() > 0 {
-    dropped.push("automation")
-  }
-  if project.links.length() > 0 {
-    dropped.push("links")
-  }
-  if project.tempo_map.length() > 0 {
-    dropped.push("tempo map beyond headline bpm")
-  }
-  if project.meter_map.length() > 0 {
-    dropped.push("meter map")
-  }
-  (
-    out,
-    {
-      format: "MusicXML",
-      preserved: ["spelling", "durations", "lyrics", "articulation", "tempo"],
-      transformed: ["tuplets and grace notes to exact tick durations"],
-      dropped,
-    },
-  )
-}
-
-///|
 fn split_spelled(spelled : String) -> (String, Int32, Int32) {
   if spelled.length() < 2 {
     return ("C", 0, 4)
@@ -430,72 +319,6 @@ fn split_spelled(spelled : String) -> (String, Int32, Int32) {
 }
 
 ///|
-/// Import the subset of MusicXML this exporter writes (and
-/// simple scores like it): step/alter/octave, duration with
-/// divisions, rests, lyrics. This is an experiment-grade
-/// importer, not a general MusicXML reader.
-pub fn import_musicxml(text : String) -> (@ir.Project, @ir.LossReport) {
-  let notes : Array[@ir.Note] = []
-  let mut cursor = @ir.Rational::from_int(0)
-  let mut divisions = 480
-  let mut seq = 0
-  let chunks : Array[String] = []
-  for chunk in text.split("<note>") {
-    chunks.push(chunk.to_owned())
-  }
-  for index in 1..<chunks.length() {
-    let chunk = chunks[index]
-    let duration_ticks = tag_int(chunk, "duration", 480)
-    let duration = @ir.Rational::new(duration_ticks, divisions)
-    if contains(chunk, "<rest/>") {
-      cursor = cursor.add(duration)
-    } else {
-      let step = tag_text(chunk, "step", "C")
-      let alter = tag_int(chunk, "alter", 0)
-      let octave = tag_int(chunk, "octave", 4)
-      let mut spelled = step
-      if alter > 0 {
-        for _ in 0..<alter {
-          spelled = spelled + "#"
-        }
-      } else if alter < 0 {
-        for _ in 0..<-alter {
-          spelled = spelled + "b"
-        }
-      }
-      spelled = spelled + "\{octave}"
-      seq = seq + 1
-      notes.push(
-        @ir.Note::new(
-          id="x\{seq}",
-          track="Main",
-          start=cursor,
-          duration~,
-          spelled~,
-          midi=midi_of(step, alter, octave),
-          lyric=tag_text(chunk, "text", ""),
-        ),
-      )
-      cursor = cursor.add(duration)
-    }
-    let div = tag_int(chunk, "divisions", 0)
-    if div > 0 {
-      divisions = div
-    }
-  }
-  let project = { ..@ir.Project::empty("Imported MusicXML"), notes, }
-  (
-    project,
-    {
-      format: "MusicXML",
-      preserved: ["spelling", "durations", "lyrics"],
-      transformed: ["multi-part scores flattened to one track"],
-      dropped: ["layout", "notations beyond the imported subset"],
-    },
-  )
-}
-
-///|
 fn midi_of(step : String, alter : Int32, octave : Int32) -> Int32 {
   let base = match step {
     "C" => 0
@@ -508,19 +331,6 @@ fn midi_of(step : String, alter : Int32, octave : Int32) -> Int32 {
     _ => 0
   }
   (octave + 1) * 12 + base + alter
-}
-
-///|
-fn contains(text : String, needle : String) -> Bool {
-  if needle.length() == 0 || text.length() < needle.length() {
-    return false
-  }
-  for i in 0..<=(text.length() - needle.length()) {
-    if text[i:i + needle.length()] == needle {
-      return true
-    }
-  }
-  false
 }
 
 ///|
@@ -542,12 +352,4 @@ fn tag_text(text : String, tag : String, fallback : String) -> String {
     }
   }
   fallback
-}
-
-///|
-fn tag_int(text : String, tag : String, fallback : Int32) -> Int32 {
-  match @ir.parse_int(tag_text(text, tag, "")) {
-    Some(v) => v
-    None => fallback
-  }
 }

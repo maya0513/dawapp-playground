@@ -6,6 +6,7 @@
 ///   daw export-musicxml <file.daw> <out.xml>
 ///   daw export-dawproject <file.daw> <out.dawproject>
 ///   daw import-midi <file.mid> <out.daw>
+///   daw import-musicxml <file.xml> <out.daw>
 ///   daw import-dawproject <file.dawproject> <out.daw>
 ///   daw catalog
 ///   daw counterexamples
@@ -26,7 +27,7 @@ pub fn run(
 ) -> Int32 {
   if args.length() == 0 {
     err(
-      "usage: daw <lint|render|export-midi|export-musicxml|export-dawproject|import-midi|import-dawproject|catalog|counterexamples|score-compose|score-edit> ...",
+      "usage: daw <lint|render|export-midi|export-musicxml|export-dawproject|import-midi|import-musicxml|import-dawproject|catalog|counterexamples|score-compose|score-edit> ...",
     )
     return 2
   }
@@ -134,6 +135,29 @@ pub fn run(
         match read_bytes(args[1]) {
           Ok(bytes) => {
             let (project, report) = @convert.import_dawproject(bytes)
+            out(report.to_string())
+            match write_string(args[2], @markup.to_markup(project)) {
+              Ok(_) => 0
+              Err(e) => {
+                err(e)
+                1
+              }
+            }
+          }
+          Err(e) => {
+            err(e)
+            1
+          }
+        }
+      }
+    "import-musicxml" =>
+      if args.length() < 3 {
+        err("usage: daw import-musicxml <file.xml> <out.daw>")
+        2
+      } else {
+        match read_string(args[1]) {
+          Ok(text) => {
+            let (project, report) = @convert.import_musicxml(text)
             out(report.to_string())
             match write_string(args[2], @markup.to_markup(project)) {
               Ok(_) => 0

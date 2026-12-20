@@ -16,8 +16,11 @@
   扱われない
 - missing（欠落）: 構築して保持することすらできない
 
-現在の実測は typed 12、partial 30、preserved-only 40、
-missing 0。DAWproject変換器の追加で、音量自動化の曲線、
+現在の実測は typed 15、partial 31、preserved-only 36、
+missing 0。MusicXMLの完全化で、拍子マップ、強弱記号、
+安定した音符IDがtypedになり、ハーモニー、連桁、
+音部記号と調号、反復が部分的になった。
+DAWproject変換器の追加で、音量自動化の曲線、
 ヘアピン、マイクロタイミングがtypedになり、プラグイン
 状態、セクション、オーディオクリップが保持のみから
 部分的になった。CLAP hosting の追加で、シンセシス

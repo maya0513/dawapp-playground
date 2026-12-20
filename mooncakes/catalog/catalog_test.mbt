@@ -10,9 +10,9 @@ test "catalog verdicts are derived from probe outcomes" {
   @debug.assert_eq(missing, 0)
   // The measured split, locked so that an improvement or a
   // regression has to update the documentation with it.
-  @debug.assert_eq(typed, 12)
-  @debug.assert_eq(partial, 30)
-  @debug.assert_eq(preserved, 40)
+  @debug.assert_eq(typed, 15)
+  @debug.assert_eq(partial, 31)
+  @debug.assert_eq(preserved, 36)
   for result in all {
     @debug.assert_eq(result.outcome.built, true)
     @debug.assert_eq(result.outcome.roundtrip, true)
@@ -42,7 +42,25 @@ test "typed and preserved-only are separated by handling" {
   @debug.assert_eq(verdict_of("lyrics"), @catalog.Verdict::Typed)
   // Stored, but a step loses or ignores the meaning.
   @debug.assert_eq(verdict_of("spelled pitch"), @catalog.Verdict::Partial)
-  @debug.assert_eq(verdict_of("meter map"), @catalog.Verdict::Partial)
+  // MusicXML now carries meter, dynamics marks and note
+  // ids, so these are typed; harmony, beaming, clefs and
+  // repetition moved from preserved-only to partial.
+  @debug.assert_eq(verdict_of("meter map"), @catalog.Verdict::Typed)
+  @debug.assert_eq(verdict_of("dynamics marks"), @catalog.Verdict::Typed)
+  @debug.assert_eq(verdict_of("stable note identity"), @catalog.Verdict::Typed)
+  @debug.assert_eq(
+    verdict_of("harmony/chord labels"),
+    @catalog.Verdict::Partial,
+  )
+  @debug.assert_eq(verdict_of("beaming"), @catalog.Verdict::Partial)
+  @debug.assert_eq(
+    verdict_of("clefs and key signatures"),
+    @catalog.Verdict::Partial,
+  )
+  @debug.assert_eq(
+    verdict_of("repetition by reference"),
+    @catalog.Verdict::Partial,
+  )
   @debug.assert_eq(verdict_of("pedal"), @catalog.Verdict::Partial)
   // DAWproject export moved these: volume automation and
   // microtiming now survive every step; plug-in state is
@@ -60,7 +78,6 @@ test "typed and preserved-only are separated by handling" {
   )
   @debug.assert_eq(verdict_of("sections and form"), @catalog.Verdict::Partial)
   @debug.assert_eq(verdict_of("audio clips"), @catalog.Verdict::Partial)
-  @debug.assert_eq(verdict_of("dynamics marks"), @catalog.Verdict::Partial)
   // Preserved without interpretation.
   @debug.assert_eq(
     verdict_of("graphic notation"),

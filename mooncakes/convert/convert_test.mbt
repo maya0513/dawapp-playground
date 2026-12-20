@@ -167,9 +167,10 @@ test "musicxml defensive branches" {
   @debug.assert_eq(imported.notes[0].midi, 67)
   @debug.assert_eq(imported.notes[1].midi, 69)
   @debug.assert_eq(imported.notes[2].midi, 71)
-  // A chunk too short to contain a rest tag.
-  let (short, _) = @convert.import_musicxml("<note>x")
-  @debug.assert_eq(short.notes.length(), 1)
+  // Malformed input is named, not half-read.
+  let (short, short_report) = @convert.import_musicxml("<note>x")
+  @debug.assert_eq(short.notes.length(), 0)
+  @debug.assert_eq(short_report.dropped.length(), 1)
 }
 
 ///|

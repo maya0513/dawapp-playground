@@ -2,6 +2,25 @@
 
 ## 未リリース
 
+- MusicXMLを完全化した（段階4）。score-partwiseの読み書きと
+  score-timewiseの読み込みで、複数パート・複数声部・複数段、
+  和音、連符、装飾音、タイ、スラー、奏法、装飾、強弱、
+  wedge、歌詞の複数verse、ハーモニー、figured bass、
+  調号・拍子・音部記号・移調楽器、反復とending、
+  D.C.等の再生ジャンプ、テンポと拍子のマップ、音符IDが
+  境界を越える。記譜情報は `note-notation` エンティティに
+  入る。レイアウト・彫刻要素と未知要素は損失レポートに
+  名指しする。マークアップ記法に引用符付き値を追加し、
+  空白入りのパート名や歌詞が往復する。CLIに
+  import-musicxmlを追加した。82項目カタログの実測は
+  typed 15、partial 31、preserved-only 36、missing 0に
+  なった。実在楽譜（OpenScore、CC0）とMuseScore 3.2.3で
+  双方向に確認した（`just musicxml-verify`）。Schubert
+  「Das Wandern」は328音符、Beethoven弦楽四重奏曲第1番
+  Op.18 No.1は14134音符が往復で一致し、書き出した
+  MusicXMLをMuseScoreでPDFとMIDIに変換できた。圧縮
+  MusicXML（.mxl）自体は直接読めない
+
 - リアルタイム再生を追加した（段階3）。純粋な部分
   （`mooncakes/realtime`：ブロック予算と処理時間の統計、
   プラグイン遅延補償、遅延線、編集コマンドとその適用）、

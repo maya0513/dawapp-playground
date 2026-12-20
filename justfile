@@ -103,6 +103,20 @@ rt-verify: fetch-plugin
     moon run mooncakes/cmd/realtime_cli -- verify songs/sakura/sakura.daw .plugins/usr/lib/clap/Nekobi.clap .plugins/usr/lib/vst3/Kars.vst3 .plugins/usr/lib/clap/DragonflyHallReverb.clap .plugins/usr/lib/vst3/DragonflyHallReverb.vst3
     moon run mooncakes/cmd/realtime_cli -- measure songs/sakura/sakura.daw .plugins/usr/lib/clap/Nekobi.clap .plugins/usr/lib/vst3/Kars.vst3 .plugins/usr/lib/clap/DragonflyHallReverb.clap .plugins/usr/lib/vst3/DragonflyHallReverb.vst3
 
+# Fetch MuseScore 3 (apt packages, not committed) and
+# real CC0 scores from OpenScore (not committed)
+fetch-musescore:
+    python3 mooncakes/tools/fetch_musescore.py
+
+fetch-scores:
+    python3 mooncakes/tools/fetch_scores.py
+
+# Verify MusicXML against MuseScore and real scores:
+# MuseScore-exported MusicXML in, our MusicXML out to
+# PDF/MIDI in MuseScore, note-for-note round trips
+musicxml-verify:
+    python3 mooncakes/tools/musicxml_verify.py
+
 catalog:
     moon run mooncakes/cmd/daw_cli -- catalog
 

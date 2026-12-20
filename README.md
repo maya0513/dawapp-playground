@@ -95,6 +95,10 @@ moon run mooncakes/cmd/daw_cli -- lint songs/sakura/sakura.daw
 moon run mooncakes/cmd/daw_cli -- render songs/sakura/sakura.daw out.wav
 moon run mooncakes/cmd/daw_cli -- export-dawproject songs/sakura/sakura.daw out.dawproject
 moon run mooncakes/cmd/daw_cli -- import-dawproject out.dawproject back.daw
+just fetch-musescore # MuseScore 3 を取得（apt、未コミット）
+just fetch-scores    # OpenScore の CC0 楽譜を取得（未コミット）
+just musicxml-verify # 実在楽譜と MuseScore で MusicXML を検証
+moon run mooncakes/cmd/daw_cli -- import-musicxml score.musicxml score.daw
 just fetch-plugin   # CLAP/VST3 プラグインとSDKヘッダを取得（未コミット）
 just clap-verify    # 実プラグインでCLAPホストを検証
 just vst3-verify    # 実プラグインでVST3ホストを検証

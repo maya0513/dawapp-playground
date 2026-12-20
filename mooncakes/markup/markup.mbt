@@ -38,13 +38,109 @@ pub(all) struct ParseResult {
 
 ///|
 fn split_ws(line : String) -> Array[String] {
+  // Whitespace separates tokens, except inside double
+  // quotes: track "Grand Piano", lyric="a tempo". A
+  // backslash escapes the next character inside quotes.
   let out : Array[String] = []
-  for part in line.split(" ") {
-    if part.length() > 0 {
-      out.push(part.to_owned())
+  let current = StringBuilder()
+  let mut in_quotes = false
+  let mut has_token = false
+  let mut i = 0
+  while i < line.length() {
+    let c = line[i:i + 1]
+    if in_quotes && c == "\\" && i + 1 < line.length() {
+      current.write_string(line[i:i + 2].to_owned())
+      i = i + 2
+    } else if c == "\"" {
+      in_quotes = !in_quotes
+      current.write_string(c.to_owned())
+      has_token = true
+      i = i + 1
+    } else if !in_quotes && (c == " " || c == "\t") {
+      if has_token {
+        out.push(current.to_string())
+        current.reset()
+        has_token = false
+      }
+      i = i + 1
+    } else {
+      current.write_string(c.to_owned())
+      has_token = true
+      i = i + 1
     }
   }
+  if has_token {
+    out.push(current.to_string())
+  }
   out
+}
+
+///|
+/// Strip surrounding double quotes and backslash escapes.
+fn unquote(value : String) -> String {
+  if value.length() >= 2 &&
+    value[0:1] == "\"" &&
+    value[value.length() - 1:value.length()] == "\"" {
+    let out = StringBuilder()
+    let mut i = 1
+    while i < value.length() - 1 {
+      if value[i:i + 1] == "\\" && i + 1 < value.length() - 1 {
+        out.write_string(value[i + 1:i + 2].to_owned())
+        i = i + 2
+      } else {
+        out.write_string(value[i:i + 1].to_owned())
+        i = i + 1
+      }
+    }
+    out.to_string()
+  } else {
+    value
+  }
+}
+
+///|
+/// Quote a value when it would not survive as one token.
+fn quote_value(value : String) -> String {
+  let mut needs = value.length() == 0
+  for i in 0..<value.length() {
+    let c = value[i:i + 1]
+    if c == " " || c == "\t" || c == "=" || c == "#" || c == "\"" || c == "\\" {
+      needs = true
+    }
+  }
+  if !needs {
+    value
+  } else {
+    let out = StringBuilder()
+    out.write_string("\"")
+    for i in 0..<value.length() {
+      let c = value[i:i + 1]
+      if c == "\"" || c == "\\" {
+        out.write_string("\\")
+      }
+      out.write_string(c.to_owned())
+    }
+    out.write_string("\"")
+    out.to_string()
+  }
+}
+
+///|
+/// Split key=value at the first equals sign, so a quoted
+/// value may contain equals signs of its own.
+fn split_kv(token : String) -> (String, String)? {
+  let mut i = 0
+  let mut in_quotes = false
+  while i < token.length() {
+    let c = token[i:i + 1]
+    if c == "\"" {
+      in_quotes = !in_quotes
+    } else if c == "=" && !in_quotes {
+      return Some((token[0:i].to_owned(), unquote(token[i + 1:].to_owned())))
+    }
+    i = i + 1
+  }
+  None
 }
 
 ///|
@@ -52,7 +148,7 @@ fn attr_of(tokens : Array[String], key : String) -> String {
   let prefix = key + "="
   for token in tokens {
     if token.length() > prefix.length() && token[0:prefix.length()] == prefix {
-      return token[prefix.length():].to_owned()
+      return unquote(token[prefix.length():].to_owned())
     }
   }
   ""
@@ -133,13 +229,21 @@ pub fn parse(text : String) -> ParseResult {
     if line.length() > 0 && line[0:0 + 1] == "#" {
       line = ""
     } else {
-      let hash_parts : Array[String] = []
-      for p in line.split(" #") {
-        hash_parts.push(p.to_owned())
+      // A " #" outside quotes starts a comment.
+      let mut in_quotes = false
+      let mut cut = line.length()
+      let mut scan = 0
+      while scan + 1 < line.length() {
+        let c = line[scan:scan + 1]
+        if c == "\"" {
+          in_quotes = !in_quotes
+        } else if !in_quotes && c == " " && line[scan + 1:scan + 2] == "#" {
+          cut = scan
+          scan = line.length()
+        }
+        scan = scan + 1
       }
-      if hash_parts.length() > 0 {
-        line = hash_parts[0]
-      }
+      line = line[0:cut]
     }
     let tokens = split_ws(line.to_owned())
     if tokens.length() == 0 {
@@ -152,7 +256,7 @@ pub fn parse(text : String) -> ParseResult {
           if i > 1 {
             title = title + " "
           }
-          title = title + tokens[i]
+          title = title + unquote(tokens[i])
         }
         project = { ..project, title, }
       }
@@ -165,7 +269,7 @@ pub fn parse(text : String) -> ParseResult {
         }
       "track" =>
         if tokens.length() >= 2 {
-          let track_name = tokens[1]
+          let track_name = unquote(tokens[1])
           let mut already = false
           for declared in declared_tracks {
             if declared == track_name {
@@ -177,12 +281,9 @@ pub fn parse(text : String) -> ParseResult {
           }
           let attrs : Array[(String, String)] = []
           for i in 2..<tokens.length() {
-            let kv : Array[String] = []
-            for p in tokens[i].split("=") {
-              kv.push(p.to_owned())
-            }
-            if kv.length() == 2 {
-              attrs.push((kv[0], kv[1]))
+            match split_kv(tokens[i]) {
+              Some(kv) => attrs.push(kv)
+              None => ()
             }
           }
           entities.push({
@@ -198,7 +299,7 @@ pub fn parse(text : String) -> ParseResult {
       "note" =>
         if tokens.length() >= 2 {
           note_seq = note_seq + 1
-          let spelled = tokens[1]
+          let spelled = unquote(tokens[1])
           let spelled_midi = match midi_of_spelled(spelled) {
             Some(m) => m
             None => {
@@ -248,18 +349,17 @@ pub fn parse(text : String) -> ParseResult {
         }
         let attrs : Array[(String, String)] = []
         for i in 1..<tokens.length() {
-          let kv : Array[String] = []
-          for p in tokens[i].split("=") {
-            kv.push(p.to_owned())
-          }
-          if kv.length() == 2 &&
-            kv[0] != "id" &&
-            kv[0] != "plane" &&
-            kv[0] != "kind" &&
-            kv[0] != "at" &&
-            kv[0] != "dur" &&
-            kv[0] != "label" {
-            attrs.push((kv[0], kv[1]))
+          match split_kv(tokens[i]) {
+            Some(kv) =>
+              if kv.0 != "id" &&
+                kv.0 != "plane" &&
+                kv.0 != "kind" &&
+                kv.0 != "at" &&
+                kv.0 != "dur" &&
+                kv.0 != "label" {
+                attrs.push(kv)
+              }
+            None => ()
           }
         }
         entities.push({
@@ -275,8 +375,8 @@ pub fn parse(text : String) -> ParseResult {
       "link" =>
         if tokens.length() >= 4 && tokens[2] == "->" {
           links.push({
-            from_id: tokens[1],
-            to_id: tokens[3],
+            from_id: unquote(tokens[1]),
+            to_id: unquote(tokens[3]),
             kind: attr_or(attr_of(tokens, "kind"), "aligns"),
           })
         } else {
@@ -287,9 +387,9 @@ pub fn parse(text : String) -> ParseResult {
           match @ir.registry_kind_of_name(tokens[1]) {
             Some(kind) =>
               registries.push({
-                id: tokens[2],
+                id: unquote(tokens[2]),
                 kind,
-                name: attr_or(attr_of(tokens, "name"), tokens[2]),
+                name: attr_or(attr_of(tokens, "name"), unquote(tokens[2])),
                 state: attr_of(tokens, "state"),
               })
             None =>
@@ -415,77 +515,122 @@ fn attr_or(value : String, fallback : String) -> String {
 /// registries, choices, opaque payloads, tempo/meter maps
 /// and automation all survive the round trip.
 pub fn to_markup(project : @ir.Project) -> String {
-  let mut out = "title " + project.title + "\n"
-  out = out + "bpm \{project.bpm}\n"
+  let out = StringBuilder()
+  out.write_string("title " + project.title + "\n")
+  out.write_string("bpm \{project.bpm}\n")
   for entry in project.registries {
-    out = out +
-      "registry \{entry.kind.name()} \{entry.id} name=\{entry.name}" +
-      (if entry.state == "" { "" } else { " state=\{entry.state}" }) +
-      "\n"
+    out.write_string(
+      "registry \{entry.kind.name()} " +
+      quote_value(entry.id) +
+      " name=" +
+      quote_value(entry.name),
+    )
+    if entry.state != "" {
+      out.write_string(" state=" + quote_value(entry.state))
+    }
+    out.write_string("\n")
   }
   for point in project.meter_map {
-    out = out +
-      "meter at=\{point.at.to_string()} beats=\{point.beats} unit=\{point.unit}\n"
+    out.write_string(
+      "meter at=\{point.at.to_string()} beats=\{point.beats} unit=\{point.unit}\n",
+    )
   }
   for point in project.tempo_map {
-    out = out + "tempo at=\{point.at.to_string()} bpm=\{point.bpm}\n"
+    out.write_string("tempo at=\{point.at.to_string()} bpm=\{point.bpm}\n")
   }
   for entity in project.entities {
     if entity.kind == "track" {
-      out = out + "track " + entity.label
+      out.write_string("track " + quote_value(entity.label))
       for (k, v) in entity.attrs {
-        out = out + " \{k}=\{v}"
+        out.write_string(" " + k + "=" + quote_value(v))
       }
-      out = out + "\n"
+      out.write_string("\n")
     }
   }
   for note in project.notes {
-    out = out +
-      "note \{note.spelled} id=\{note.id} track=\{note.track} at=\{note.start.to_string()} dur=\{note.duration.to_string()} vel=\{note.velocity}"
+    out.write_string(
+      "note " +
+      quote_value(note.spelled) +
+      " id=" +
+      quote_value(note.id) +
+      " track=" +
+      quote_value(note.track) +
+      " at=\{note.start.to_string()} dur=\{note.duration.to_string()} vel=\{note.velocity}",
+    )
     if midi_of_spelled(note.spelled) != Some(note.midi) {
-      out = out + " midi=\{note.midi}"
+      out.write_string(" midi=\{note.midi}")
     }
     if note.cents != 0.0 {
-      out = out + " cents=\{note.cents}"
+      out.write_string(" cents=\{note.cents}")
     }
     if note.articulation != "" {
-      out = out + " art=\{note.articulation}"
+      out.write_string(" art=" + quote_value(note.articulation))
     }
     if note.lyric != "" {
-      out = out + " lyric=\{note.lyric}"
+      out.write_string(" lyric=" + quote_value(note.lyric))
     }
-    out = out + "\n"
+    out.write_string("\n")
   }
   for entity in project.entities {
     if entity.kind != "track" {
-      out = out +
-        "entity id=\{entity.id} plane=\{entity.plane.name()} kind=\{entity.kind} at=\{entity.start.to_string()} dur=\{entity.duration.to_string()}"
+      out.write_string(
+        "entity id=" +
+        quote_value(entity.id) +
+        " plane=\{entity.plane.name()} kind=" +
+        quote_value(entity.kind) +
+        " at=\{entity.start.to_string()} dur=\{entity.duration.to_string()}",
+      )
       if entity.label != "" {
-        out = out + " label=\{entity.label}"
+        out.write_string(" label=" + quote_value(entity.label))
       }
       for (k, v) in entity.attrs {
-        out = out + " \{k}=\{v}"
+        out.write_string(" " + k + "=" + quote_value(v))
       }
-      out = out + "\n"
+      out.write_string("\n")
     }
   }
   for link in project.links {
-    out = out + "link \{link.from_id} -> \{link.to_id} kind=\{link.kind}\n"
+    out.write_string(
+      "link " +
+      quote_value(link.from_id) +
+      " -> " +
+      quote_value(link.to_id) +
+      " kind=" +
+      quote_value(link.kind) +
+      "\n",
+    )
   }
   for choice in project.choices {
-    out = out +
-      "choice id=\{choice.id} options=" +
-      @ir.join(choice.options, ",") +
-      (if choice.chosen == "" { "" } else { " chosen=\{choice.chosen}" }) +
-      "\n"
+    out.write_string(
+      "choice id=" +
+      quote_value(choice.id) +
+      " options=" +
+      quote_value(@ir.join(choice.options, ",")),
+    )
+    if choice.chosen != "" {
+      out.write_string(" chosen=" + quote_value(choice.chosen))
+    }
+    out.write_string("\n")
   }
   for item in project.opaque_items {
-    out = out +
-      "opaque id=\{item.id} format=\{item.format} payload=\{item.payload}\n"
+    out.write_string(
+      "opaque id=" +
+      quote_value(item.id) +
+      " format=" +
+      quote_value(item.format) +
+      " payload=" +
+      quote_value(item.payload) +
+      "\n",
+    )
   }
   for point in project.automation {
-    out = out +
-      "automation param=\{point.param} at=\{point.at.to_string()} value=\{point.value} interp=\{point.interp}\n"
+    out.write_string(
+      "automation param=" +
+      quote_value(point.param) +
+      " at=\{point.at.to_string()} value=\{point.value} interp=" +
+      quote_value(point.interp) +
+      "\n",
+    )
   }
-  out
+  out.to_string()
 }
