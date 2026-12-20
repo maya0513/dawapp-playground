@@ -8,7 +8,8 @@
  * lengths. A VST3 backend would sit behind the same shape:
  * open by path and id, describe, enumerate parameters with
  * plain values, get/set, save/load opaque state, render
- * offline from a sorted event list.
+ * offline from a sorted event list, or stream block by
+ * block with state carried across blocks.
  */
 #ifndef DAW_CLAP_H
 #define DAW_CLAP_H
@@ -51,7 +52,11 @@ daw_clap_buffer *daw_clap_last_error(void);
 /* Descriptor and port summary as tab-separated key/value
  * lines: format, id, name, vendor, version, description,
  * features, audio_inputs, audio_outputs, input_channels,
- * output_channels, note_inputs, note_dialects. */
+ * output_channels, note_inputs, note_dialects, has_state,
+ * latency_samples, tail_samples. Latency and tail are
+ * runtime properties of the instance, reported here for
+ * delay compensation; they are not part of the project
+ * document. */
 daw_clap_buffer *daw_clap_descriptor(daw_clap_instance *instance);
 
 int32_t daw_clap_param_count(daw_clap_instance *instance);
@@ -77,6 +82,21 @@ daw_clap_buffer *daw_clap_render(daw_clap_instance *instance,
                                  const uint8_t *input, int32_t input_length,
                                  int32_t frames, int32_t sample_rate,
                                  int32_t block_frames);
+
+/* Streaming: start activates the plug-in and allocates the
+ * block buffers once; process runs one block (events are
+ * relative to the block) and carries state across blocks;
+ * stop deactivates. The offline render above is the same
+ * session run as fast as possible, with a reset first. */
+int32_t daw_clap_stream_start(daw_clap_instance *instance,
+                              int32_t sample_rate, int32_t block_frames);
+daw_clap_buffer *daw_clap_stream_process(daw_clap_instance *instance,
+                                         const uint8_t *events,
+                                         int32_t events_length,
+                                         const uint8_t *input,
+                                         int32_t input_length,
+                                         int32_t frames);
+void daw_clap_stream_stop(daw_clap_instance *instance);
 
 int32_t daw_clap_buffer_length(const daw_clap_buffer *buffer);
 const uint8_t *daw_clap_buffer_data(const daw_clap_buffer *buffer);

@@ -1,0 +1,68 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/mooncakes/audio"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn new_edit_queue(capacity? : Int32) -> EditQueue
+
+pub fn now_ns() -> Int64
+
+pub fn open(String, sample_rate? : Int32, channels? : Int32, period_frames? : Int32, periods? : Int32) -> Result[Device, String]
+
+pub fn sleep_until_ns(Int64) -> Unit
+
+pub fn start_editor(EditQueue, Array[(Int64, QueuedEdit)]) -> Result[Editor, String]
+
+// Errors
+
+// Types and methods
+pub struct Device {
+  handle : DeviceHandle
+  name : String
+  sample_rate : Int32
+  channels : Int32
+  period_frames : Int32
+  buffer_frames : Int32
+}
+pub fn Device::close(Self) -> Unit
+pub fn Device::delay_frames(Self) -> Int32
+pub fn Device::drain(Self) -> Unit
+pub fn Device::write(Self, Bytes, Int32) -> Result[Int32, String]
+pub fn Device::xruns(Self) -> Int32
+
+#external
+pub type DeviceHandle
+
+pub struct EditQueue {
+  handle : QueueHandle
+}
+pub fn EditQueue::free(Self) -> Unit
+pub fn EditQueue::is_valid(Self) -> Bool
+pub fn EditQueue::pop(Self) -> QueuedEdit?
+pub fn EditQueue::push(Self, QueuedEdit) -> Bool
+
+pub struct Editor {
+  handle : EditorHandle
+}
+pub fn Editor::join(Self) -> Unit
+
+#external
+pub type EditorHandle
+
+#external
+pub type QueueHandle
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QueuedEdit {
+  kind : Int32
+  x : Int32
+  y : Int32
+  value : Double
+}
+
+// Type aliases
+
+// Traits

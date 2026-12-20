@@ -12,10 +12,10 @@ fmt-check:
 
 # Library tests on every target (the CLI is native-only)
 test:
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin --target native
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin --target wasm
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin --target wasm-gc
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin --target js
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin mooncakes/realtime --target native
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin mooncakes/realtime --target wasm
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin mooncakes/realtime --target wasm-gc
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin mooncakes/realtime --target js
 
 test-native:
     moon test --target native
@@ -29,8 +29,8 @@ test-native:
 # clap-verify and vst3-verify instead.
 coverage:
     moon clean
-    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin
-    for p in ir markup convert render edit adaptive spatial counterexamples llm catalog cli plugin; do \
+    moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin mooncakes/realtime
+    for p in ir markup convert render edit adaptive spatial counterexamples llm catalog cli plugin realtime; do \
       echo "coverage mooncakes/$p"; \
       out=$(moon coverage analyze -p mooncakes/$p); \
       echo "$out" | grep -E "fully covered|uncovered line" || true; \
@@ -93,6 +93,15 @@ share: render
       ffmpeg -y -v error -i outputs/$s/$s.wav -codec:a libmp3lame -q:a 3 outputs/$s/$s.mp3; \
       ffmpeg -y -v error -i outputs/$s/$s.wav -filter_complex "[0:a]showwavespic=s=1280x720:colors=0x888888,format=yuv420p[v]" -map "[v]" -map 0:a -c:v libx264 -c:a aac -shortest outputs/$s/$s.mp4; \
     done
+
+# Verify real-time playback: device probe (silence only on
+# the default device), delay compensation, scheduled and
+# threaded edits while playing paced on the null device,
+# paced CLAP/VST3 streaming, and block-time measurement
+# across block sizes.
+rt-verify: fetch-plugin
+    moon run mooncakes/cmd/realtime_cli -- verify songs/sakura/sakura.daw .plugins/usr/lib/clap/Nekobi.clap .plugins/usr/lib/vst3/Kars.vst3 .plugins/usr/lib/clap/DragonflyHallReverb.clap .plugins/usr/lib/vst3/DragonflyHallReverb.vst3
+    moon run mooncakes/cmd/realtime_cli -- measure songs/sakura/sakura.daw .plugins/usr/lib/clap/Nekobi.clap .plugins/usr/lib/vst3/Kars.vst3 .plugins/usr/lib/clap/DragonflyHallReverb.clap .plugins/usr/lib/vst3/DragonflyHallReverb.vst3
 
 catalog:
     moon run mooncakes/cmd/daw_cli -- catalog

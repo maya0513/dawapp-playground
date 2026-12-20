@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/mooncakes/cmd/realtime_cli"
+
+// Values
+
+// Errors
+
+// Types and methods
+type Instance
+
+type LoopResult
+
+type ScheduledNote
+
+// Type aliases
+
+// Traits

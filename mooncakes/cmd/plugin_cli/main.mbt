@@ -157,6 +157,8 @@ fn print_instance(instance : Instance) -> Unit {
       )
       println("note inputs: \{clap.note_inputs}")
       println("has state: \{clap.has_state}")
+      println("latency samples: \{clap.latency_samples}")
+      println("tail samples: \{clap.tail_samples}")
     }
     Vst3(vst3) => {
       println("description: \{vst3.description}")

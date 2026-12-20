@@ -1,0 +1,93 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/mooncakes/realtime"
+
+import {
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "maya0513/dawapp-playground/mooncakes/plugin",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn apply_command(EngineState, EditCommand) -> EngineState
+
+pub fn apply_commands(EngineState, Array[EditCommand]) -> EngineState
+
+pub fn block_count(Int32, Int32) -> Int32
+
+pub fn budget_us(Int32, Int32) -> Double
+
+pub fn compensation_delays(Array[PathLatency]) -> Array[Int32]
+
+pub fn delay_block(DelayLine, Array[Double]) -> (Array[Double], DelayLine)
+
+pub fn due_edits(Array[ScheduledEdit], Int32) -> (Array[EditCommand], Array[ScheduledEdit])
+
+pub fn events_in_block(Array[@plugin.Event], Int32, Int32) -> Array[@plugin.Event]
+
+pub fn new_delay(Int32) -> DelayLine
+
+pub fn new_engine(@ir.Project) -> EngineState
+
+pub fn summarize(Array[Double], Double) -> BlockStats
+
+pub fn tail_frames(Array[PathLatency]) -> Int32
+
+pub fn take_param_changes(EngineState) -> (Array[(UInt32, Double)], EngineState)
+
+pub fn total_latency_frames(Array[PathLatency], Int32) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BlockStats {
+  blocks : Int32
+  mean_us : Double
+  p50_us : Double
+  p95_us : Double
+  p99_us : Double
+  max_us : Double
+  jitter_us : Double
+  budget_us : Double
+  dropouts : Int32
+  headroom_percent : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DelayLine {
+  ring : Array[Double]
+  index : Int32
+  delay_frames : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EditCommand {
+  Transpose(Int32)
+  AddNote(String, @ir.Rational, @ir.Rational, Int32, Int32)
+  SetGain(Double)
+  SetParam(UInt32, Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EngineState {
+  project : @ir.Project
+  gain : Double
+  param_changes : Array[(UInt32, Double)]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PathLatency {
+  name : String
+  latency_frames : Int32
+  tail_frames : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduledEdit {
+  at_block : Int32
+  command : EditCommand
+}
+
+// Type aliases
+
+// Traits

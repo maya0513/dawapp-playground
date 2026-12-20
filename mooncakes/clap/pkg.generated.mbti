@@ -26,6 +26,8 @@ pub struct Instance {
   output_channels : Int32
   note_inputs : Int32
   has_state : Bool
+  latency_samples : Int32
+  tail_samples : Int32
 }
 pub fn Instance::close(Self) -> Unit
 pub fn Instance::load_state(Self, Bytes) -> Result[Unit, String]
@@ -35,6 +37,9 @@ pub fn Instance::render_events(Self, Array[@plugin.Event], Int32, Int32, input? 
 pub fn Instance::render_project(Self, @ir.Project, track~ : String, instance_id~ : String, sample_rate? : Int32, tail_seconds? : Double) -> Result[Array[Double], String]
 pub fn Instance::save_state(Self) -> Result[Bytes, String]
 pub fn Instance::set_parameter(Self, UInt32, Double) -> Result[Unit, String]
+pub fn Instance::stream_process(Self, Array[@plugin.Event], Int32, input? : Array[Double]) -> Result[Array[Double], String]
+pub fn Instance::stream_start(Self, Int32, Int32) -> Result[Unit, String]
+pub fn Instance::stream_stop(Self) -> Unit
 
 // Type aliases
 

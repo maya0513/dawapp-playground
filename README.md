@@ -27,11 +27,14 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 | `mooncakes/counterexamples` | より単純なモデルを崩す19件の事例を、それぞれモデルで構築 |
 | `mooncakes/llm` | 言語モデルが書いたマークアップの機械採点器 |
 | `mooncakes/plugin` | プラグイン hosting の形式中立な抽象（記述子、パラメータ、不透明な状態） |
-| `mooncakes/clap` | CLAP プラグインを読み込む最小ホスト（native、C境界の裏） |
+| `mooncakes/clap` | CLAP プラグインを読み込む最小ホスト（native、C境界の裏、ストリーミング処理） |
 | `mooncakes/vst3` | VST3 プラグインを読み込む最小ホスト（native、C++、同じ形のC境界の裏） |
+| `mooncakes/realtime` | リアルタイム再生の純粋な部分（ブロック予算と統計、遅延補償、編集コマンド） |
+| `mooncakes/audio` | ALSA 音声出力、単調時計、ロックフリー編集キューと編集スレッド（native） |
 | `mooncakes/cli` | 注入可能な入出力を持つコマンドラインインターフェース本体 |
 | `mooncakes/cmd/daw_cli` | 実ファイルシステムへの配線だけのエントリポイント |
 | `mooncakes/cmd/plugin_cli` | CLAP / VST3 ホストの info / render / verify（拡張子で形式を選ぶ） |
+| `mooncakes/cmd/realtime_cli` | リアルタイム再生の play / play-plugin / measure / verify |
 
 ## 構成
 
@@ -54,9 +57,12 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 │   ├── plugin/       プラグイン抽象
 │   ├── clap/         CLAP ホスト（native）
 │   ├── vst3/         VST3 ホスト（native）
+│   ├── realtime/     リアルタイム再生の純粋な部分
+│   ├── audio/        ALSA 出力と編集キュー（native）
 │   ├── cli/          コマンドラインインターフェース本体
 │   ├── cmd/daw_cli/  エントリポイントの配線
 │   ├── cmd/plugin_cli/ プラグインホストの配線
+│   ├── cmd/realtime_cli/ リアルタイム再生の配線
 │   └── tools/        テスト曲の生成スクリプト
 ├── songs/            テスト曲と原典
 ├── outputs/          曲ごとのレンダリングと書き出し

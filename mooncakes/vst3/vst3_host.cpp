@@ -1023,6 +1023,8 @@ struct daw_vst3_instance {
   bool setup_done = false;
   int32_t setup_rate = 0;
   int32_t setup_block = 0;
+  int32_t setup_mode = 2; /* 0 realtime, 2 offline */
+  bool streaming = false;
   int64_t project_time_samples = 0;
 };
 
@@ -1092,9 +1094,9 @@ void queue_all_parameters(daw_vst3_instance *instance) {
 }
 
 bool setup_processing(daw_vst3_instance *instance, int32_t sample_rate,
-                      int32_t block_frames) {
+                      int32_t block_frames, int32_t mode = 2) {
   if (instance->setup_done && instance->setup_rate == sample_rate &&
-      instance->setup_block == block_frames)
+      instance->setup_block == block_frames && instance->setup_mode == mode)
     return true;
   if (!instance->processor) {
     set_error("plug-in has no audio processor");
@@ -1129,7 +1131,7 @@ bool setup_processing(daw_vst3_instance *instance, int32_t sample_rate,
       in_arr.empty() ? nullptr : in_arr.data(), instance->audio_inputs,
       out_arr.empty() ? nullptr : out_arr.data(), instance->audio_outputs);
   ProcessSetup setup;
-  setup.processMode = 2; /* offline */
+  setup.processMode = mode; /* 0 realtime, 2 offline */
   setup.symbolicSampleSize = 0;
   setup.maxSamplesPerBlock = block_frames;
   setup.sampleRate = sample_rate;
@@ -1142,6 +1144,7 @@ bool setup_processing(daw_vst3_instance *instance, int32_t sample_rate,
   instance->setup_done = true;
   instance->setup_rate = sample_rate;
   instance->setup_block = block_frames;
+  instance->setup_mode = mode;
   return true;
 }
 
@@ -1650,13 +1653,14 @@ struct DecodedEvent {
   float value;
 };
 
-daw_vst3_buffer *daw_vst3_render(daw_vst3_instance *instance,
+daw_vst3_buffer *render_internal(daw_vst3_instance *instance,
                                  const uint8_t *events_bytes,
                                  int32_t events_length, const uint8_t *input,
                                  int32_t input_length, int32_t frames,
-                                 int32_t sample_rate, int32_t block_frames) {
+                                 int32_t sample_rate, int32_t block_frames,
+                                 int32_t mode) {
   if (block_frames <= 0) block_frames = 512;
-  if (!setup_processing(instance, sample_rate, block_frames))
+  if (!setup_processing(instance, sample_rate, block_frames, mode))
     return nullptr;
   std::vector<DecodedEvent> events;
   for (int32_t offset = 0; offset + DAW_VST3_EVENT_BYTES <= events_length;
@@ -1826,7 +1830,7 @@ daw_vst3_buffer *daw_vst3_render(daw_vst3_instance *instance,
 
     ProcessData data;
     memset(&data, 0, sizeof(data));
-    data.processMode = 2;
+    data.processMode = instance->setup_mode;
     data.symbolicSampleSize = 0;
     data.numSamples = count;
     data.numInputs = in_buses;
@@ -1863,6 +1867,64 @@ daw_vst3_buffer *daw_vst3_render(daw_vst3_instance *instance,
     instance->faces.state.pump();
   }
   return buffer;
+}
+
+daw_vst3_buffer *daw_vst3_render(daw_vst3_instance *instance,
+                                 const uint8_t *events, int32_t events_length,
+                                 const uint8_t *input, int32_t input_length,
+                                 int32_t frames, int32_t sample_rate,
+                                 int32_t block_frames) {
+  return render_internal(instance, events, events_length, input, input_length,
+                         frames, sample_rate, block_frames, 2);
+}
+
+/* Streaming: the same processing setup with the realtime
+ * process mode, kept active across blocks. Unlike the CLAP
+ * host there is no separate buffer allocation to do: the
+ * setup already persists between render calls, which is
+ * why the offline render never lost state between blocks.
+ * Per-block allocation inside render_internal remains, and
+ * is measured as part of the block time. */
+int32_t daw_vst3_stream_start(daw_vst3_instance *instance,
+                              int32_t sample_rate, int32_t block_frames) {
+  if (instance->streaming) {
+    set_error("stream already started");
+    return 0;
+  }
+  if (!setup_processing(instance, sample_rate, block_frames, 0)) return 0;
+  instance->streaming = true;
+  instance->project_time_samples = 0;
+  return 1;
+}
+
+daw_vst3_buffer *daw_vst3_stream_process(daw_vst3_instance *instance,
+                                         const uint8_t *events,
+                                         int32_t events_length,
+                                         const uint8_t *input,
+                                         int32_t input_length,
+                                         int32_t frames) {
+  if (!instance->streaming) {
+    set_error("stream not started");
+    return nullptr;
+  }
+  if (frames <= 0 || frames > instance->setup_block) {
+    set_error("frames must be within the stream block size");
+    return nullptr;
+  }
+  return render_internal(instance, events, events_length, input, input_length,
+                         frames, instance->setup_rate, instance->setup_block,
+                         0);
+}
+
+void daw_vst3_stream_stop(daw_vst3_instance *instance) {
+  if (!instance->streaming) return;
+  instance->streaming = false;
+  if (instance->processor && instance->setup_done)
+    instance->processor->setProcessing(0);
+  if (instance->component && instance->setup_done)
+    instance->component->setActive(0);
+  instance->setup_done = false;
+  instance->faces.state.pump();
 }
 
 int32_t daw_vst3_buffer_length(const daw_vst3_buffer *buffer) {

@@ -4,9 +4,10 @@
 /// (clap_host.c) behind the narrow boundary in daw_clap.h,
 /// and this file is the MoonBit wrapper around it.
 ///
-/// One instance, opened by path, processed offline. No
-/// GUI, no scanning, no real-time thread, no process
-/// isolation: a crashing plug-in takes the host with it.
+/// One instance, opened by path, processed offline or
+/// streamed block by block for real-time playback. No GUI,
+/// no scanning, no process isolation: a crashing plug-in
+/// takes the host with it.
 
 ///|
 #external
@@ -61,6 +62,27 @@ extern "C" fn state_load_ffi(
   data : Bytes,
   length : Int32,
 ) -> Int32 = "daw_clap_state_load"
+
+///|
+extern "C" fn stream_start_ffi(
+  handle : Handle,
+  sample_rate : Int32,
+  block_frames : Int32,
+) -> Int32 = "daw_clap_stream_start"
+
+///|
+#borrow(events, input)
+extern "C" fn stream_process_ffi(
+  handle : Handle,
+  events : Bytes,
+  events_length : Int32,
+  input : Bytes,
+  input_length : Int32,
+  frames : Int32,
+) -> BufferHandle = "daw_clap_stream_process"
+
+///|
+extern "C" fn stream_stop_ffi(handle : Handle) -> Unit = "daw_clap_stream_stop"
 
 ///|
 #borrow(events, input)
@@ -126,6 +148,8 @@ pub struct Instance {
   output_channels : Int32
   note_inputs : Int32
   has_state : Bool
+  latency_samples : Int32
+  tail_samples : Int32
 }
 
 ///|
@@ -200,6 +224,8 @@ pub fn open(
     output_channels: field_int(fields, "output_channels"),
     note_inputs: field_int(fields, "note_inputs"),
     has_state: field(fields, "has_state") == "1",
+    latency_samples: field_int(fields, "latency_samples"),
+    tail_samples: field_int(fields, "tail_samples"),
   })
 }
 
@@ -337,4 +363,53 @@ pub fn Instance::render_project(
     tail_seconds~,
   )
   self.render_events(events, frames, sample_rate)
+}
+
+///|
+/// Start a streaming session: activate once, allocate the
+/// block buffers once, then process_block carries state
+/// across blocks. This is the real-time path; render_events
+/// is the same session run offline with a reset first.
+pub fn Instance::stream_start(
+  self : Instance,
+  sample_rate : Int32,
+  block_frames : Int32,
+) -> Result[Unit, String] {
+  if stream_start_ffi(self.handle, sample_rate, block_frames) != 0 {
+    Ok(())
+  } else {
+    Err(last_error())
+  }
+}
+
+///|
+/// Process one block of a streaming session. Events are
+/// relative to the block start.
+pub fn Instance::stream_process(
+  self : Instance,
+  events : Array[@plugin.Event],
+  frames : Int32,
+  input~ : Array[Double] = [],
+) -> Result[Array[Double], String] {
+  let encoded = @plugin.encode_events(events)
+  let input_bytes = @plugin.encode_f32_stereo(input)
+  match
+    take_buffer(
+      stream_process_ffi(
+        self.handle,
+        encoded,
+        encoded.length(),
+        input_bytes,
+        input_bytes.length(),
+        frames,
+      ),
+    ) {
+    Some(bytes) => Ok(@plugin.decode_f32_stereo(bytes))
+    None => Err(last_error())
+  }
+}
+
+///|
+pub fn Instance::stream_stop(self : Instance) -> Unit {
+  stream_stop_ffi(self.handle)
 }

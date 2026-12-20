@@ -58,9 +58,10 @@ daw_vst3_buffer *daw_vst3_last_error(void);
  * lines: format, id, name, vendor, version, description,
  * features, audio_inputs, audio_outputs, input_channels,
  * output_channels, note_inputs, has_state, latency_samples,
- * tail_samples, single_component. The last three have no
- * counterpart in the CLAP boundary or in the abstraction;
- * they are reported so the difference is visible. */
+ * tail_samples, single_component. Latency and tail are
+ * runtime properties of the instance, reported for delay
+ * compensation; they are not part of the project document.
+ * Single-component has no CLAP counterpart. */
 daw_vst3_buffer *daw_vst3_descriptor(daw_vst3_instance *instance);
 
 int32_t daw_vst3_param_count(daw_vst3_instance *instance);
@@ -95,6 +96,20 @@ daw_vst3_buffer *daw_vst3_render(daw_vst3_instance *instance,
                                  const uint8_t *input, int32_t input_length,
                                  int32_t frames, int32_t sample_rate,
                                  int32_t block_frames);
+
+/* Streaming: the same boundary shape as daw_clap.h. Start
+ * sets up processing in realtime mode and keeps it active
+ * across blocks; process runs one block with events
+ * relative to the block; stop deactivates. */
+int32_t daw_vst3_stream_start(daw_vst3_instance *instance,
+                              int32_t sample_rate, int32_t block_frames);
+daw_vst3_buffer *daw_vst3_stream_process(daw_vst3_instance *instance,
+                                         const uint8_t *events,
+                                         int32_t events_length,
+                                         const uint8_t *input,
+                                         int32_t input_length,
+                                         int32_t frames);
+void daw_vst3_stream_stop(daw_vst3_instance *instance);
 
 int32_t daw_vst3_buffer_length(const daw_vst3_buffer *buffer);
 const uint8_t *daw_vst3_buffer_data(const daw_vst3_buffer *buffer);

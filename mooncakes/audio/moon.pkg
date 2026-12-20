@@ -1,0 +1,10 @@
+import {
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "moonbitlang/core/encoding/utf8",
+}
+
+options(
+  "native-stub": [ "alsa_host.c" ],
+)
+
+supported_targets = "native"
