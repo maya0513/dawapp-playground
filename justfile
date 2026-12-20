@@ -117,6 +117,11 @@ fetch-scores:
 musicxml-verify:
     python3 mooncakes/tools/musicxml_verify.py
 
+# Formal proof of the small core (Lean 4, pinned in
+# proofs/lean-toolchain, fetched by elan; not in ci)
+proof:
+    cd proofs && elan run leanprover/lean4:v4.36.0 lean Dawapp.lean
+
 catalog:
     moon run mooncakes/cmd/daw_cli -- catalog
 
