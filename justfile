@@ -117,6 +117,12 @@ fetch-scores:
 musicxml-verify:
     python3 mooncakes/tools/musicxml_verify.py
 
+# Verify DAWproject reading with deflated ZIP entries:
+# our stored export recompressed the way other DAWs
+# write it, with and without data descriptors
+dawproject-verify:
+    python3 mooncakes/tools/dawproject_verify.py
+
 # Formal proof of the small core (Lean 4, pinned in
 # proofs/lean-toolchain, fetched by elan; not in ci)
 proof:

@@ -100,6 +100,7 @@ moon run mooncakes/cmd/daw_cli -- import-dawproject out.dawproject back.daw
 just fetch-musescore # MuseScore 3 を取得（apt、未コミット）
 just fetch-scores    # OpenScore の CC0 楽譜を取得（未コミット）
 just musicxml-verify # 実在楽譜と MuseScore で MusicXML を検証
+just dawproject-verify # 圧縮エントリの DAWproject を検証
 moon run mooncakes/cmd/daw_cli -- import-musicxml score.musicxml score.daw
 moon run mooncakes/cmd/daw_cli -- import-musicxml score.mxl score.daw
 moon run mooncakes/cmd/daw_cli -- import-midi score.mid score.daw

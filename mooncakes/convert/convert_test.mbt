@@ -979,18 +979,24 @@ fn find_bytes(bytes : Bytes, pattern : Array[Byte]) -> Int32 {
 }
 
 ///|
-test "dawproject deflated and corrupted entries are named" {
+test "dawproject unreadable deflated entries are named" {
   let (bytes, _) = @convert.export_dawproject(rich_demo())
   // Central directory header PK\x01\x02, compression method
-  // at +10: pretend project.xml is deflated, as other DAWs
-  // usually write it.
+  // at +10: mark the stored project.xml as deflated, so
+  // its bytes are not a DEFLATE stream.
   let central = find_bytes(bytes, [b'P', b'K', 1, 2])
   @debug.assert_eq(central > 0, true)
   let (back, report) = @convert.import_dawproject(
     mutated(bytes, central + 10, 8),
   )
   @debug.assert_eq(back.notes.length(), 0)
-  @debug.assert_eq(report.dropped.length() >= 2, true)
+  @debug.assert_eq(
+    contains_xml(
+      joined(report.dropped),
+      "unreadable deflated zip entry project.xml",
+    ),
+    true,
+  )
   // Corrupt one byte of project.xml data: CRC mismatch.
   let xml_at = find_bytes(bytes, [b'<', b'?', b'x', b'm', b'l'])
   let (_, crc_report) = @convert.import_dawproject(
@@ -1149,8 +1155,9 @@ test "dawproject zip structure problems are named" {
   // Entry size claiming more than the file holds.
   let (_, r3) = @convert.import_dawproject(mutated(bytes, central + 22, 0xFF))
   @debug.assert_eq(r3.dropped.length() >= 1, true)
-  // A deflated metadata.xml beside a readable project.xml:
-  // the project still imports and the problem is named.
+  // A metadata.xml marked deflated but stored beside a
+  // readable project.xml: the project still imports and
+  // the problem is named.
   let second = central + 46 + 11
   @debug.assert_eq(bytes[second], b'P')
   let (back, r4) = @convert.import_dawproject(mutated(bytes, second + 10, 8))
@@ -1886,4 +1893,62 @@ test "zip container problems are named" {
     contains_xml(joined(size_report.dropped), "size mismatch in zip entry"),
     true,
   )
+}
+
+///|
+test "dawproject deflated entries import" {
+  // The same entries other DAWs write: project.xml,
+  // metadata.xml and a plug-in state file, all deflated.
+  let project_xml = "<Project version=\"1.0\"><Transport>" +
+    "<Tempo value=\"149\" id=\"id0\"/>" +
+    "<TimeSignature numerator=\"3\" denominator=\"4\" id=\"id1\"/>" +
+    "</Transport><Structure>" +
+    "<Track id=\"id2\" name=\"Bass\"><Channel id=\"id3\" role=\"regular\">" +
+    "<Volume value=\"0.5\" id=\"id4\"/><Pan value=\"0.5\" id=\"id5\"/>" +
+    "</Channel></Track></Structure>" +
+    "<Arrangement><Lanes><Lanes track=\"id2\"><Clips>" +
+    "<Clip time=\"0\" duration=\"4\"><Notes>" +
+    "<Note time=\"0\" duration=\"1\" channel=\"0\" key=\"65\" vel=\"0.5\"/>" +
+    "</Notes></Clip></Clips></Lanes></Lanes>" +
+    "<Markers><Marker time=\"0\" name=\"Intro\"/></Markers>" +
+    "</Arrangement></Project>"
+  let metadata_xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+    "<MetaData><Title>Compressed</Title></MetaData>\n"
+  let (back, report) = @convert.import_dawproject(
+    zip_test_file([
+      (
+        "project.xml",
+        8,
+        bytes_of_hex(
+          "6d92dd4ac43010855f25e401faa35d41d82ea85782cac28af7a11dd6d864522669c1b777f2535d61af26e93933e7ebb4fb23b92f18825881bc76d8cbb66ae461ff4e0afdec28f011ececc4aacc02ac76f752e8b1977a6c64cda2b670d26754612110b85820151cf5f2568a11d0598df9de6d6d6d6cab2fe69f022d436c4fa9c3547c3752a0b21cf9a8bc67a2a74f8508a6a83c9e9c6195e0bc18456cf87086e337d0a6da6d895d4c3c2abc22ed124c199db18689eb05d30331ea192c20b3be28045f8a08d19c5119cfe8d9e722828edc0d6f60e16da4ad766c79732136c772cdd24a316490244cf0ddcb3b265dd3832aa3961975cc29255e0bd7565f154dfc3db7c35f5adee833067269dcafb1fef79a75f92b0e3f",
+        ),
+        smf_ascii(project_xml),
+      ),
+      (
+        "metadata.xml",
+        8,
+        bytes_of_hex(
+          "b3b1afc8cd51284b2d2acecccfb35532d433505248cd4bce4fc9cc4bb7550a0d71d3b550b2b7e3b2f14d2d4974492c49b4b309c92cc949b573cecf2d284a2d2e4e4db1d18788d8e8c3d5700100",
+        ),
+        smf_ascii(metadata_xml),
+      ),
+      (
+        "plugins/state1.vst3-state",
+        8,
+        bytes_of_hex("4b740f2b4e72b7b00500"),
+        smf_ascii("aGVsbG8="),
+      ),
+    ]),
+  )
+  @debug.assert_eq(back.title, "Compressed")
+  @debug.assert_eq(back.bpm, 149.0)
+  @debug.assert_eq(back.meter_map.length(), 1)
+  @debug.assert_eq(back.meter_map[0].beats, 3)
+  @debug.assert_eq(back.notes.length(), 1)
+  @debug.assert_eq(back.notes[0].track, "Bass")
+  @debug.assert_eq(back.notes[0].midi, 65)
+  @debug.assert_eq(back.notes[0].velocity, 64)
+  @debug.assert_eq(back.opaque_items.length(), 1)
+  @debug.assert_eq(back.opaque_items[0].payload, "aGVsbG8=")
+  @debug.assert_eq(report.dropped.length(), 0)
 }

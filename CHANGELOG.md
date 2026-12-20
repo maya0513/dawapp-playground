@@ -2,6 +2,17 @@
 
 ## 未リリース
 
+- DAWprojectの圧縮ZIPエントリ読み込みを追加した。
+  他のDAWが通常書くdeflate圧縮エントリを、データ
+  ディスクリプタ付きのものを含めて読む。展開は
+  圧縮MusicXMLで使う自前実装を共有し、大きさとCRCで
+  確かめる。展開できないエントリ、対応しない圧縮方式、
+  暗号化とZIP64のエントリは損失レポートに名指しする。
+  自前の書き出しを圧縮し直した往復で確認した
+  （`just dawproject-verify`）。82項目カタログの実測は
+  typed 15、partial 31、preserved-only 36、missing 0の
+  ままである
+
 - 圧縮MusicXML（.mxl）の直接読み込みを追加した。
   ZIP内のMETA-INF/container.xmlを辿ってMusicXML本体を
   読み、CLIのimport-musicxmlがMusicXMLと.mxlの
@@ -144,8 +155,7 @@
   export-dawprojectとimport-dawprojectを追加し、82項目
   カタログの実測にも組み込んだ。実測は typed 12、
   partial 29、preserved-only 41、missing 0 になった。
-  読み込みは無圧縮ZIPエントリに限られ、圧縮エントリは
-  損失レポートに名指しされる
+  読み込みは無圧縮とdeflate圧縮のどちらのエントリも読む
 - 小数読み取りで "-0.15" の符号が落ちる問題を直した。
   パンのような負の小数が正に反転していた
 

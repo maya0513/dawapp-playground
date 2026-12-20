@@ -16,9 +16,12 @@
 ///
 /// The ZIP writer stores entries uncompressed, which every
 /// ZIP reader accepts. The reader parses the central
-/// directory and reads stored entries; deflated entries
-/// (what other DAWs usually write) are named in the loss
-/// report instead of being silently skipped. Plug-in state
+/// directory and reads stored and deflated entries alike;
+/// deflated entries are what other DAWs usually write, and
+/// the DEFLATE decompression is the implementation in
+/// inflate.mbt. Entries that cannot be read are named in
+/// the loss report instead of being silently skipped.
+/// Plug-in state
 /// payloads are embedded as files under plugins/ and
 /// referenced from the device element when the project
 /// knows which device they belong to; an unattributed
@@ -824,16 +827,12 @@ fn read_u32(bytes : Bytes, at : Int32) -> UInt32 {
 ///|
 /// Entries from the central directory, plus the names of
 /// entries that could not be read and why. Stored entries
-/// are read as they are; deflated entries are inflated
-/// when `decompress` is set and named otherwise. Other
-/// compression methods, encrypted entries and ZIP64
+/// are read as they are and deflated entries are inflated.
+/// Other compression methods, encrypted entries and ZIP64
 /// entries are named rather than guessed at. Every entry
 /// that is read is checked against its recorded size and
 /// CRC.
-fn zip_read(
-  bytes : Bytes,
-  decompress : Bool,
-) -> (Array[(String, Array[Byte])], Array[String]) {
+fn zip_read(bytes : Bytes) -> (Array[(String, Array[Byte])], Array[String]) {
   let entries : Array[(String, Array[Byte])] = []
   let problems : Array[String] = []
   if bytes.length() < 22 {
@@ -880,14 +879,10 @@ fn zip_read(
       problems.push("encrypted zip entry \{name}")
     } else if compressed_size < 0 || size < 0 || local_offset < 0 {
       problems.push("zip64 entry \{name} not read")
-    } else if compression != 0 && !(decompress && compression == 8) {
-      if compression == 8 {
-        problems.push("deflated zip entry \{name}")
-      } else {
-        problems.push(
-          "unsupported zip compression method \{compression} in entry \{name}",
-        )
-      }
+    } else if compression != 0 && compression != 8 {
+      problems.push(
+        "unsupported zip compression method \{compression} in entry \{name}",
+      )
     } else if local_offset + 30 > bytes.length() ||
       read_u32(bytes, local_offset) != 0x04034B50U {
       problems.push("unreadable zip entry \{name}")
@@ -1423,7 +1418,7 @@ pub fn import_dawproject_xml(text : String) -> (@ir.Project, @ir.LossReport) {
 
 ///|
 pub fn import_dawproject(bytes : Bytes) -> (@ir.Project, @ir.LossReport) {
-  let (entries, problems) = zip_read(bytes, false)
+  let (entries, problems) = zip_read(bytes)
   let xml = entry_text(entries, "project.xml")
   if xml == "" {
     let dropped = problems

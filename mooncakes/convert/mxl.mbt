@@ -97,7 +97,7 @@ pub fn import_musicxml_bytes(bytes : Bytes) -> (@ir.Project, @ir.LossReport) {
     }
     return import_musicxml(strip_bom(utf8_decode(data)))
   }
-  let (entries, problems) = zip_read(bytes, true)
+  let (entries, problems) = zip_read(bytes)
   let root = container_root_path(entry_text(entries, "META-INF/container.xml"))
   let transformed : Array[String] = ["compressed MusicXML (.mxl) container"]
   let mut score : Array[Byte] = []
