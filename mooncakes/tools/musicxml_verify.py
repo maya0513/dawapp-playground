@@ -11,7 +11,9 @@
    dropped もそのまま表示する。
 3. 書き出した MusicXML を MuseScore で PDF と MIDI に
    変換できること、元の MusicXML を MuseScore で MIDI
-   にしたものと音符数が一致するかを見る。
+   にしたものと音符数が一致するかを見る。MuseScore が
+   書く format 1 の MIDI は import-midi で読み込み、
+   音符数が直接数えた note-on の数と一致するかも見る。
 4. テスト曲「さくら」の書き出しも MuseScore で変換する。
 
 MuseScore は apt パッケージ展開（fetch_musescore.py）、
@@ -96,9 +98,8 @@ def dropped_of(report: str) -> str:
 
 
 def midi_note_count(path: Path) -> int:
-    # Count note-ons directly: MuseScore writes format-1
-    # SMF, which our own SMF importer does not read yet
-    # (music.mbt decode is format 0 only).
+    # Count note-ons directly, as an independent check
+    # on the format 1 SMF importer.
     data = path.read_bytes()
     assert data[:4] == b"MThd"
     pos = 14
@@ -184,6 +185,16 @@ def verify_score(name: str, musicxml: Path, env: dict) -> bool:
     roundtrip_count = midi_note_count(WORK / f"{name}-roundtrip.mid")
     print(f"  MuseScore MIDI notes: original {original_count}, "
           f"roundtrip {roundtrip_count}")
+    for label, midi, count in (
+        ("original", original_midi, original_count),
+        ("roundtrip", WORK / f"{name}-roundtrip.mid", roundtrip_count),
+    ):
+        imported = WORK / f"{name}-{label}-from-midi.daw"
+        report = run([str(DAW_CLI), "import-midi", str(midi), str(imported)])
+        imported_count = sum(notes_of_daw(imported).values())
+        print(f"  import-midi {label}: {imported_count} notes, "
+              f"dropped: {dropped_of(report)}")
+        ok = ok and imported_count == count
     # Written notes above must match exactly. Playback
     # counts can differ a little because MuseScore
     # realizes ornaments (trills, mordents) in MIDI and

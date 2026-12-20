@@ -69,6 +69,572 @@ test "smf round trip" {
 }
 
 ///|
+fn smf_vlq(value : Int32) -> Array[Byte] {
+  if value < 128 {
+    return [value.to_byte()]
+  }
+  let head = smf_vlq(value / 128)
+  head[head.length() - 1] = (head[head.length() - 1].to_int() | 128).to_byte()
+  head + [(value % 128).to_byte()]
+}
+
+///|
+fn smf_ascii(text : String) -> Array[Byte] {
+  let bytes : Array[Byte] = []
+  for ch in text {
+    bytes.push(ch.to_int().to_byte())
+  }
+  bytes
+}
+
+///|
+fn smf_meta(
+  delta : Int32,
+  meta_type : Int32,
+  data : Array[Byte],
+) -> Array[Byte] {
+  smf_vlq(delta) + [0xFF, meta_type.to_byte()] + smf_vlq(data.length()) + data
+}
+
+///|
+fn smf_event(delta : Int32, data : Array[Byte]) -> Array[Byte] {
+  smf_vlq(delta) + data
+}
+
+///|
+fn smf_chunk(tag : String, data : Array[Byte]) -> Array[Byte] {
+  smf_ascii(tag) +
+  [
+    ((data.length() >> 24) & 0xff).to_byte(),
+    ((data.length() >> 16) & 0xff).to_byte(),
+    ((data.length() >> 8) & 0xff).to_byte(),
+    (data.length() & 0xff).to_byte(),
+  ] +
+  data
+}
+
+///|
+fn smf_header(format : Int32, division : Int32, count : Int32) -> Array[Byte] {
+  smf_ascii("MThd") +
+  [
+    0,
+    0,
+    0,
+    6,
+    ((format >> 8) & 0xff).to_byte(),
+    (format & 0xff).to_byte(),
+    ((count >> 8) & 0xff).to_byte(),
+    (count & 0xff).to_byte(),
+    ((division >> 8) & 0xff).to_byte(),
+    (division & 0xff).to_byte(),
+  ]
+}
+
+///|
+fn smf_file(format : Int32, tracks : Array[Array[Byte]]) -> Bytes {
+  let mut bytes = smf_header(format, 480, tracks.length())
+  for track in tracks {
+    bytes = bytes + smf_chunk("MTrk", track + smf_meta(0, 0x2F, []))
+  }
+  Bytes::from_array(bytes)
+}
+
+///|
+fn joined(items : Array[String]) -> String {
+  @ir.join(items, "; ")
+}
+
+///|
+test "smf format 1 import keeps tracks and conductor" {
+  let conductor = smf_meta(0, 0x03, smf_ascii("Title")) +
+    smf_meta(0, 0x58, [4, 2, 24, 8]) +
+    smf_meta(0, 0x58, [3, 2, 24, 8]) +
+    smf_meta(0, 0x51, [0x0F, 0x42, 0x40]) +
+    smf_meta(0, 0x51, [0x07, 0xA1, 0x20]) +
+    smf_meta(0, 0x06, smf_ascii("Intro")) +
+    smf_meta(480, 0x51, [0x0F, 0x42, 0x40]) +
+    smf_meta(0, 0x58, [5, 3, 24, 8]) +
+    smf_meta(0, 0x01, smf_ascii("hello"))
+  let piano = smf_meta(0, 0x03, smf_ascii("Piano")) +
+    smf_meta(0, 0x04, smf_ascii("Grand")) +
+    smf_event(0, [0xC0, 0]) +
+    smf_meta(0, 0x59, [254, 0]) +
+    smf_meta(0, 0x05, smf_ascii("sa")) +
+    smf_event(0, [0x90, 60, 100]) +
+    smf_event(480, [0x80, 60, 64]) +
+    smf_event(0, [0xE0, 0, 64]) +
+    smf_event(0, [0xE0, 0, 80]) +
+    smf_meta(0, 0x05, smf_ascii("mi")) +
+    smf_meta(0, 0x06, smf_ascii("Verse")) +
+    smf_event(0, [0x90, 62, 90]) +
+    smf_event(240, [0x80, 62, 64]) +
+    smf_event(0, [0xB0, 64, 127]) +
+    smf_event(0, [0xB0, 64, 0]) +
+    smf_event(0, [0xB0, 7, 100]) +
+    smf_event(0, [0xA0, 60, 10]) +
+    smf_event(0, [0xD0, 10]) +
+    smf_event(0, [0xF0, 2, 1, 2]) +
+    smf_event(0, [0xC0, 5]) +
+    smf_meta(0, 0x03, smf_ascii("Again")) +
+    smf_meta(0, 0x04, smf_ascii("Other")) +
+    smf_event(0, [0x80, 99, 64]) +
+    smf_event(0, [0x90, 64, 90]) +
+    smf_event(0, [0x90, 65, 80]) +
+    smf_meta(240, 0x2F, [])
+  let unnamed = smf_event(0, [0x91, 48, 80]) +
+    smf_event(480, [0x81, 48, 64]) +
+    smf_meta(0, 0x05, smf_ascii("lost"))
+  let duplicate = smf_meta(0, 0x03, smf_ascii("Piano")) +
+    smf_meta(0, 0x59, [255, 1]) +
+    smf_event(0, [0x92, 50, 80]) +
+    smf_event(480, [0x82, 50, 64])
+  let renamed = smf_meta(0, 0x03, smf_ascii("Piano (track 3)")) +
+    smf_event(0, [0x93, 52, 80]) +
+    smf_event(480, [0x83, 52, 64])
+  let empty = smf_meta(0, 0x03, smf_ascii("Empty"))
+  let (back, report) = @convert.import_smf(
+    smf_file(1, [conductor, piano, renamed, duplicate, unnamed, empty]),
+  )
+  @debug.assert_eq(back.title, "Title")
+  @debug.assert_eq(back.bpm, 120.0)
+  @debug.assert_eq(back.tempo_map.length(), 2)
+  @debug.assert_eq(back.tempo_map[1].at, @ir.Rational::from_int(1))
+  @debug.assert_eq(back.tempo_map[1].bpm, 60.0)
+  @debug.assert_eq(back.meter_map.length(), 2)
+  @debug.assert_eq(back.meter_map[0].beats, 3)
+  @debug.assert_eq(back.meter_map[1].beats, 5)
+  @debug.assert_eq(back.meter_map[1].unit, 8)
+  @debug.assert_eq(back.notes.length(), 7)
+  @debug.assert_eq(back.notes[0].midi, 48)
+  @debug.assert_eq(back.notes[0].track, "Track 4")
+  @debug.assert_eq(back.notes[3].midi, 60)
+  @debug.assert_eq(back.notes[3].track, "Piano")
+  @debug.assert_eq(back.notes[3].lyric, "sa")
+  @debug.assert_eq(back.notes[4].midi, 62)
+  @debug.assert_eq(back.notes[4].lyric, "mi")
+  @debug.assert_eq(back.notes[4].cents, 50.0)
+  @debug.assert_eq(back.notes[5].midi, 64)
+  @debug.assert_eq(back.notes[5].duration, @ir.Rational::new(1, 480))
+  @debug.assert_eq(back.notes[6].midi, 65)
+  let mut labels = ""
+  for entity in back.entities {
+    labels = labels + entity.kind + ":" + entity.label + " "
+    if entity.kind == "track" && entity.label == "Piano" {
+      @debug.assert_eq(entity.attr("channel"), "1")
+      @debug.assert_eq(entity.attr("program"), "0")
+      @debug.assert_eq(entity.attr("instrument"), "Grand")
+    }
+    if entity.kind == "key-signature" && entity.attr("track") == "Piano" {
+      @debug.assert_eq(entity.attr("fifths"), "-2")
+      @debug.assert_eq(entity.attr("mode"), "major")
+    }
+  }
+  @debug.assert_eq(contains_xml(labels, "track:Track 4"), true)
+  @debug.assert_eq(contains_xml(labels, "track:Piano (track 3)"), true)
+  @debug.assert_eq(
+    contains_xml(labels, "track:Piano (track 3) (track 3)"),
+    true,
+  )
+  @debug.assert_eq(contains_xml(labels, "track:Empty"), true)
+  @debug.assert_eq(contains_xml(labels, "section:Intro"), true)
+  @debug.assert_eq(contains_xml(labels, "section:Verse"), true)
+  @debug.assert_eq(contains_xml(labels, "pedal:sustain"), true)
+  let dropped = joined(report.dropped)
+  for
+    name in [
+      "text meta", "control change 7", "poly aftertouch", "channel aftertouch", "sysex events",
+      "program changes after the first in a track", "track name changes", "instrument name changes",
+      "note-off without note-on", "lyrics without a following note",
+    ] {
+    @debug.assert_eq(contains_xml(dropped, name), true)
+  }
+  let transformed = joined(report.transformed)
+  for
+    name in [
+      "unnamed tracks numbered", "duplicate track name made unique", "unclosed notes closed at the last event",
+      "pitch bend to cents",
+    ] {
+    @debug.assert_eq(contains_xml(transformed, name), true)
+  }
+  let preserved = joined(report.preserved)
+  for
+    name in [
+      "title", "track names", "notes", "tempo map", "meter map", "lyrics", "pedal",
+      "markers", "key signatures", "program and instrument name",
+    ] {
+    @debug.assert_eq(contains_xml(preserved, name), true)
+  }
+}
+
+///|
+test "smf format 0 and first-track notes" {
+  let track = smf_meta(0, 0x03, smf_ascii("Song")) +
+    smf_meta(0, 0x04, smf_ascii("Grand")) +
+    smf_event(0, [0xC0, 0]) +
+    smf_meta(0, 0x02, smf_ascii("me")) +
+    smf_event(0, [0x90, 60, 100]) +
+    smf_event(0, [0x91, 48, 80]) +
+    smf_event(480, [0x80, 60, 64]) +
+    smf_event(0, [0x81, 48, 64]) +
+    smf_meta(480, 0x51, [0x0F, 0x42, 0x40])
+  let (back, report) = @convert.import_smf(smf_file(0, [track]))
+  @debug.assert_eq(back.title, "Song")
+  @debug.assert_eq(back.bpm, 120.0)
+  @debug.assert_eq(back.tempo_map.length(), 1)
+  @debug.assert_eq(back.notes.length(), 2)
+  @debug.assert_eq(back.notes[0].track, "Channel1")
+  @debug.assert_eq(back.notes[1].track, "Channel0")
+  @debug.assert_eq(
+    contains_xml(joined(report.dropped), "program changes"),
+    true,
+  )
+  @debug.assert_eq(
+    contains_xml(joined(report.dropped), "instrument name"),
+    true,
+  )
+  @debug.assert_eq(contains_xml(joined(report.dropped), "copyright meta"), true)
+  // A format 1 file whose first track carries notes keeps
+  // that track's name as a track name.
+  let first = smf_meta(0, 0x03, smf_ascii("Lead")) +
+    smf_event(0, [0x90, 60, 100]) +
+    smf_event(480, [0x80, 60, 64])
+  let (lead, _) = @convert.import_smf(smf_file(1, [first]))
+  @debug.assert_eq(lead.title, "Imported MIDI")
+  @debug.assert_eq(lead.notes[0].track, "Lead")
+  // An unclosed note at the very end still gets a duration.
+  let last = smf_event(0, [0x90, 60, 100])
+  let (closed, _) = @convert.import_smf(smf_file(1, [last]))
+  @debug.assert_eq(closed.notes[0].track, "Track 0")
+  @debug.assert_eq(closed.notes[0].duration, @ir.Rational::new(1, 480))
+}
+
+///|
+test "smf import rejects and names problems" {
+  let good = smf_file(1, [
+    smf_event(0, [0x90, 60, 100]) + smf_event(480, [0x80, 60, 64]),
+  ])
+  let (_, bad_magic) = @convert.import_smf(b"not midi at all, really")
+  @debug.assert_eq(bad_magic.dropped[0], "unreadable file")
+  let (_, format2) = @convert.import_smf(mutated(good, 9, 2))
+  @debug.assert_eq(format2.dropped[0], "unsupported SMF format 2")
+  let smpte = mutated(mutated(good, 12, 0xE7), 13, 0x28)
+  let (_, smpte_report) = @convert.import_smf(smpte)
+  @debug.assert_eq(smpte_report.dropped[0], "SMPTE division")
+  let (_, zero_division) = @convert.import_smf(
+    mutated(mutated(good, 12, 0), 13, 0),
+  )
+  @debug.assert_eq(zero_division.dropped[0], "unreadable file")
+  let (_, short_header) = @convert.import_smf(mutated(good, 7, 5))
+  @debug.assert_eq(short_header.dropped[0], "unreadable file")
+  let (_, count_mismatch) = @convert.import_smf(mutated(good, 11, 2))
+  @debug.assert_eq(count_mismatch.dropped[0], "unreadable file")
+  let truncated = Bytes::from_array(
+    smf_header(1, 480, 1) + smf_ascii("MTrk") + [0, 0, 1, 0, 0, 0x90],
+  )
+  let (_, truncated_report) = @convert.import_smf(truncated)
+  @debug.assert_eq(truncated_report.dropped[0], "unreadable file")
+  let malformed = Bytes::from_array(
+    smf_header(1, 480, 1) + smf_chunk("MTrk", smf_event(0, [0x90, 60])),
+  )
+  let (_, malformed_report) = @convert.import_smf(malformed)
+  @debug.assert_eq(malformed_report.dropped[0], "unreadable file")
+  // Unknown chunks are skipped and named; trailing bytes too.
+  let with_unknown = Bytes::from_array(
+    smf_header(1, 480, 1) +
+    smf_chunk("Xtra", [1, 2, 3]) +
+    smf_chunk(
+      "MTrk",
+      smf_event(0, [0x90, 60, 100]) +
+      smf_event(480, [0x80, 60, 64]) +
+      smf_meta(0, 0x2F, []),
+    ) +
+    [0],
+  )
+  let (back, report) = @convert.import_smf(with_unknown)
+  @debug.assert_eq(back.notes.length(), 1)
+  @debug.assert_eq(
+    contains_xml(joined(report.dropped), "unknown chunk Xtra"),
+    true,
+  )
+  @debug.assert_eq(contains_xml(joined(report.dropped), "trailing bytes"), true)
+  // Malformed and unhandled meta events are named.
+  let metas = smf_meta(0, 0x51, [1, 2]) +
+    smf_meta(0, 0x51, [0, 0, 0]) +
+    smf_meta(0, 0x58, [0, 2, 24, 8]) +
+    smf_meta(0, 0x58, [3, 8, 24, 8]) +
+    smf_meta(0, 0x59, [0, 2]) +
+    smf_meta(0, 0x59, [0]) +
+    smf_meta(0, 0x00, [0, 1]) +
+    smf_meta(0, 0x07, smf_ascii("cue")) +
+    smf_meta(0, 0x20, [0]) +
+    smf_meta(0, 0x21, [0]) +
+    smf_meta(0, 0x54, [0, 0, 0, 0, 0]) +
+    smf_meta(0, 0x7F, [1]) +
+    smf_meta(0, 0x10, [1])
+  let (_, meta_report) = @convert.import_smf(smf_file(1, [metas]))
+  let dropped = joined(meta_report.dropped)
+  for
+    name in [
+      "malformed tempo meta", "malformed meter meta", "malformed key signature meta",
+      "sequence number meta", "cue point meta", "channel prefix meta", "MIDI port meta",
+      "SMPTE offset meta", "sequencer-specific meta", "meta event 16",
+    ] {
+    @debug.assert_eq(contains_xml(dropped, name), true)
+  }
+}
+
+///|
+test "smf format 1 export round trip" {
+  let mut p = demo()
+  p = {
+    ..p,
+    title: "さくら",
+    notes: p.notes +
+    [
+      @ir.Note::new(
+        id="n4",
+        track="",
+        start=@ir.Rational::from_int(4),
+        duration=@ir.Rational::from_int(1),
+        spelled="C4",
+        midi=60,
+      ),
+    ],
+    entities: [
+      {
+        id: "track-Melody",
+        plane: @ir.Plane::Sound,
+        kind: "track",
+        label: "Melody",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [
+          ("channel", "2"),
+          ("program", "10"),
+          ("instrument", "Grand Piano"),
+          ("pan", "-0.5"),
+        ],
+      },
+      {
+        id: "track-Bass",
+        plane: @ir.Plane::Sound,
+        kind: "track",
+        label: "Bass",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [],
+      },
+      {
+        id: "s1",
+        plane: @ir.Plane::Structure,
+        kind: "section",
+        label: "Intro",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [],
+      },
+      {
+        id: "k1",
+        plane: @ir.Plane::Presentation,
+        kind: "key-signature",
+        label: "-1",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("track", "Melody"), ("fifths", "-1"), ("mode", "minor")],
+      },
+      {
+        id: "k2",
+        plane: @ir.Plane::Presentation,
+        kind: "key-signature",
+        label: "x",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("fifths", "x"), ("mode", "major")],
+      },
+      {
+        id: "p1",
+        plane: @ir.Plane::Performance,
+        kind: "pedal",
+        label: "sustain",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("state", "down"), ("track", "Bass")],
+      },
+      {
+        id: "p2",
+        plane: @ir.Plane::Performance,
+        kind: "pedal",
+        label: "sustain",
+        start: @ir.Rational::from_int(2),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("state", "up")],
+      },
+      {
+        id: "g1",
+        plane: @ir.Plane::Body,
+        kind: "gesture",
+        label: "arc",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(1),
+        attrs: [],
+      },
+    ],
+    links: [{ from_id: "n1", to_id: "n2", kind: "derives", }],
+    automation: [
+      {
+        at: @ir.Rational::from_int(0),
+        param: "volume",
+        value: 0.5,
+        interp: "linear",
+      },
+    ],
+  }
+  let (bytes, report) = @convert.export_smf(p)
+  @debug.assert_eq(bytes[8], 0)
+  @debug.assert_eq(bytes[9], 1)
+  @debug.assert_eq(bytes[11], 4)
+  let dropped = joined(report.dropped)
+  for
+    name in [
+      "entities other than track, pedal, section and key signature", "track attributes other than channel, program and instrument",
+      "articulation", "choices", "opaque payloads", "automation", "links",
+    ] {
+    @debug.assert_eq(contains_xml(dropped, name), true)
+  }
+  let (back, _) = @convert.import_smf(bytes)
+  @debug.assert_eq(back.title, "さくら")
+  @debug.assert_eq(back.notes.length(), 4)
+  @debug.assert_eq(back.notes[0].track, "Melody")
+  @debug.assert_eq(back.notes[0].lyric, "sa")
+  @debug.assert_eq(back.notes[2].track, "Bass")
+  @debug.assert_eq(back.notes[3].track, "Main")
+  @debug.assert_eq(back.meter_map.length(), 1)
+  @debug.assert_eq(back.tempo_map.length(), 2)
+  let mut saw_melody = false
+  let mut saw_section = false
+  let mut keys = 0
+  let mut pedals = 0
+  for entity in back.entities {
+    if entity.kind == "track" && entity.label == "Melody" {
+      saw_melody = true
+      @debug.assert_eq(entity.attr("channel"), "2")
+      @debug.assert_eq(entity.attr("program"), "10")
+      @debug.assert_eq(entity.attr("instrument"), "Grand Piano")
+    }
+    if entity.kind == "section" && entity.label == "Intro" {
+      saw_section = true
+    }
+    if entity.kind == "key-signature" {
+      keys = keys + 1
+    }
+    if entity.kind == "pedal" {
+      pedals = pedals + 1
+    }
+  }
+  @debug.assert_eq(saw_melody, true)
+  @debug.assert_eq(saw_section, true)
+  @debug.assert_eq(keys, 2)
+  @debug.assert_eq(pedals, 2)
+  // An empty project is a conductor track alone.
+  let (empty_bytes, _) = @convert.export_smf(@ir.Project::empty("Empty"))
+  @debug.assert_eq(empty_bytes[11], 1)
+  let (empty_back, _) = @convert.import_smf(empty_bytes)
+  @debug.assert_eq(empty_back.title, "Empty")
+  @debug.assert_eq(empty_back.notes.length(), 0)
+  // Invalid channel and program attributes fall back.
+  let mut odd = @ir.Project::empty("Odd")
+  odd = {
+    ..odd,
+    notes: [
+      @ir.Note::new(
+        id="n1",
+        track="A",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(1),
+        spelled="C4",
+        midi=60,
+      ),
+      @ir.Note::new(
+        id="n2",
+        track="B",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(1),
+        spelled="D4",
+        midi=62,
+      ),
+      @ir.Note::new(
+        id="n3",
+        track="C",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(1),
+        spelled="E4",
+        midi=64,
+      ),
+    ],
+    entities: [
+      {
+        id: "track-A",
+        plane: @ir.Plane::Sound,
+        kind: "track",
+        label: "A",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("channel", "99"), ("program", "200")],
+      },
+      {
+        id: "track-B",
+        plane: @ir.Plane::Sound,
+        kind: "track",
+        label: "B",
+        start: @ir.Rational::from_int(0),
+        duration: @ir.Rational::from_int(0),
+        attrs: [("channel", "x")],
+      },
+    ],
+    registries: [
+      {
+        id: "koto",
+        kind: @ir.RegistryKind::Instrument,
+        name: "Koto",
+        state: "",
+      },
+    ],
+  }
+  let (odd_bytes, odd_report) = @convert.export_smf(odd)
+  @debug.assert_eq(contains_xml(joined(odd_report.dropped), "registries"), true)
+  let (odd_back, _) = @convert.import_smf(odd_bytes)
+  for entity in odd_back.entities {
+    if entity.kind == "track" && entity.label == "A" {
+      @debug.assert_eq(entity.attr("channel"), "1")
+      @debug.assert_eq(entity.attr("program"), "")
+    }
+    if entity.kind == "track" && entity.label == "B" {
+      @debug.assert_eq(entity.attr("channel"), "2")
+    }
+    if entity.kind == "track" && entity.label == "C" {
+      @debug.assert_eq(entity.attr("channel"), "3")
+    }
+  }
+  // A note outside the midi range cannot be encoded.
+  let mut invalid = @ir.Project::empty("Invalid")
+  invalid = {
+    ..invalid,
+    notes: [
+      @ir.Note::new(
+        id="n1",
+        track="Main",
+        start=@ir.Rational::from_int(0),
+        duration=@ir.Rational::from_int(1),
+        spelled="C4",
+        midi=200,
+      ),
+    ],
+  }
+  let (invalid_bytes, _) = @convert.export_smf(invalid)
+  @debug.assert_eq(invalid_bytes.length(), 0)
+}
+
+///|
 test "musicxml round trip" {
   let (xml, report) = @convert.export_musicxml(demo())
   @debug.assert_eq(report.format, "MusicXML")
