@@ -122,6 +122,12 @@ musicxml-verify:
 proof:
     cd proofs && elan run leanprover/lean4:v4.36.0 lean Dawapp.lean
 
+# Performance measurement on generated large projects
+# (release build; not in ci)
+bench:
+    moon build mooncakes/cmd/bench_cli --target native --release
+    _build/native/release/build/mooncakes/cmd/bench_cli/bench_cli.exe
+
 catalog:
     moon run mooncakes/cmd/daw_cli -- catalog
 

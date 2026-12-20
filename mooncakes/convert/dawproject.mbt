@@ -251,15 +251,20 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
   } else {
     (4, 4)
   }
-  let mut out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-  out = out + "<Project version=\"1.0\">\n"
-  out = out + "<Application name=\"dawapp-playground\" version=\"0.2\"/>\n"
-  out = out + "<Transport>"
-  out = out +
-    "<Tempo max=\"666\" min=\"20\" unit=\"bpm\" value=\"\{fmt_double(project.bpm)}\" id=\"id0\" name=\"Tempo\"/>"
-  out = out +
-    "<TimeSignature denominator=\"\{first_meter_unit}\" numerator=\"\{first_meter_beats}\" id=\"id1\"/>"
-  out = out + "</Transport>\n<Structure>\n"
+  let out = StringBuilder()
+  out.write_string("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+  out.write_string("<Project version=\"1.0\">\n")
+  out.write_string(
+    "<Application name=\"dawapp-playground\" version=\"0.2\"/>\n",
+  )
+  out.write_string("<Transport>")
+  out.write_string(
+    "<Tempo max=\"666\" min=\"20\" unit=\"bpm\" value=\"\{fmt_double(project.bpm)}\" id=\"id0\" name=\"Tempo\"/>",
+  )
+  out.write_string(
+    "<TimeSignature denominator=\"\{first_meter_unit}\" numerator=\"\{first_meter_beats}\" id=\"id1\"/>",
+  )
+  out.write_string("</Transport>\n<Structure>\n")
   let mut device_seq = 0
   for i in 0..<tracks.length() {
     let base = 10 + i * 10
@@ -285,10 +290,12 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
       }
     }
     let content = if has_audio { "audio" } else { "notes" }
-    out = out +
-      "<Track contentType=\"\{content}\" loaded=\"true\" id=\"id\{base}\" name=\"\{xml_attr_escape(tracks[i])}\">"
-    out = out +
-      "<Channel audioChannels=\"2\" destination=\"id10001\" role=\"regular\" solo=\"false\" id=\"id\{base + 1}\">"
+    out.write_string(
+      "<Track contentType=\"\{content}\" loaded=\"true\" id=\"id\{base}\" name=\"\{xml_attr_escape(tracks[i])}\">",
+    )
+    out.write_string(
+      "<Channel audioChannels=\"2\" destination=\"id10001\" role=\"regular\" solo=\"false\" id=\"id\{base + 1}\">",
+    )
     // Attached plug-ins cross as devices on their track,
     // with parameters and a state file reference. Device
     // registry entries with no attached plug-in cross as
@@ -341,31 +348,34 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
         }
       }
       if devices.length() > 0 {
-        out = out + "<Devices>"
+        out.write_string("<Devices>")
         for device in devices {
-          out = out + device
+          out.write_string(device)
         }
-        out = out + "</Devices>"
+        out.write_string("</Devices>")
       }
     }
-    out = out +
+    out.write_string(
       "<Mute value=\"false\" id=\"id\{base + 2}\" name=\"Mute\"/>" +
       "<Pan max=\"1\" min=\"0\" unit=\"normalized\" value=\"\{fmt_double(pan)}\" id=\"id\{base + 3}\" name=\"Pan\"/>" +
       "<Volume max=\"2\" min=\"0\" unit=\"linear\" value=\"\{fmt_double(volume)}\" id=\"id\{base + 4}\" name=\"Volume\"/>" +
-      "</Channel></Track>\n"
+      "</Channel></Track>\n",
+    )
   }
-  out = out +
+  out.write_string(
     "<Track contentType=\"audio notes\" loaded=\"true\" id=\"id10000\" name=\"Master\">" +
     "<Channel audioChannels=\"2\" role=\"master\" solo=\"false\" id=\"id10001\">" +
     "<Mute value=\"false\" id=\"id10002\" name=\"Mute\"/>" +
     "<Pan max=\"1\" min=\"0\" unit=\"normalized\" value=\"0.5\" id=\"id10003\" name=\"Pan\"/>" +
     "<Volume max=\"2\" min=\"0\" unit=\"linear\" value=\"1\" id=\"id10004\" name=\"Volume\"/>" +
-    "</Channel></Track>\n</Structure>\n"
-  out = out +
-    "<Arrangement id=\"id20000\"><Lanes timeUnit=\"beats\" id=\"id20001\">"
+    "</Channel></Track>\n</Structure>\n",
+  )
+  out.write_string(
+    "<Arrangement id=\"id20000\"><Lanes timeUnit=\"beats\" id=\"id20001\">",
+  )
   for i in 0..<tracks.length() {
     let base = 10 + i * 10
-    out = out + "<Lanes track=\"id\{base}\" id=\"id\{base + 5}\">"
+    out.write_string("<Lanes track=\"id\{base}\" id=\"id\{base + 5}\">")
     let mut end = @ir.Rational::from_int(0)
     for note in project.notes {
       if note.track == tracks[i] {
@@ -383,49 +393,53 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
         }
       }
     }
-    out = out + "<Clips id=\"id\{base + 6}\">"
-    out = out +
-      "<Clip time=\"0\" duration=\"\{fmt_beat(end)}\" playStart=\"0\" name=\"\{xml_attr_escape(tracks[i])}\"><Notes id=\"id\{base + 7}\">"
+    out.write_string("<Clips id=\"id\{base + 6}\">")
+    out.write_string(
+      "<Clip time=\"0\" duration=\"\{fmt_beat(end)}\" playStart=\"0\" name=\"\{xml_attr_escape(tracks[i])}\"><Notes id=\"id\{base + 7}\">",
+    )
     for note in project.notes {
       if note.track == tracks[i] {
         let vel = note.velocity.to_double() / 127.0
-        out = out +
-          "<Note time=\"\{fmt_beat(note.start)}\" duration=\"\{fmt_beat(note.duration)}\" channel=\"0\" key=\"\{note.midi}\" vel=\"\{fmt_double(vel)}\" rel=\"\{fmt_double(vel)}\"/>"
+        out.write_string(
+          "<Note time=\"\{fmt_beat(note.start)}\" duration=\"\{fmt_beat(note.duration)}\" channel=\"0\" key=\"\{note.midi}\" vel=\"\{fmt_double(vel)}\" rel=\"\{fmt_double(vel)}\"/>",
+        )
       }
     }
-    out = out + "</Notes></Clip>"
+    out.write_string("</Notes></Clip>")
     for entity in project.entities {
       if entity.kind == "audio-clip" && entity.label == tracks[i] {
         let channels = match @ir.parse_int(entity.attr("channels")) {
           Some(v) => v
           None => 2
         }
-        out = out +
+        out.write_string(
           "<Clip time=\"\{fmt_beat(entity.start)}\" duration=\"\{fmt_beat(entity.duration)}\" playStart=\"0\" name=\"\{xml_attr_escape(entity.label)}\">" +
           "<Audio channels=\"\{channels}\" duration=\"\{fmt_beat(entity.duration)}\" id=\"id\{base + 8}\">" +
           "<File path=\"audio/\{xml_attr_escape(entity.attr("file"))}\"/>" +
-          "</Audio></Clip>"
+          "</Audio></Clip>",
+        )
       }
     }
-    out = out + "</Clips></Lanes>"
+    out.write_string("</Clips></Lanes>")
   }
   // Master lane: tempo, meter, volume, pan, pitch bend and
   // pedal automation.
-  out = out + "<Lanes track=\"id10000\" id=\"id20002\">"
+  out.write_string("<Lanes track=\"id10000\" id=\"id20002\">")
   if project.tempo_map.length() > 0 {
     let points : Array[(@ir.Rational, Double, String)] = []
     for point in project.tempo_map {
       points.push((point.at, point.bpm, "hold"))
     }
-    out = out + points_xml("parameter=\"id0\"", points)
+    out.write_string(points_xml("parameter=\"id0\"", points))
   }
   if project.meter_map.length() > 1 {
-    out = out + "<Points><Target parameter=\"id1\"/>"
+    out.write_string("<Points><Target parameter=\"id1\"/>")
     for point in project.meter_map {
-      out = out +
-        "<TimeSignaturePoint time=\"\{fmt_beat(point.at)}\" numerator=\"\{point.beats}\" denominator=\"\{point.unit}\"/>"
+      out.write_string(
+        "<TimeSignaturePoint time=\"\{fmt_beat(point.at)}\" numerator=\"\{point.beats}\" denominator=\"\{point.unit}\"/>",
+      )
     }
-    out = out + "</Points>"
+    out.write_string("</Points>")
   }
   let volume_points : Array[(@ir.Rational, Double, String)] = []
   let pan_points : Array[(@ir.Rational, Double, String)] = []
@@ -440,13 +454,13 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
     }
   }
   if volume_points.length() > 0 {
-    out = out + points_xml("parameter=\"id10004\"", volume_points)
+    out.write_string(points_xml("parameter=\"id10004\"", volume_points))
   }
   if pan_points.length() > 0 {
-    out = out + points_xml("parameter=\"id10003\"", pan_points)
+    out.write_string(points_xml("parameter=\"id10003\"", pan_points))
   }
   if bend_points.length() > 0 {
-    out = out + points_xml("expression=\"pitchBend\"", bend_points)
+    out.write_string(points_xml("expression=\"pitchBend\"", bend_points))
   }
   let pedal_points : Array[(@ir.Rational, Double, String)] = []
   for entity in project.entities {
@@ -456,12 +470,13 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
     }
   }
   if pedal_points.length() > 0 {
-    out = out +
+    out.write_string(
       points_xml(
         "expression=\"channelController\" channel=\"0\" controller=\"64\"", pedal_points,
-      )
+      ),
+    )
   }
-  out = out + "</Lanes></Lanes>"
+  out.write_string("</Lanes></Lanes>")
   let markers : Array[String] = []
   for entity in project.entities {
     if entity.kind == "section" || entity.kind == "marker" {
@@ -471,14 +486,14 @@ pub fn export_dawproject_xml(project : @ir.Project) -> (String, @ir.LossReport) 
     }
   }
   if markers.length() > 0 {
-    out = out + "<Markers id=\"id20003\">"
+    out.write_string("<Markers id=\"id20003\">")
     for marker in markers {
-      out = out + marker
+      out.write_string(marker)
     }
-    out = out + "</Markers>"
+    out.write_string("</Markers>")
   }
-  out = out + "</Arrangement><Scenes/></Project>\n"
-  (out, dawproject_export_report(project))
+  out.write_string("</Arrangement><Scenes/></Project>\n")
+  (out.to_string(), dawproject_export_report(project))
 }
 
 ///|

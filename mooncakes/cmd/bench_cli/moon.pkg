@@ -1,0 +1,14 @@
+import {
+  "maya0513/dawapp-playground/mooncakes/audio",
+  "maya0513/dawapp-playground/mooncakes/convert",
+  "maya0513/dawapp-playground/mooncakes/edit",
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "maya0513/dawapp-playground/mooncakes/markup",
+  "maya0513/dawapp-playground/mooncakes/plugin",
+  "maya0513/dawapp-playground/mooncakes/realtime",
+  "maya0513/dawapp-playground/mooncakes/render",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

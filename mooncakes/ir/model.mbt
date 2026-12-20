@@ -549,11 +549,14 @@ pub fn Project::lint(self : Project) -> Array[String] {
   for e in self.entities {
     ids.push(e.id)
   }
-  for i in 0..<ids.length() {
-    for j in (i + 1)..<ids.length() {
-      if ids[i] == ids[j] {
-        problems.push("duplicate id \{ids[i]}")
-      }
+  // Sorted adjacency instead of all pairs: the pairwise
+  // scan made lint quadratic in project size (stage 6
+  // measurement: it dominated every other operation).
+  let sorted_ids = ids.copy()
+  sorted_ids.sort()
+  for i in 1..<sorted_ids.length() {
+    if sorted_ids[i] == sorted_ids[i - 1] {
+      problems.push("duplicate id \{sorted_ids[i]}")
     }
   }
   for link in self.links {

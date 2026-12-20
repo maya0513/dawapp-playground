@@ -161,15 +161,9 @@ pub fn export_smf(project : @ir.Project) -> (Bytes, @ir.LossReport) {
 
 ///|
 fn sort_events(events : Array[@midi.MidiEvent]) -> Unit {
-  for i in 0..<events.length() {
-    for j in (i + 1)..<events.length() {
-      if events[j].tick() < events[i].tick() {
-        let tmp = events[i]
-        events[i] = events[j]
-        events[j] = tmp
-      }
-    }
-  }
+  // sort_by, not all-pairs: the pairwise scan made SMF
+  // export quadratic in note count (stage 6 measurement).
+  events.sort_by(fn(a, b) { a.tick() - b.tick() })
 }
 
 ///|

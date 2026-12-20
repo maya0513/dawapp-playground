@@ -671,7 +671,7 @@ priv struct ImportState {
   dropped : Array[String]
   transformed : Array[String]
   seq : Array[Int32]
-  note_ids : Array[String]
+  note_ids : @hashmap.HashMap[String, Unit]
 }
 
 ///|
@@ -763,7 +763,7 @@ pub fn import_musicxml(text : String) -> (@ir.Project, @ir.LossReport) {
     dropped: [],
     transformed: [],
     seq: [0],
-    note_ids: [],
+    note_ids: @hashmap.HashMap([]),
   }
   let root = match parse_xml(text) {
     Some(node) => node
@@ -2633,17 +2633,13 @@ fn import_note(
   if note_id == "" {
     note_id = next_id(state, "x")
   }
-  let mut duplicate = false
-  for existing in state.note_ids {
-    if existing == note_id {
-      duplicate = true
-    }
-  }
-  if duplicate {
+  // Hash set, not a scan: checking every earlier id made
+  // import quadratic in note count (stage 6 measurement).
+  if state.note_ids.contains(note_id) {
     note_id = next_id(state, note_id + "-")
     add_unique(state.transformed, "duplicate note id made unique")
   }
-  state.note_ids.push(note_id)
+  state.note_ids[note_id] = ()
   state.notes.push(
     @ir.Note::new(
       id=note_id,
