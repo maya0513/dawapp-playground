@@ -1,0 +1,44 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "maya0513/dawapp-playground/mooncakes/vst3"
+
+import {
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "maya0513/dawapp-playground/mooncakes/plugin",
+}
+
+// Values
+pub fn open(String, plugin_id? : String) -> Result[Instance, String]
+
+// Errors
+
+// Types and methods
+#external
+pub type Handle
+
+pub struct Instance {
+  handle : Handle
+  descriptor : @plugin.Descriptor
+  description : String
+  features : Array[String]
+  audio_inputs : Int32
+  audio_outputs : Int32
+  input_channels : Int32
+  output_channels : Int32
+  note_inputs : Int32
+  has_state : Bool
+  latency_samples : Int32
+  tail_samples : Int32
+  single_component : Bool
+}
+pub fn Instance::close(Self) -> Unit
+pub fn Instance::load_state(Self, Bytes) -> Result[Unit, String]
+pub fn Instance::parameter_value(Self, UInt32) -> Double
+pub fn Instance::parameters(Self) -> Array[@plugin.ParameterValue]
+pub fn Instance::render_events(Self, Array[@plugin.Event], Int32, Int32, input? : Array[Double]) -> Result[Array[Double], String]
+pub fn Instance::render_project(Self, @ir.Project, track~ : String, instance_id~ : String, sample_rate? : Int32, tail_seconds? : Double) -> Result[Array[Double], String]
+pub fn Instance::save_state(Self) -> Result[Bytes, String]
+pub fn Instance::set_parameter(Self, UInt32, Double) -> Result[Unit, String]
+
+// Type aliases
+
+// Traits

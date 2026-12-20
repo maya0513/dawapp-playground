@@ -1,0 +1,19 @@
+import {
+  "maya0513/dawapp-playground/mooncakes/ir",
+  "maya0513/dawapp-playground/mooncakes/plugin",
+  "moonbitlang/core/encoding/utf8",
+}
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/env",
+} for "test"
+
+options(
+  "native-stub": [ "vst3_host.cpp" ],
+  link: { "native": { "cc-link-flags": "-lstdc++" } },
+)
+
+supported_targets = "native"
+
+pkgtype(kind: "library")

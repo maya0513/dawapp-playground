@@ -7,12 +7,18 @@
 /// values and ranges, and an opaque state blob that only
 /// the plug-in itself interprets. That shape is what CLAP
 /// offers directly (string id, clap_id parameters with plain
-/// values, one state stream) and what VST3 can be adapted
-/// to (class id, ParamID parameters whose normalized values
-/// convert through the plain range, component plus
-/// controller state concatenated into one blob). The
-/// backend that actually loads a plug-in lives behind this
-/// package; see mooncakes/clap for the CLAP backend.
+/// values, one state stream). The VST3 backend fits the
+/// same shape without changes to this package: class id as
+/// hex, ParamID parameters whose normalized values convert
+/// through the edit controller (not through the plain
+/// range, which VST3 does not publish and whose conversion
+/// need not be linear), and component plus controller
+/// state in one container blob. Where VST3 does not fit
+/// (units, module path, some flags, latency and tail,
+/// state interchange with other DAWs) is recorded in
+/// docs/findings.md. The backends that actually load a
+/// plug-in live behind this package; see mooncakes/clap
+/// and mooncakes/vst3.
 ///
 /// In a project, an attached plug-in is stored as:
 /// - a device registry entry whose state field holds the

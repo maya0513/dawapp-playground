@@ -2,6 +2,28 @@
 
 ## 未リリース
 
+- VST3プラグイン hosting を、CLAP試作と同じ形式中立な抽象
+  （`mooncakes/plugin`）の裏に追加した（`mooncakes/vst3`：
+  パス指定で1個を読み込み、オフライン処理、パラメータ
+  読み書き、状態の保存・復元、GUIなし）。抽象そのものへの
+  変更は要らなかった。CLIは `mooncakes/cmd/plugin_cli` に
+  一般化し、拡張子で形式を選んで同じ verify を両形式に
+  通す。対象は apt パッケージをバージョン固定で展開する
+  Kars（GPL-2+、単一コンポーネント）と Dragonfly Hall
+  Reverb（GPL-3+、controller分離）で、本体はリポジトリに
+  含めない。VST3 SDK は3.8以降MITのため、ABI宣言は自前で
+  書き起こし、公式ヘッダ（3.8.1、コミット固定で取得）は
+  レイアウト照合にだけ使う。apt の libvst3sdk-dev は3.7系で
+  旧ライセンスのため使わない。歪みとして、素の値の範囲が
+  公表されないこと、単位・モジュール経路・一部のフラグが
+  落ちること、二系統の状態を自前コンテナで包むため他DAWと
+  互換でないこと、レイテンシとテールの置き場が抽象に無い
+  ことを `docs/findings.md` に記録した。Dragonfly は状態
+  往復がサンプル単位で一致し、Kars は Sustain が状態から
+  戻らなかった。Nekobi の VST3 版は音符を受けると落ちる
+  ため対象から外した。82項目カタログの実測は typed 12、
+  partial 30、preserved-only 40、missing 0 のままである
+
 - CLAPプラグイン hosting の最小試作を追加した。形式中立な
   抽象（`mooncakes/plugin`：記述子、同定されたパラメータ、
   不透明な状態）と、そのCLAPバックエンド

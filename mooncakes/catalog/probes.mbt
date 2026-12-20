@@ -86,6 +86,42 @@ fn has_entity(
 }
 
 ///|
+/// The same attached plug-in in VST3 form: class-id
+/// descriptor, plain parameter values, two-stream state
+/// container as the opaque blob. The catalog checks that
+/// it crosses DAWproject the same way the CLAP form does,
+/// so the measured verdicts cover both backends.
+fn probe_attached_vst3() -> @plugin.Attached {
+  {
+    ..probe_attached(),
+    descriptor: {
+      format: @plugin.Format::Vst3,
+      id: "2046504473616C633172666400000000",
+      name: "Dragonfly Hall Reverb",
+      vendor: "Michael Willis and Rob vd Berg",
+      version: "3.2.10",
+    },
+  }
+}
+
+///|
+fn vst3_attached_roundtrip_ok() -> Bool {
+  let project = @plugin.attach(
+    @ir.Project::empty("Probe"),
+    probe_attached_vst3(),
+  )
+  let (dawproject, _) = @convert.export_dawproject(project)
+  let (back, _) = @convert.import_dawproject(dawproject)
+  let attached = @plugin.attached_plugins(back)
+  attached.length() == 1 &&
+  attached[0].descriptor.format == @plugin.Format::Vst3 &&
+  attached[0].descriptor.id == "2046504473616C633172666400000000" &&
+  attached[0].state == b"\x00\x01state\xff" &&
+  attached[0].parameters.length() == 1 &&
+  attached[0].parameters[0].value == 62.5
+}
+
+///|
 fn probe_attached() -> @plugin.Attached {
   {
     instance_id: "probe1",
@@ -1050,7 +1086,9 @@ pub fn probes() -> Array[Probe] {
         attached[0].parameters[0].value == 62.5
       },
       // Parameter automation becomes a timed event for the
-      // host; the native CLAP backend applies it in process.
+      // host; the native CLAP and VST3 backends apply it in
+      // process. The VST3 form of the same attached plug-in
+      // must cross DAWproject identically.
       interpret=fn(p) {
         let (events, _) = @plugin.plan_events(
           p,
@@ -1067,7 +1105,7 @@ pub fn probes() -> Array[Probe] {
             found = true
           }
         }
-        found
+        found && vst3_attached_roundtrip_ok()
       },
     ),
     make_probe(
@@ -1160,8 +1198,9 @@ pub fn probes() -> Array[Probe] {
       // DAWproject embeds the state file attached to its
       // device and it restores byte-for-byte. The blob
       // itself stays opaque: only the plug-in interprets
-      // it, which the native CLAP backend verifies against
-      // a real plug-in outside this catalog.
+      // it, which the native CLAP and VST3 backends verify
+      // against real plug-ins outside this catalog. The
+      // VST3 blob is a two-stream container of our own.
       export_check=fn(e) {
         let attached = @plugin.attached_plugins(e.dawproject_back)
         attached.length() == 1 &&
@@ -1170,7 +1209,9 @@ pub fn probes() -> Array[Probe] {
       },
       interpret=fn(p) {
         let attached = @plugin.attached_plugins(p)
-        attached.length() == 1 && attached[0].state.length() == 8
+        attached.length() == 1 &&
+        attached[0].state.length() == 8 &&
+        vst3_attached_roundtrip_ok()
       },
     ),
     // Space and environment

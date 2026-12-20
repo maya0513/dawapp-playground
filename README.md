@@ -28,9 +28,10 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 | `mooncakes/llm` | 言語モデルが書いたマークアップの機械採点器 |
 | `mooncakes/plugin` | プラグイン hosting の形式中立な抽象（記述子、パラメータ、不透明な状態） |
 | `mooncakes/clap` | CLAP プラグインを読み込む最小ホスト（native、C境界の裏） |
+| `mooncakes/vst3` | VST3 プラグインを読み込む最小ホスト（native、C++、同じ形のC境界の裏） |
 | `mooncakes/cli` | 注入可能な入出力を持つコマンドラインインターフェース本体 |
 | `mooncakes/cmd/daw_cli` | 実ファイルシステムへの配線だけのエントリポイント |
-| `mooncakes/cmd/clap_cli` | CLAP ホストの info / render / verify |
+| `mooncakes/cmd/plugin_cli` | CLAP / VST3 ホストの info / render / verify（拡張子で形式を選ぶ） |
 
 ## 構成
 
@@ -52,9 +53,10 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 │   ├── llm/          言語モデルの採点器
 │   ├── plugin/       プラグイン抽象
 │   ├── clap/         CLAP ホスト（native）
+│   ├── vst3/         VST3 ホスト（native）
 │   ├── cli/          コマンドラインインターフェース本体
 │   ├── cmd/daw_cli/  エントリポイントの配線
-│   ├── cmd/clap_cli/ CLAP ホストの配線
+│   ├── cmd/plugin_cli/ プラグインホストの配線
 │   └── tools/        テスト曲の生成スクリプト
 ├── songs/            テスト曲と原典
 ├── outputs/          曲ごとのレンダリングと書き出し
@@ -87,19 +89,23 @@ moon run mooncakes/cmd/daw_cli -- lint songs/sakura/sakura.daw
 moon run mooncakes/cmd/daw_cli -- render songs/sakura/sakura.daw out.wav
 moon run mooncakes/cmd/daw_cli -- export-dawproject songs/sakura/sakura.daw out.dawproject
 moon run mooncakes/cmd/daw_cli -- import-dawproject out.dawproject back.daw
-just fetch-plugin   # CLAP プラグインを apt から取得（.plugins/、未コミット）
-just clap-verify    # 実プラグインでホストを検証
-moon run mooncakes/cmd/clap_cli -- info .plugins/usr/lib/clap/Nekobi.clap
-moon run mooncakes/cmd/clap_cli -- render .plugins/usr/lib/clap/Nekobi.clap songs/sakura/sakura.daw Melody out.wav 2=80
+just fetch-plugin   # CLAP/VST3 プラグインとSDKヘッダを取得（未コミット）
+just clap-verify    # 実プラグインでCLAPホストを検証
+just vst3-verify    # 実プラグインでVST3ホストを検証
+moon run mooncakes/cmd/plugin_cli -- info .plugins/usr/lib/clap/Nekobi.clap
+moon run mooncakes/cmd/plugin_cli -- render .plugins/usr/lib/vst3/Kars.vst3 songs/sakura/sakura.daw Melody out.wav
 ```
 
 依存は `moonbitlang/x`、`maya0513/audio`、`maya0513/music`。
-ライブラリは全ターゲットでビルドでき、CLIとCLAPホストは
-native。プラグインは既存の生態系に向き合うためのもので、
-内部表現は記述子・同定されたパラメータ・不透明な状態
-として受け取る。対象プラグインは apt パッケージを
-バージョン固定で展開して使う（Nekobi は GPL-2+、
-Dragonfly Hall Reverb は GPL-3+）。本体はリポジトリに
+ライブラリは全ターゲットでビルドでき、CLIとプラグイン
+ホストは native。プラグインは既存の生態系に向き合うための
+もので、内部表現は記述子・同定されたパラメータ・不透明な
+状態として受け取る。CLAP と VST3 の両バックエンドが同じ
+抽象の裏にあり、同じ verify が両方に通る。対象プラグインは
+apt パッケージをバージョン固定で展開して使う（Nekobi と
+Kars は GPL-2+、Dragonfly Hall Reverb は GPL-3+）。
+VST3 SDK は 3.8 以降 MIT で、ABI 宣言は自前で書き起こし、
+公式ヘッダはレイアウト照合にだけ使う。本体はリポジトリに
 含めない。
 ffmpegは `share` レシピでのみ使う。
 

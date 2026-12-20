@@ -5,9 +5,14 @@ import {
   "maya0513/dawapp-playground/mooncakes/markup",
   "maya0513/dawapp-playground/mooncakes/plugin",
   "maya0513/dawapp-playground/mooncakes/render",
+  "maya0513/dawapp-playground/mooncakes/vst3",
   "moonbitlang/core/env",
   "moonbitlang/x/fs",
 }
+
+options(
+  link: { "native": { "cc-link-flags": "-lstdc++" } },
+)
 
 supported_targets = "native"
 

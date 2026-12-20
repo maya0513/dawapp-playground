@@ -22,10 +22,11 @@ test-native:
 
 # From a clean build tree: stale trace sources from moved
 # packages would otherwise pollute the report. The main
-# wiring packages (cmd/daw_cli, cmd/clap_cli) are not
+# wiring packages (cmd/daw_cli, cmd/plugin_cli) are not
 # measured; the cli and plugin libraries they wire up are.
-# mooncakes/clap is native FFI glue over C and is verified
-# against real plug-ins by clap-verify instead.
+# mooncakes/clap and mooncakes/vst3 are native FFI glue
+# over C and C++ and are verified against real plug-ins by
+# clap-verify and vst3-verify instead.
 coverage:
     moon clean
     moon test mooncakes/ir mooncakes/markup mooncakes/convert mooncakes/render mooncakes/edit mooncakes/adaptive mooncakes/spatial mooncakes/counterexamples mooncakes/llm mooncakes/catalog mooncakes/cli mooncakes/plugin
@@ -50,7 +51,8 @@ songs:
 fetch-samples:
     python3 mooncakes/tools/fetch_samples.py
 
-# Fetch CLAP plug-ins (not committed; see .gitignore)
+# Fetch CLAP/VST3 plug-ins and VST3 SDK headers for layout
+# checks (not committed; see .gitignore)
 fetch-plugin:
     python3 mooncakes/tools/fetch_plugin.py
 
@@ -59,8 +61,18 @@ fetch-plugin:
 # Reverb (effect) proves the state round trip.
 clap-verify: fetch-plugin
     DAW_CLAP_TEST_PLUGIN=.plugins/usr/lib/clap/DragonflyHallReverb.clap moon test mooncakes/clap --target native
-    moon run mooncakes/cmd/clap_cli -- verify .plugins/usr/lib/clap/Nekobi.clap songs/sakura/sakura.daw Melody outputs/sakura/sakura-nekobi.wav
-    moon run mooncakes/cmd/clap_cli -- verify .plugins/usr/lib/clap/DragonflyHallReverb.clap songs/sakura/sakura.daw Melody outputs/sakura/sakura-dragonfly.wav
+    moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/clap/Nekobi.clap songs/sakura/sakura.daw Melody outputs/sakura/sakura-nekobi.wav
+    moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/clap/DragonflyHallReverb.clap songs/sakura/sakura.daw Melody outputs/sakura/sakura-dragonfly.wav
+
+# Verify the VST3 host against real plug-ins: Kars
+# (instrument, single component) plays the test piece,
+# Dragonfly Hall Reverb (effect, separate controller)
+# proves the state round trip. Nekobi's VST3 build crashes
+# on note-on in this host; see docs/findings.md.
+vst3-verify: fetch-plugin
+    DAW_VST3_TEST_PLUGIN=.plugins/usr/lib/vst3/DragonflyHallReverb.vst3 moon test mooncakes/vst3 --target native
+    moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/vst3/Kars.vst3 songs/sakura/sakura.daw Melody outputs/sakura/sakura-kars-vst3.wav
+    moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/vst3/DragonflyHallReverb.vst3 songs/sakura/sakura.daw Melody outputs/sakura/sakura-dragonfly-vst3.wav
 
 # sampled cello when the samples have been fetched.
 render:
