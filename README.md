@@ -80,16 +80,13 @@ MoonBitによるヘッドレスDAWの実験集。中心にあるのは
 `songs/*/source/` にある。「さくら」はパッド、ベース、
 ピアノで編曲され、他は原典MIDIファイルから
 `mooncakes/tools/gen_songs.py` で変換されている。
-全曲（約100秒）の書き起こしと出典メモだけを置いている。レンダリングと
-書き出しは曲ごとに `outputs/<曲名>/` にWAV、MIDI、MusicXML、
-DAWprojectで置かれる。
+レンダリングと書き出しは曲ごとに `outputs/<曲名>/` に
+WAV、MIDI、MusicXML、DAWprojectで置かれる。
 
 各曲の出典と権利は `songs/*/source/README.md` に記録して
-ある。要約すると、「さくら」とそのピアノ編曲版、BWV 269は
-原典ファイルだけを置いてレンダリング結果は含めていない。
-楽譜ファイルは含めず、書き起こしとそのレンダリングだけを
-置いている。このリポジトリ自体にはライセンスファイルを
-置いていない。
+ある。「さくら」とそのピアノ編曲版、BWV 269は
+パブリックドメインの転記である。このリポジトリ自体には
+ライセンスファイルを置いていない。
 
 ## 実行
 
@@ -155,7 +152,9 @@ ffmpegは `share` レシピでのみ使う。
 
 純粋なプログラム部分については自前実装のみとする。
 音源など自分では用意できないものについては、積極的に
-フリーのサンプル音源 Karoryfer x bigcat cello
+オープンソースに頼る。例えばサンプル音源による
+チェロのレンダリングは、フリーのサンプル音源
+Karoryfer x bigcat cello
 （CC0 1.0、https://github.com/sfzinstruments/karoryfer-bigcat.cello ）
 で鳴らす。サンプル本体はリポジトリに含めず、
 `just fetch-samples` で取得する。

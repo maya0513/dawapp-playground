@@ -32,6 +32,8 @@ https://github.com/sfzinstruments/karoryfer-bigcat.cello ）の
 
 使い方:
   python3 mooncakes/tools/render_sampled.py \
+      input.daw \
+      output.wav
 """
 
 import math

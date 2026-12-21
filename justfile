@@ -93,14 +93,11 @@ vst3-verify: fetch-plugin
     moon run mooncakes/cmd/plugin_cli -- verify .plugins/usr/lib/vst3/DragonflyHallReverb.vst3 songs/sakura/sakura.daw Melody outputs/sakura/sakura-dragonfly-vst3.wav
     moon run mooncakes/cmd/plugin_cli -- tuning .plugins/usr/lib/vst3/Kars.vst3
 
-# sampled cello when the samples have been fetched.
+# Render and export every test piece.
 render:
     for s in sakura sakura-piano bwv269; do \
       mkdir -p outputs/$s; \
-        python3 mooncakes/tools/render_sampled.py songs/$s/$s.daw outputs/$s/$s.wav; \
-      else \
-        moon run mooncakes/cmd/daw_cli -- render songs/$s/$s.daw outputs/$s/$s.wav; \
-      fi; \
+      moon run mooncakes/cmd/daw_cli -- render songs/$s/$s.daw outputs/$s/$s.wav; \
       moon run mooncakes/cmd/daw_cli -- export-midi songs/$s/$s.daw outputs/$s/$s.mid; \
       moon run mooncakes/cmd/daw_cli -- export-musicxml songs/$s/$s.daw outputs/$s/$s.xml; \
       moon run mooncakes/cmd/daw_cli -- export-dawproject songs/$s/$s.daw outputs/$s/$s.dawproject; \
